@@ -1,0 +1,10 @@
+{
+  "description": "Offline-first billing and POS for Indian small businesses, with fast checkout, flexible pricing, digital receipts, sales tracking, and personalized store branding.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -1,0 +1,257 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&display=swap');
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
+
+@theme inline {
+  --font-sans: 'Inter', 'Noto Sans Malayalam', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-2: var(--app-surface-2);
+  --color-surface-3: var(--app-surface-3);
+  --color-line: var(--app-line);
+  --color-ink: var(--app-ink);
+  --color-ink-2: var(--app-ink-2);
+  --color-ink-3: var(--app-ink-3);
+  --color-primary: var(--app-primary);
+  --color-on-primary: var(--app-on-primary);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-on-primary-soft: var(--app-on-primary-soft);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-warn: var(--app-warn);
+  --color-warn-soft: var(--app-warn-soft);
+  --color-info: var(--app-info);
+  --color-info-soft: var(--app-info-soft);
+  --color-scrim: var(--app-scrim);
+
+  --color-mint: var(--p-mint);
+  --color-blue: var(--p-blue);
+  --color-lavender: var(--p-lavender);
+  --color-coral: var(--p-coral);
+  --color-peach: var(--p-peach);
+  --color-yellow: var(--p-yellow);
+  --color-pink: var(--p-pink);
+  --color-neutral: var(--p-neutral);
+
+  --shadow-e1: 0 1px 2px rgb(16 24 16 / 0.06), 0 1px 3px rgb(16 24 16 / 0.05);
+  --shadow-e2: 0 2px 6px rgb(16 24 16 / 0.07), 0 6px 16px rgb(16 24 16 / 0.06);
+  --shadow-e3: 0 8px 24px rgb(16 24 16 / 0.12), 0 2px 6px rgb(16 24 16 / 0.06);
+}
+
+:root,
+.theme-light {
+  --app-bg: #f7f8f5;
+  --app-surface: #ffffff;
+  --app-surface-2: #eff2ec;
+  --app-surface-3: #e5e9e1;
+  --app-line: #dce1d7;
+  --app-ink: #202420;
+  --app-ink-2: #555d54;
+  --app-ink-3: #7d857b;
+  --app-primary: #246b50;
+  --app-on-primary: #ffffff;
+  --app-primary-soft: #d4ead9;
+  --app-on-primary-soft: #0d3b29;
+  --app-danger: #b3261e;
+  --app-danger-soft: #ffdad6;
+  --app-warn: #8a5a00;
+  --app-warn-soft: #ffefc8;
+  --app-info: #2a5ea8;
+  --app-info-soft: #d6e8ff;
+  --app-scrim: rgb(20 26 20 / 0.38);
+
+  --p-mint: #e0edc9;
+  --p-blue: #d6e8ff;
+  --p-lavender: #e6dfff;
+  --p-coral: #ffdad6;
+  --p-peach: #ffe4bf;
+  --p-yellow: #fff0c2;
+  --p-pink: #ffd8e4;
+  --p-neutral: #ffffff;
+  color-scheme: light;
+}
+
+.theme-dark {
+  --app-bg: #101310;
+  --app-surface: #1a1e1a;
+  --app-surface-2: #232823;
+  --app-surface-3: #2d332c;
+  --app-line: #353c34;
+  --app-ink: #e6eae3;
+  --app-ink-2: #b2bab0;
+  --app-ink-3: #879085;
+  --app-primary: #8bd5b0;
+  --app-on-primary: #00391f;
+  --app-primary-soft: #1d4c39;
+  --app-on-primary-soft: #c4f0d8;
+  --app-danger: #ffb4ab;
+  --app-danger-soft: #5c1a14;
+  --app-warn: #f5c56b;
+  --app-warn-soft: #4a3510;
+  --app-info: #a9c7ff;
+  --app-info-soft: #1f3552;
+  --app-scrim: rgb(0 0 0 / 0.55);
+
+  --p-mint: #2b3a22;
+  --p-blue: #1f3149;
+  --p-lavender: #2d2846;
+  --p-coral: #47231f;
+  --p-peach: #45321a;
+  --p-yellow: #403816;
+  --p-pink: #452130;
+  --p-neutral: #232823;
+  color-scheme: dark;
+}
+
+/* Optional AMOLED palette: pure black background, near-black surfaces. */
+.theme-amoled {
+  --app-bg: #000000;
+  --app-surface: #0b0d0b;
+  --app-surface-2: #151815;
+  --app-surface-3: #202420;
+  --app-line: #2c312c;
+  --p-neutral: #151815;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: #eceee8;
+    color: #202420;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .press {
+    transition:
+      transform 120ms ease,
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .press:active {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 200px 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.anim-sheet {
+  animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-fade {
+  animation: fade-in 200ms ease;
+}
+.anim-pop {
+  animation: pop-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-slide {
+  animation: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-bump {
+  animation: bump 260ms ease;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--app-surface-2) 0, var(--app-surface-3) 50%, var(--app-surface-2) 100%);
+  background-size: 400px 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes scanline {
+  0%,
+  100% {
+    top: 12%;
+  }
+  50% {
+    top: 86%;
+  }
+}
+.anim-scanline {
+  animation: scanline 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-scanline {
+    animation: none;
+    top: 50%;
+  }
+}
