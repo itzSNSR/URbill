@@ -206,7 +206,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var camPerm by mutableStateOf("unknown")
     var camError by mutableStateOf(false)
     var qrVisible by mutableStateOf(false)
-    var onboardingStep by mutableStateOf(if (state.setupDone) 0 else 0)
+    var onboardingStep by mutableStateOf(if (state.setupDone) 4 else 0)
     var showSplash by mutableStateOf(true)
     var exportProgress by mutableStateOf(-1)
     var importProgress by mutableStateOf(-1)
