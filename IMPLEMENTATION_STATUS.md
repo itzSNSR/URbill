@@ -13,6 +13,10 @@ UI testing build. Native Kotlin and Jetpack Compose. Date: 12 December 2026.
 | Target SDK | 35 |
 | Signing | Standard Android **debug** key (not the production key) |
 | APK | `Builds/URbill_v1.0_UI_Testing.apk` |
+| APK size | 11,410,648 bytes |
+| SHA-256 | `705242d86c5a34ae0374a09419dc596a894a6d30a3208560ee7a3d4dddb0e4f2` |
+| Signing certificate SHA-256 | `5d4d5e626cf008fda72a515dad093016386f45370f1259459303c63595d0f787` |
+| Release | https://github.com/itzSNSR/URbill/releases/tag/v1.0-ui-testing |
 
 ## Done
 
