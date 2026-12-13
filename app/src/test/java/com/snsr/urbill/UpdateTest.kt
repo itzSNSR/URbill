@@ -31,6 +31,18 @@ class UpdateTest {
         assertFalse(UpdateCenter.safeHttps("https://user@github.com/a.apk", setOf("github.com")))
     }
 
+    /** GitHub redirects a release download to a signed CDN address; that host must be accepted. */
+    @Test
+    fun releaseAssetRedirectHostIsAccepted() {
+        val cdn = "https://release-assets.githubusercontent.com/github-production-release-asset/1/a.apk?sp=r"
+        assertTrue(UpdateCenter.safeHttps(cdn, setOf("release-assets.githubusercontent.com")))
+        val legacy = "https://objects.githubusercontent.com/github-production-release-asset/1/a.apk"
+        assertTrue(UpdateCenter.safeHttps(legacy, setOf("objects.githubusercontent.com")))
+        assertFalse(UpdateCenter.safeHttps("https://evil.githubusercontent.com/a.apk", setOf("release-assets.githubusercontent.com")))
+        assertFalse(UpdateCenter.safeHttps(cdn.replace("https://", "http://"), setOf("release-assets.githubusercontent.com")))
+        assertNull(UpdateCenter.manifestError(validUpdate().copy(apkUrl = cdn)))
+    }
+
     @Test
     fun invalidUpdatesAreRejectedBeforeAnyDownload() {
         assertNotNull(UpdateCenter.manifestError(validUpdate().copy(versionCode = 0)))

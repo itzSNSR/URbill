@@ -58,6 +58,21 @@ object UpdateCenter {
     private const val MAX_BYTES = 256L * 1024
     private const val MAX_APK = 200L * 1024 * 1024
 
+    /**
+     * Hosts that may serve the update manifest and the APK bytes.
+     *
+     * GitHub redirects a release download to a signed CDN address. The CDN host has changed more
+     * than once (objects.githubusercontent.com became release-assets.githubusercontent.com), so
+     * every documented asset host is listed. The host check is only the first gate: the SHA-256,
+     * package name, versionCode and signing certificate are still verified before anything is
+     * offered to the installer.
+     */
+    private val ASSET_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+    )
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     /** idle, checking, latest, available, error */
@@ -117,7 +132,7 @@ object UpdateCenter {
         if (update.versionCode <= 0) return "The update file has no valid versionCode."
         if (update.versionName.isBlank() || update.versionName.length > 32) return "The update file has no valid version name."
         if (update.notes.length > 4000) return "The release notes are too long."
-        if (update.apkUrl.isNotBlank() && !safeHttps(update.apkUrl, setOf("github.com", "objects.githubusercontent.com")))
+        if (update.apkUrl.isNotBlank() && !safeHttps(update.apkUrl, ASSET_HOSTS))
             return "The APK link is not an HTTPS GitHub link."
         if (update.releaseUrl.isNotBlank() && !safeHttps(update.releaseUrl, setOf("github.com")))
             return "The release link is not an HTTPS GitHub link."
@@ -260,8 +275,10 @@ object UpdateCenter {
                 try {
                     if (connection.responseCode != HttpURLConnection.HTTP_OK)
                         throw IllegalStateException("GitHub did not return the APK.")
-                    if (connection.url?.toString()?.let { safeHttps(it, setOf("github.com", "objects.githubusercontent.com")) } != true)
-                        throw IllegalStateException("The APK came from an unexpected address.")
+                    if (connection.url?.toString()?.let { safeHttps(it, ASSET_HOSTS) } != true)
+                        throw IllegalStateException(
+                            "The APK came from an unexpected address (${connection.url?.host.orEmpty()})."
+                        )
                     val length = connection.contentLengthLong
                     if (length > MAX_APK) throw IllegalStateException("The APK is too large.")
                     val digest = MessageDigest.getInstance("SHA-256")
