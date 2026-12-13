@@ -8,23 +8,34 @@ This folder is self-contained. It does not change the app by itself.
 | Item | Value |
 | --- | --- |
 | Package | `com.snsr.urbill` (never change) |
-| Installed test build | `1.2`, versionCode `3`, signed with the debug key `3aaf…04ed` |
+| Installed test build | `1.4.1`, versionCode `6`, signed with the debug key `3aaf…04ed` |
+| Testing pre-release | `v1.4-testing` — https://github.com/itzSNSR/URbill/releases/tag/v1.4-testing |
 | New release keystore | `signing/urbill-release.jks` (created on this computer) |
 | Key alias | `urbill` |
 | Key validity | until 2054 |
 | Key certificate SHA-256 | `5C:78:2C:4A:7A:B2:D0:FB:46:9D:14:BF:28:11:3A:7E:B8:41:AE:90:8E:B7:F7:2A:AB:E7:3F:E7:4C:E4:B4:78` |
 | Passwords | `keystore.properties` at the project root (gitignored) |
-| Next versionCode | `4` |
-| Next versionName | `1.3` |
+| Next versionCode | `7` |
+| Next versionName | `1.4.2` |
+
+Note on the testing channel: the published testing APKs are **release-variant builds signed with
+the debug key**, not production-signed builds. Debug variant builds get the package
+`com.snsr.urbill.debug` from `applicationIdSuffix`, which the update eligibility check rejects,
+so a release build signed with the debug key is what the testing channel ships. Its
+`certSha256` in `update.json` must therefore be the debug certificate
+`3aaf2b8094cf222cabdd68060b7cc5d5abdf1786b79fdac8c644b880cde104ed`, not the production one.
+`minVersionCode` stays `0` so the channel is never blocked. The production channel and this
+testing channel must stay separate.
 
 **Back up `signing/urbill-release.jks` and `keystore.properties` now.**
 Keep them outside the repository. If they are lost, no installed user can update without uninstalling.
 
 ### One uninstall, then updates work
 
-The installed v1.2 uses the old debug key. The first release built with the new release key
-cannot install over it. Uninstall v1.2 once, install the new APK, and from then on every
-release signed with the same key installs as a normal update. This is expected and happens once.
+The old v1.2 uses the old debug key. A release built with the new release key cannot install over
+it. Uninstall v1.2 once, install the production APK, and from then on every release signed with
+the same key installs as a normal update. This is expected and happens once. The debug-signed
+testing channel is separate and never needs that uninstall, because it keeps using the debug key.
 
 Do not change the package name. Do not create a second keystore.
 
@@ -33,11 +44,17 @@ Do not change the package name. Do not create a second keystore.
 1. The app reads one small JSON file from the repository:
    `https://raw.githubusercontent.com/itzSNSR/URbill/main/UPDATE_FEATURE/update.json`
 2. It compares `versionCode` with the installed package. Version names are display only.
-3. If the hosted code is higher, the page shows the version, notes, a **Download APK** button
-   and a **Release page** button.
-4. The app **never downloads or installs an APK by itself**. The browser or file manager asks
-   the user to install the file.
-5. A quiet check runs at most once per day when the app opens. A manual check always runs.
+3. If the hosted code is higher, the page shows the version, notes, size, SHA-256,
+   a **Download and verify APK** button and an **Open release page** button.
+4. The download is accepted only if the file's **SHA-256 and size** match the JSON, and the APK's
+   **package name, versionCode and signing certificate** match what is installed. Any mismatch
+   aborts the download with the reason shown in the app.
+5. Only after that does an **Install update** button appear, which hands the file to Android's own
+   installer. The app **never installs silently** and never bypasses signature verification.
+6. GitHub release assets redirect to `release-assets.githubusercontent.com`; that host is in the
+   allowlist (`ASSET_HOSTS` in `data/Update.kt`) beside `github.com` and
+   `objects.githubusercontent.com`. A redirect to any other host is rejected.
+7. A check runs only when the user taps the button. There is no background download or install.
 
 ### Why a JSON file and not the GitHub Releases API
 
@@ -90,7 +107,8 @@ UPDATE_FEATURE/
    The old page uses fixed demo values and must not stay.
 6. In the Settings home, change the row subtitle from
    `"Optional · GitHub releases"` to `"GitHub releases · real check"`.
-7. Add the quiet check from `MainActivity-snippet.kt` to `AppRoot`.
+7. No background or quiet check is added: the shipped build checks only when the user taps
+   the button, so nothing is downloaded without an explicit action.
 8. Replace `app/build.gradle.kts` with `code/app-build.gradle.kts`, or copy only the
    `Properties`, `signingConfigs` and `buildTypes` parts. Keep the current dependencies.
 

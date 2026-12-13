@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-URbill 1.3 production-testing build. A native Android app in Kotlin and Jetpack Compose.
+URbill 1.4.1 testing pre-release. A native Android app in Kotlin and Jetpack Compose.
 The app started from the approved React prototype in `URbill UI/` and has no WebView.
 Physical device checks are still pending; see `DEVICE_TEST_CHECKLIST.md`.
 
@@ -10,8 +10,8 @@ Physical device checks are still pending; see `DEVICE_TEST_CHECKLIST.md`.
 - Branding: URbill by SNSR
 - Developer: SNSR
 - Package: `com.snsr.urbill`
-- Version name: `1.3`
-- Version code: `4`
+- Version name: `1.4.1`
+- Version code: `6`
 - Minimum Android: 8.0 (API 26)
 - Target Android: 15 (API 35)
 - Font: Inter, bundled (SIL Open Font License)

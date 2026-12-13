@@ -1,77 +1,83 @@
 # WORK_STATE
 
-Updated: 2026-12-13 (Sections 4–7 implemented and built; final handoff)
+Updated: 2026-12-13 (testing pre-release v1.4-testing published; in-app update path tested end to end)
 
 ## Current state
 
-Sections 4, 5, 6 and 7 are implemented. Automated checks pass. Physical device checks did not
-run because no phone or emulator was available.
+The 1.3 work (Sections 4–7) is finished and automated checks pass. A testing pre-release is now
+published on GitHub and the in-app update path has been exercised on a real phone, from the
+Check for update button through Android's own installer confirmation.
 
-- Tests: **88, 0 failures, 0 errors, 10 skipped**. XML: `.tmp/cs-final-results/testDebugUnitTest`.
-- Production APK: `Builds/URbill_v1.3_Production_Testing.apk`
-  - package `com.snsr.urbill`, version 1.3 (4), target SDK 35
-  - production cert SHA-256 `5C:78:2C:4A:7A:B2:D0:FB:46:9D:14:BF:28:11:3A:7E:B8:41:AE:90:8E:B7:F7:2A:AB:E7:3F:E7:4C:E4:B4:78`
-  - size 15,820,009 bytes; SHA-256 `b8461061e14c956448c60c9f03d35d37ac62ac62388ac09bc4823c90232a5b22`
-  - zipalign 4 verified; APK Signature Scheme v2/v3 verified; one signer
-- Migration APK: `Builds/URbill_v1.3_Migration_DebugSigned.apk` (debug cert `3aaf…04ed`, same as
-  v1.2; only for installing over v1.2 and making a backup). Not a production artifact.
-- Device checklist: `DEVICE_TEST_CHECKLIST.md`. Every device item is NOT RUN.
+- Unit tests: **96, 0 failures, 0 errors** (`bash gradlew test` on the Codespace).
+- Testing pre-release: `https://github.com/itzSNSR/URbill/releases/tag/v1.4-testing`
+  - title "URbill 1.4 - TESTING build (known bugs)", flagged `isPrerelease: true`
+  - content shown as version 1.4.1 / versionCode 6
+- Update manifest: `UPDATE_FEATURE/update.json` → versionCode **6**, versionName **1.4.1**
+  - `apkUrl` …/download/v1.4-testing/URbill_v1.4.1_Testing_DebugSigned.apk
+  - size 15,832,301 bytes; SHA-256 `dc45dbaf9ad0398846ca6f58bf764b88ec230a9ba393ea8a7c3ff85aec9e32b4`
+  - `certSha256` `3aaf2b8094cf222cabdd68060b7cc5d5abdf1786b79fdac8c644b880cde104ed` (debug cert)
+  - `packageName` `com.snsr.urbill`, `minVersionCode` 0, `mandatory` false
+- Announcements: `notifications/announcements.json` published; raw URL returns HTTP 200.
+- APK: `Builds/URbill_v1.4.1_Testing_DebugSigned.apk`
+  - package `com.snsr.urbill`, version 1.4.1 (6), minSdk 26, targetSdk 35
+  - signed with the debug key (`CN=Android Debug`) so it installs **over** the debug-signed
+    builds already on the phone; zipalign 4 verified, one signer
+- `Builds/URbill_v1.4_Testing_DebugSigned.apk` (versionCode 5) is kept on the release as well.
 
-## Files and behaviour changed
+## Why versionCode 6 exists
 
-Section 4: `data/Backup.kt`, `Portable.kt`, `Transfers.kt`, `Repository.kt`, transfer UI,
-receipt ZIP/PDF report, SAF backup and restore.
+versionCode 5 is what was installed on the phone. An update check can only be exercised when a
+build with a **higher** versionCode exists, and nothing else changed between the two builds except
+the CDN host fix that makes the download work at all. versionCode 6 is that build. The channel is
+still a testing channel: package `com.snsr.urbill`, debug signing key, `minVersionCode` 0.
 
-Section 5: `data/Announcements.kt`, `AnnouncementWorker.kt`, `Update.kt`,
-`screens/UpdateScreens.kt`, manifest permissions, FileProvider, settings routes.
-Live announcement URL uses `notifications/announcements.json`; source file exists locally.
-Update URL is `UPDATE_FEATURE/update.json`; it has no published APK yet.
+## Update path: what was actually observed on the device
 
-Section 6:
-- Locale shift fixed. Default English; each of ml/hi/ta/te/ar/es/fr has its own 332 strings.
-- `ui/LocalizedStrings.kt` and `tr()` translate shared components and 135 screen labels.
-  Dynamic strings and receipt document text stay as before.
-- `ui/UrbillIntro.kt` is the exact approved intro. Approved brand vector and adaptive icon are
-  installed. `BrandMark` uses the approved asset.
-- Compact bottom sheets; real barcode icon; tab scroll/search/filter preservation.
-- Interactive tutorial anchors with spotlight and action-gated Continue.
-- Simulated printer settings removed. Version labels use the installed build.
+Device Vivo V2437, serial `10BF3U1J76001F7`.
 
-Section 7: release signing never falls back to debug. `-PurbillUnsigned` makes an unsigned
-release for local production signing.
+1. Settings → Check for update (installed 1.4 / versionCode 5) → "Update found · v1.4.1",
+   "versionCode 6 · newer than 5", size 15.1 MB, SHA-256 prefix `dc45dbaf9ad03988…`.
+2. "Download and verify APK" → progress to 67% → completed. The earlier failure
+   "The APK came from an unexpected address" no longer occurs: GitHub now redirects assets to
+   `release-assets.githubusercontent.com`, and `ASSET_HOSTS` allowlists that host.
+3. Verification passed: "The APK matches the published SHA-256, package, versionCode and this
+   app's signing key." → "Install update" → "Android asks you to confirm the install. URbill
+   never installs silently."
+4. Android's own installer appeared: the first attempt asked to allow unknown sources for URbill
+   (per-app, `REQUEST_INSTALL_PACKAGES`); after granting it, the chooser listed Package installer,
+   Termux, Archive Viewer and "Official installer". Picking Package installer + "Just once" gave
+   "Do you want to update this app?" — an in-place update, not a fresh install.
+5. The install was completed by the owner manually. Result: `versionCode=6`, `versionName=1.4.1`,
+   `firstInstallTime` unchanged at 2026-12-12 14:18:33 (so the app was never uninstalled),
+   `lastUpdateTime` 2026-12-13 14:58:12. Signature verification was never bypassed.
+6. After updating, Settings reads "v1.4.1 · English" and a fresh check says "You have the latest
+   version".
 
-## Known gaps (do not hide)
+## Data after the update
 
-- CRASH FOUND ON DEVICE: in a non-English language, opening Settings store info or the scanner
-  threw `IllegalStateException: No ActivityResultRegistryOwner was provided via
-  LocalActivityResultRegistryOwner`. Root cause: `LocalizedApp` replaced `LocalContext` with a
-  wrapper but did not re-provide the Activity result owner, so `rememberLauncherForActivityResult`
-  failed. Fix: capture `LocalActivityResultRegistryOwner.current` before the provider and provide
-  it inside. Rebuild and reinstall the migration APK, then retest a non-English menu.
-- Device session 13 Dec 2026: Vivo V2437 (Android) connected by ADB. Installed
-  `URbill_v1.3_Migration_DebugSigned.apk` over the debug-signed v1.2. Install succeeded without
-  uninstall; package now 1.3 (4), and the existing cart item and products remained. The app
-  opened and the dark system theme, English UI, product grid, cart bar and centre scanner were
-  seen. A second launch showed the grid at the top correctly; the earlier clipped first row was
-  a saved scroll position, not a layout fault. Intro timing, light theme, all tabs, camera, SAF,
-  notifications, installer and RTL are still unverified. Production APK is not installed.
-- No complete device or emulator visual test. Camera, SAF, notifications, APK install, RTL
-  clipping, screen sizes and all interaction timing are unverified.
-- Translation coverage is the 332-string glossary. Some dynamic messages, long help text,
-  errors and accessibility labels remain English.
-- Tutorials use the current cart, not an isolated practice database.
-- Some tutorial anchors (quantity sheet, receipt actions) are not registered yet; their cards
-  still show and Next works.
-- The public raw URLs return HTTP 404 right now because `notifications/announcements.json` and
-  `UPDATE_FEATURE/update.json` are local uncommitted files. No push was allowed. Until the owner
-  pushes them to `main`, announcements use the bundled fallback and the update check shows a
-  network/read error. `UPDATE_FEATURE/update.json` also still has versionCode 3 and no APK.
-- Codespace `urbill-build-pjv7r6jg5v45f64vq` was stopped after the final build. Do not upload
-  `signing/` or `keystore.properties` if it is started again.
-- Git work tree has uncommitted changes. No commit, push, install or publication was made.
+- Billing: 2 products, `cat` ₹1/kg 15.5 kg, `book` ₹100, cart 1 item ₹17.21, bill MS-1056.
+- History: 7 bills, ₹4,053.90, credit ₹325.45, MS-1055/1054/1053/1052/1051/1050 as before.
+- Statistics: 7 bills, ₹4,053.90, avg ₹579.13, credit ₹325.45.
+- Settings: prefix `GSY`, UPI `snsrhere@ybl`, printer `RPP02N · 58 mm`, scanner on, AMOLED theme.
+- Items: the saved product photo still loads ("Picture saved on this phone", "Saved image").
+
+## Known bugs kept in this build (do not hide, do not fix yet)
+
+- CRASH ON DEVICE: in a non-English language, opening Settings store info or the scanner throws
+  `IllegalStateException: No ActivityResultRegistryOwner was provided via
+  LocalActivityResultRegistryOwner`. Root cause: `LocalizedApp` replaces `LocalContext` with a
+  wrapper and does not re-provide the Activity result owner. Fix documented in
+  `Settings.kt`/`LocalizedStrings.kt` area: capture `LocalActivityResultRegistryOwner.current`
+  before the provider and provide it inside. Not applied, by instruction.
+- Translation coverage is the 332-string glossary. Some dynamic messages, long help text, errors
+  and accessibility labels remain English.
+- Tutorials use the current cart, not an isolated practice database; some anchors (quantity
+  sheet, receipt actions) are not registered, so their cards show without a spotlight.
+- No complete visual pass across all tabs, camera, SAF, notifications and RTL clipping.
 
 ## Exact next action
 
-Stop the Codespace. Give the APK to the owner with `DEVICE_TEST_CHECKLIST.md`. Start with install
-path B if v1.2 is installed. Do not uninstall before a verified backup. Then run the device
-checklist and fix only observed failures.
+The update mechanism is proven. Next: fix the crash above (ActivityResultRegistryOwner), rebuild,
+run the unit tests, and re-publish the testing channel with a versionCode above 6. Do not move to
+a production release until the remaining device checklist items in `DEVICE_TEST_CHECKLIST.md`
+have actually been run.
