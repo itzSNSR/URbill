@@ -148,19 +148,22 @@ fun TotalsBlock(store: AppStore, big: Boolean = false, showDiscountToggle: Boole
     val sub = cartSubtotal(s.cart)
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Subtotal · ${s.cart.size} items", fontSize = 14.sp, color = c.ink2)
+            Text(tr("Subtotal") + " · ${s.cart.size} " + tr("Items"), fontSize = 14.sp, color = c.ink2)
             Text(inr(sub, true), fontSize = 14.sp, color = c.ink2)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().tutorialAnchor("cart.discount"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Discount"), fontSize = 14.sp, color = c.ink2)
                 if (s.discount?.kind == "pct") {
                     Spacer(Modifier.width(4.dp))
-                    Text("(${Money.text(s.discount!!.value)}%)", fontSize = 12.sp, color = c.ink3)
+                    Text("(${Money.bpText(s.discount!!.value.toInt())}%)", fontSize = 12.sp, color = c.ink3)
                 }
             }
             Text(
-                if (s.flatAmount > 0) "− ${inr(s.flatAmount, true)}" else "Off",
+                if (s.flatAmount > 0) "− ${inr(s.flatAmount, true)}" else tr("Off"),
                 fontSize = 14.sp,
                 fontWeight = if (s.flatAmount > 0) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (s.flatAmount > 0) c.primary else c.ink3
@@ -179,17 +182,17 @@ fun TotalsBlock(store: AppStore, big: Boolean = false, showDiscountToggle: Boole
                 modifier = Modifier.clickable { store.openSheet(SheetRoute.Discount) }.padding(vertical = 2.dp)
             )
         }
-        s.charges.filter { it.enabled }.forEach { charge ->
+        s.billingCharges.filter { it.enabled }.forEach { charge ->
             val ch = s.chargeLines.firstOrNull { it.id == charge.id }
             val enabled = ch != null
             CheckRow(enabled, { include ->
                 store.set { it.copy(excludedCharges = if (include) it.excludedCharges - charge.id else it.excludedCharges + charge.id) }
-            }, if (enabled) "Include " + charge.name else charge.name + " excluded")
+            }, if (enabled) tr("Include") + " " + charge.name else charge.name + " · " + tr("Excluded"))
             if (ch == null) return@forEach
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (ch.method == "pct") "${ch.name} ${Money.text(ch.value)}%" else ch.name,
+                        if (ch.method == "pct") "${ch.name} ${Money.bpText(ch.value.toInt())}%" else ch.name,
                         fontFamily = Inter,
                         fontSize = 13.5.sp,
                         color = c.ink2
@@ -206,8 +209,12 @@ fun TotalsBlock(store: AppStore, big: Boolean = false, showDiscountToggle: Boole
         }
         Spacer(Modifier.height(2.dp))
         HorizontalDivider(color = if (c.dark) c.line else c.line)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(tr("Grand total"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+        Row(
+            Modifier.fillMaxWidth().tutorialAnchor("cart.total"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(tr("Total"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(inr(s.total, true), fontSize = if (big) 28.sp else 20.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
         }
     }
@@ -226,7 +233,7 @@ private fun InlineAmountField(store: AppStore, chargeId: String, name: String) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(tr("₹"), fontFamily = Inter, fontSize = 13.sp, color = c.ink3)
+        Text(currencyPrefix(store.state.currency), fontFamily = Inter, fontSize = 13.sp, color = c.ink3)
         Spacer(Modifier.width(6.dp))
         BasicTextField(
             value = value,
@@ -276,9 +283,12 @@ fun CartScreen(store: AppStore) {
         onBack = store::pop,
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn("Add items", { store.pop() }, variant = BtnVariant.OUTLINE, size = BtnSize.LG, icon = Icons.Filled.Add)
+                Btn("Add items", {
+                    // A tour keeps its own route, so adding items must land on the grid, not pop away.
+                    if (store.tutorialActive) store.goTourTab("billing") else store.pop()
+                }, variant = BtnVariant.OUTLINE, size = BtnSize.LG, icon = Icons.Filled.Add)
                 Btn(
-                    "Checkout · ${inr(s.total)}",
+                    tr("Checkout") + " · ${inr(s.total)}",
                     { store.push(Route.Checkout) },
                     size = BtnSize.LG,
                     modifier = Modifier.weight(1f),
@@ -290,7 +300,8 @@ fun CartScreen(store: AppStore) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             s.cart.forEach { line ->
                 LineCard(store, line, onEdit = {
-                    store.openSheet(SheetRoute.Qty(line.productId, line.id))
+                    if (line.isTemporary) store.openSheet(SheetRoute.TempItem(line.id))
+                    else store.openSheet(SheetRoute.Qty(line.productId, line.id))
                 })
                 Spacer(Modifier.height(8.dp))
             }
@@ -307,8 +318,7 @@ fun CartScreen(store: AppStore) {
             }
             Spacer(Modifier.height(10.dp))
             CardBox { TotalsBlock(store) }
-            Spacer(Modifier.height(10.dp))
-        }
+            Spacer(Modifier.height(10.dp))        }
     }
 }
 
@@ -321,14 +331,14 @@ fun DiscountSheet(store: AppStore) {
     val c = U
     val s = store.state
     var kind by remember { mutableStateOf(s.discount?.kind ?: "pct") }
-    var value by remember { mutableStateOf(s.discount?.value?.let(Money::text) ?: "5") }
+    var value by remember { mutableStateOf(s.discount?.let { if (it.kind == "pct") Money.bpText(it.value.toInt()) else Money.text(it.value) } ?: "5") }
     val sub = cartSubtotal(s.cart)
     var error by remember { mutableStateOf<String?>(null) }
-    val parsed = Money.parse(value) ?: 0L
+    val parsed = (if (kind == "pct") Money.parseBp(value)?.toLong() else Money.parse(value)) ?: 0L
     val preview = if (kind == "pct") Money.percentOf(sub, Money.parseBp(value) ?: 0) else minOf(sub, parsed)
     UrbSheet(
         title = "Discount",
-        sub = "Subtotal ${inr(sub)}",
+        sub = tr("Subtotal") + " ${inr(sub)}",
         onClose = store::closeSheet,
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -336,7 +346,7 @@ fun DiscountSheet(store: AppStore) {
                     store.set { it.copy(discount = null) }
                     store.closeSheet()
                 }, variant = BtnVariant.OUTLINE, size = BtnSize.LG)
-                Btn("Apply ${inr(preview)}", {
+                Btn(tr("Apply") + " ${inr(preview)}", {
                     val v = parsed
                     error = when {
                         v <= 0 -> "Enter a discount above 0"
@@ -353,14 +363,14 @@ fun DiscountSheet(store: AppStore) {
         }
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip("Percentage %", kind == "pct") { kind = "pct" }
-            ChoiceChip("Manual ₹", kind == "fixed") { kind = "fixed" }
+            ChoiceChip(tr("Percentage") + " %", kind == "pct") { kind = "pct" }
+            ChoiceChip(tr("Manual") + " " + currencyPrefix(store.state.currency), kind == "fixed") { kind = "fixed" }
         }
         Spacer(Modifier.height(12.dp))
         Field(
             if (kind == "pct") "Discount percentage" else "Discount amount",
             value, { value = filterNumber(it); error = null },
-            prefix = if (kind == "pct") null else "₹",
+            prefix = if (kind == "pct") null else currencyPrefix(store.state.currency),
             suffix = if (kind == "pct") "%" else null,
             keyboardType = KeyboardType.Decimal,
             error = error
@@ -372,7 +382,7 @@ fun DiscountSheet(store: AppStore) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        NoteBox("You save ${inr(preview, true)}. Discount is applied before tax.", tone = "green")
+        NoteBox(tr("Discount") + " · " + inr(preview, true) + "\n" + tr("Discount applies before tax."), tone = "green")
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -386,24 +396,69 @@ fun CustomerSheet(store: AppStore) {
     val s = store.state
     var name by remember { mutableStateOf(s.customer.name) }
     var phone by remember { mutableStateOf(s.customer.phone) }
+    // The shop country decides the default calling code; the owner can change it per customer
+    // without changing the shop, so one bill can go to a customer abroad.
+    var dial by remember {
+        mutableStateOf(s.customer.dial ?: s.country.dial)
+    }
+    val picked = remember(dial) { Countries.all.firstOrNull { it.dial == dial } }
+    val valid = Moneys.validPhone(dial, phone)
     UrbSheet(
         title = "Customer",
         sub = "Both fields are optional",
         onClose = store::closeSheet,
         footer = {
             Btn("Save customer", {
-                store.set { it.copy(customer = Customer(name.trim(), phone.trim())) }
+                store.set { it.copy(customer = Customer(name.trim(), phone.trim(), dial = dial)) }
                 store.closeSheet()
-            }, full = true, size = BtnSize.LG)
+            }, full = true, size = BtnSize.LG, enabled = valid)
         }
     ) {
         Field("Name", name, { name = it }, placeholder = "Customer name", optional = true, leadingIcon = Icons.Filled.Person)
         Spacer(Modifier.height(10.dp))
-        Field("Customer number", phone, { phone = it }, placeholder = "98470 12345", prefix = "+91", optional = true, keyboardType = KeyboardType.Phone)
+        CountryDialField(
+            phone = phone,
+            onPhone = { raw ->
+                val split = Countries.splitDial(raw)
+                if (split != null) {
+                    dial = split.first.dial
+                    phone = split.second
+                } else phone = if (raw.trimStart().startsWith("+")) raw else digitsOnly(raw)
+            },
+            dial = dial,
+            countryHint = picked?.name,
+            onDial = { dial = it }
+        )
+        Spacer(Modifier.height(8.dp))
+        if (phone.isNotBlank()) Text(
+            if (valid) Moneys.phoneParts(dial, phone) else tr("Check calling code and number."),
+            fontSize = 11.5.sp, color = U.ink3
+        )
         Spacer(Modifier.height(12.dp))
         NoteBox("The customer block is hidden on the receipt when both fields are empty. There is no Walk-in placeholder.", icon = Icons.Filled.Info)
         Spacer(Modifier.height(8.dp))
     }
+}
+
+/** Digits only, so a pasted "+91 98470 12345" cannot produce a doubled country code. */
+private fun digitsOnly(raw: String) = raw.filter { it.isDigit() }
+
+/**
+ * Cash round-ups for the amount field, in minor units of [currency].
+ *
+ * Rupees round to 10, 100, 500 and 2000 — the notes people actually hold. Other currencies round to
+ * a single unit and then to tens and hundreds of that unit, which stays sensible for both a 2-decimal
+ * currency and a zero-decimal one like the yen.
+ */
+private fun cashRounds(currency: Currency, total: Long): List<Long> {
+    val unit = currency.scale
+    val steps = if (currency.isRupee) {
+        listOf(10L, 100L, 500L, 2000L).map { it * unit }
+    } else {
+        listOf(1L, 5L, 10L, 50L, 100L).map { it * unit }
+    }
+    return steps.map { ((total + it - 1) / it) * it }
+        .filter { it >= total && Money.isValid(it) }.distinct().take(3)
 }
 
 /* ------------------------------------------------------------------ */
@@ -416,7 +471,8 @@ private val METHODS = listOf(
     MethodUi(PayMethod.CASH, "Paid now", Icons.Filled.Payments, "mint"),
     MethodUi(PayMethod.UPI, "Any UPI app", Icons.Filled.Smartphone, "blue"),
     MethodUi(PayMethod.CREDIT, "Pay later", Icons.Filled.Schedule, "peach"),
-    MethodUi(PayMethod.CUSTOM, "Card / other", Icons.Filled.CreditCard, "lavender")
+    MethodUi(PayMethod.CARD, "Paid now", Icons.Filled.CreditCard, "blue"),
+    MethodUi(PayMethod.CUSTOM, "Payment name", Icons.Filled.CreditCard, "lavender")
 )
 
 @Composable
@@ -427,38 +483,47 @@ fun CheckoutScreen(store: AppStore) {
     val received = Money.parse(s.cashReceived) ?: 0L
     val credit = Money.parse(s.creditPaid) ?: 0L
     val change = received - total
-    val roundUps = listOf(1000L, 10000L, 50000L, 200000L).map { ((total + it - 1) / it) * it }
-        .filter { it >= total }.distinct().take(3)
+    // Round-to-the-nearest-note suggestions. Rupee notes are 10/100/500/2000, so the rounds are
+    // 10/100/500/2000 rupees in minor units. Every other currency uses a descending set built from
+    // its own minor unit, so a dollar bill offers whole dollars and a yen bill offers hundreds of
+    // yen — never a rupee-sized amount relabelled into another currency.
+    val roundUps = cashRounds(s.currency, total)
 
     ScreenScaffold(
         title = "Checkout",
         sub = (if (s.cart.any { it.productId in s.demoProducts }) "Demo bill " else "Bill ") + "${s.billPrefix}${s.billSeq}",
         onBack = store::pop,
         footer = {
-            when (s.payMethod) {
-                PayMethod.CASH -> Btn(
-                    "Confirm cash · ${inr(total)}",
-                    { store.complete(PayMethod.CASH) },
-                    full = true, size = BtnSize.LG, icon = Icons.Filled.CheckCircle,
-                    enabled = s.cashReceived.isBlank() || change >= 0
-                )
-                PayMethod.UPI -> Btn(
-                    "Continue to UPI · ${inr(total)}",
-                    { store.qrVisible = false; store.push(Route.Upi) },
-                    full = true, size = BtnSize.LG, trailing = Icons.Filled.ArrowForward
-                )
-                PayMethod.CARD, PayMethod.CUSTOM -> Btn(
-                    "Record ${s.customPayName.trim().ifBlank { "payment" }} · ${inr(total)}",
-                    { store.complete(PayMethod.CUSTOM) },
-                    full = true, size = BtnSize.LG, icon = Icons.Filled.CreditCard,
-                    enabled = s.customPayName.isNotBlank()
-                )
-                PayMethod.CREDIT -> Btn(
-                    "Record Credit Bill · ${inr(maxOf(0L, total - credit))} due",
-                    { store.complete(PayMethod.CREDIT) },
-                    full = true, size = BtnSize.LG, icon = Icons.Filled.Schedule,
-                    enabled = credit <= total
-                )
+            Column(Modifier.tutorialAnchor("checkout.complete")) {
+                when (s.payMethod) {
+                    PayMethod.CASH -> Btn(
+                        tr("Confirm cash") + " · ${inr(total)}",
+                        { store.complete(PayMethod.CASH) },
+                        full = true, size = BtnSize.LG, icon = Icons.Filled.CheckCircle,
+                        enabled = s.cashReceived.isBlank() || change >= 0
+                    )
+                    PayMethod.UPI -> Btn(
+                        "Continue to UPI · ${inr(total)}",
+                        { store.qrVisible = false; store.push(Route.Upi) },
+                        full = true, size = BtnSize.LG, trailing = Icons.Filled.ArrowForward
+                    )
+                    PayMethod.CARD -> Btn(
+                        tr("Record payment") + " · " + inr(total), { store.complete(PayMethod.CARD) },
+                        full = true, size = BtnSize.LG, icon = Icons.Filled.CreditCard
+                    )
+                    PayMethod.CUSTOM -> Btn(
+                        tr("Record payment") + " · " + inr(total),
+                        { store.complete(PayMethod.CUSTOM) },
+                        full = true, size = BtnSize.LG, icon = Icons.Filled.CreditCard,
+                        enabled = s.customPayName.isNotBlank()
+                    )
+                    PayMethod.CREDIT -> Btn(
+                        tr("Credit") + " · " + tr("Due") + " " + inr(maxOf(0L, total - credit)),
+                        { store.complete(PayMethod.CREDIT) },
+                        full = true, size = BtnSize.LG, icon = Icons.Filled.Schedule,
+                        enabled = credit <= total
+                    )
+                }
             }
         }
     ) {
@@ -502,7 +567,11 @@ fun CheckoutScreen(store: AppStore) {
 
             SectionLabel("Payment method")
             Column(Modifier.tutorialAnchor("checkout.methods"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                METHODS.filter { it.id in s.methods }.chunked(2).forEach { row ->
+                // UPI settles in rupees only. A shop billing in another currency never sees it
+                // offered, so no non-rupee total can be marked paid by a rupee transfer.
+                val offered = METHODS.filter { it.id in s.methods }
+                    .filter { it.id != PayMethod.UPI || (s.currency.isRupee && !store.tutorialActive) }
+                offered.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { method ->
                             val on = s.payMethod == method.id
@@ -526,8 +595,8 @@ fun CheckoutScreen(store: AppStore) {
                                     contentAlignment = Alignment.Center
                                 ) { Icon(method.icon, null, tint = c.ink, modifier = Modifier.size(18.dp)) }
                                 Spacer(Modifier.height(6.dp))
-                                Text(method.id.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                                Text(method.sub, fontSize = 11.5.sp, color = c.ink3)
+                                Text(tr(method.id.label), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                                Text(tr(method.sub), fontSize = 11.5.sp, color = c.ink3)
                             }
                         }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -540,7 +609,7 @@ fun CheckoutScreen(store: AppStore) {
                     Field(
                         "Amount received", s.cashReceived,
                         { v -> store.set { it.copy(cashReceived = filterNumber(v)) } },
-                        prefix = "₹", optional = true, placeholder = Money.text(total), keyboardType = KeyboardType.Decimal,
+                        prefix = currencyPrefix(s.currency), optional = true, placeholder = Money.text(total), keyboardType = KeyboardType.Decimal,
                         error = if (s.cashReceived.isNotBlank() && change < 0) "${inr(-change)} short of the bill amount" else null
                     )
                     Spacer(Modifier.height(8.dp))
@@ -562,8 +631,9 @@ fun CheckoutScreen(store: AppStore) {
                         }
                     }
                 }
-                PayMethod.UPI -> NoteBox("The customer can pay with your printed shop QR. You can show a QR with the amount on the next screen.", icon = Icons.Filled.QrCode)
-                PayMethod.CARD, PayMethod.CUSTOM -> CardBox {
+                PayMethod.UPI -> if (s.currency.isRupee) NoteBox("The customer can pay with your printed shop QR. You can show a QR with the amount on the next screen.", icon = Icons.Filled.QrCode)
+                PayMethod.CARD -> NoteBox("Settlement records the amount. It does not move money.")
+                PayMethod.CUSTOM -> CardBox {
                     Field(
                         "Payment name", s.customPayName,
                         { v -> store.set { it.copy(customPayName = v.take(30)) } },
@@ -602,7 +672,7 @@ fun CheckoutScreen(store: AppStore) {
                         Field(
                             "Amount paid now", s.creditPaid,
                             { v -> store.set { it.copy(creditPaid = filterNumber(v)) } },
-                            prefix = "₹", optional = true, placeholder = "0", keyboardType = KeyboardType.Decimal,
+                            prefix = currencyPrefix(s.currency), optional = true, placeholder = "0", keyboardType = KeyboardType.Decimal,
                             error = if (credit > total) "Amount paid cannot be more than the bill" else null
                         )
                         Spacer(Modifier.height(8.dp))
@@ -639,6 +709,19 @@ fun CheckoutScreen(store: AppStore) {
 fun UpiScreen(store: AppStore) {
     val c = U
     val s = store.state
+    // Defensive: the checkout method list already hides UPI for a non-rupee bill, so this screen is
+    // unreachable then. If it is reached anyway (deep link, restored route), show why instead of
+    // drawing a rupee QR for a total in another currency.
+    if (!s.currency.isRupee) {
+        ScreenScaffold(title = "UPI payment", onBack = store::pop) {
+            NoteBox(
+                tr("UPI works only in rupees. This bill is in ") + s.currency.code +
+                    tr(". Use cash, card or another method."),
+                tone = "peach"
+            )
+        }
+        return
+    }
     val context = LocalContext.current
     val billNo = s.billPrefix + s.billSeq
     val payment = remember(s.store.upiId, s.store.name, s.total, billNo) {
@@ -790,7 +873,7 @@ fun UpiScreen(store: AppStore) {
 @Composable
 fun CompleteScreen(store: AppStore, no: String) {
     val c = U
-    val bill = store.state.bills.firstOrNull { it.no == no }
+    val bill = store.state.billByNo(no)
     ScreenScaffold(title = "Bill complete", onBack = { store.newBill() }) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
@@ -804,7 +887,7 @@ fun CompleteScreen(store: AppStore, no: String) {
             Text(tr("Bill saved"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             Text(no, fontSize = 13.sp, color = c.ink3)
             Spacer(Modifier.height(18.dp))
-            Text(inr(bill?.totalPaise ?: 0L, true), fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(inr(bill?.totalPaise ?: 0L, true, bill?.currency ?: store.state.currency), fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TagChip(bill?.methodName ?: bill?.method?.label ?: "Paid", "green")
@@ -816,7 +899,7 @@ fun CompleteScreen(store: AppStore, no: String) {
                 bill?.items?.take(4)?.forEach { l ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Text(l.name, fontSize = 13.5.sp, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text(inr(lineAmount(l)), fontSize = 13.5.sp, color = c.ink2)
+                        Text(inr(lineAmount(l), currency = bill.currency), fontSize = 13.5.sp, color = c.ink2)
                     }
                 }
                 if ((bill?.items?.size ?: 0) > 4) {
@@ -826,7 +909,7 @@ fun CompleteScreen(store: AppStore, no: String) {
             Spacer(Modifier.height(8.dp))
             if (bill?.status == BillStatus.UNPAID || bill?.status == BillStatus.PARTIAL) {
                 NoteBox(
-                    "Credit bill recorded. Outstanding ${inr(bill.outstanding)}. Settle it from History.",
+                    "Credit bill recorded. Outstanding ${inr(bill.outstanding, currency = bill.currency)}. Settle it from History.",
                     tone = "amber"
                 )
             }

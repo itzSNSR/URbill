@@ -20,7 +20,10 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -100,6 +103,7 @@ private fun appVersion(context: android.content.Context): Pair<String, Int> {
 fun SettingsScreen(store: AppStore, page: String) {
     when (page) {
         "set-store" -> StoreInfoPage(store)
+        "set-region" -> RegionPage(store)
         "set-appearance" -> AppearancePage(store)
         "set-billing" -> BillingPrefsPage(store)
         "set-charges" -> ChargesPage(store)
@@ -130,6 +134,10 @@ fun SettingsHome(store: AppStore) {
     val unread = store.unreadAnnouncements().size
     ScreenScaffold(
         title = "Settings",
+        // The root Settings page keeps a visible back arrow beside its title; the bell stays right.
+        // Back returns to the tab it was opened from, which still holds its cart, search, filter,
+        // category and scroll position.
+        onBack = { store.pop() },
         actions = {
             Box {
                 IconBtn(Icons.Filled.Notifications, "Announcements", { store.push(Route.Settings("announcements")) }, size = 44.dp)
@@ -191,7 +199,14 @@ fun SettingsHome(store: AppStore) {
              * the single Store & branding page.
              */
             Group("Store & branding") {
-                RowItem("Store & branding", "Name, address, logo and signature", Icons.Filled.Storefront, c.pastel("mint"), onClick = { store.push(Route.Settings("set-store")) })
+                RowItem("Store & branding", "Name, address, logo and signature", Icons.Filled.Storefront, c.pastel("mint"), onClick = { store.push(Route.Settings("set-store")) }, showDivider = true)
+                RowItem(
+                    "Country & currency",
+                    "${s.country.name} · +${s.country.dial} · ${s.currency.code}",
+                    Icons.Filled.Public,
+                    c.pastel("blue"),
+                    onClick = { store.push(Route.Settings("set-region")) }
+                )
             }
 
             Group("Appearance") {
@@ -200,8 +215,8 @@ fun SettingsHome(store: AppStore) {
 
             Group("Billing") {
                 RowItem("Billing preferences", "Bill number prefix and receipt footer", Icons.Filled.ReceiptLong, c.pastel("yellow"), onClick = { store.push(Route.Settings("set-billing")) }, showDivider = true)
-                RowItem("Taxes & additional charges", taxSummary(s), Icons.Filled.Add, c.pastel("mint"), onClick = { store.push(Route.Settings("set-charges")) }, showDivider = true)
-                RowItem("Payments", s.store.upiId.ifBlank { "UPI ID not set" }, Icons.Filled.Settings, c.pastel("peach"), onClick = { store.push(Route.Settings("set-payments")) }, showDivider = true)
+                RowItem("Taxes & additional charges", taxSummary(s), Icons.Filled.Add, c.pastel("mint"), onClick = { store.push(Route.Settings("set-charges")) }, showDivider = true, modifier = Modifier.tutorialAnchor("settings.charges"))
+                RowItem("Payments", if (s.currency.isRupee) s.store.upiId.ifBlank { "UPI ID not set" } else s.currency.code, Icons.Filled.Settings, c.pastel("peach"), onClick = { store.push(Route.Settings("set-payments")) }, showDivider = true)
                 RowItem("Barcode & scanner", if (s.barcode.enabled) "On · centre scanner shown" else "Off · four equal tabs", Icons.Filled.QrCodeScanner, c.pastel("blue"), onClick = { store.push(Route.Settings("set-barcode")) })
             }
 
@@ -272,15 +287,16 @@ private fun templateName(t: ReceiptTemplate): String = when (t) {
 }
 
 private fun taxSummary(s: AppState): String {
-    val active = s.charges.filter { it.enabled }
+    val active = s.billingCharges.filter { it.enabled }
     if (active.isEmpty()) return "No taxes or charges"
     return active.joinToString(" · ") { it.name }
 }
 
+@Composable
 private fun chargeMethodText(ch: Charge): String = when (ch.method) {
-    "fixed" -> "Fixed ${inr(ch.value)}"
-    "manual" -> "Manual amount"
-    else -> "${Money.text(ch.value)}%"
+    "fixed" -> tr("Fixed") + " ${ch.currency.code} ${inr(ch.value, currency = ch.currency)}"
+    "manual" -> tr("Manual")
+    else -> "${Money.bpText(ch.value.toInt())}%"
 }
 
 /* ------------------------------------------------------------------ */
@@ -368,7 +384,14 @@ private fun StoreInfoPage(store: AppStore) {
         Spacer(Modifier.height(12.dp))
         Field("Address", address, { address = it }, multiline = true, placeholder = "Street, city, PIN")
         Spacer(Modifier.height(12.dp))
-        Field("Phone", phone, { phone = it }, keyboardType = KeyboardType.Phone, placeholder = "+91")
+        Field(
+            "Phone",
+            phone,
+            { phone = it },
+            keyboardType = KeyboardType.Phone,
+            placeholder = "+91 98470 12345",
+            hint = "Printed exactly as typed. Include the country code if your shop has one."
+        )
         Spacer(Modifier.height(12.dp))
         Field("Receipt footer", thanks, { thanks = it }, optional = true, multiline = true, maxChars = 120)
         Spacer(Modifier.height(16.dp))
@@ -376,8 +399,8 @@ private fun StoreInfoPage(store: AppStore) {
         // Signature lives here too, and keeps its own two switches.
         Group("Signature") {
             RowItem(
-                "Draw a signature",
-                if (s.signature.isEmpty() && s.signatureImage == null) "Not drawn" else "Saved",
+                "Upload a signature",
+                if (s.signature.isEmpty() && s.signatureImage == null) "Not added" else "Added",
                 Icons.Filled.Edit,
                 c.pastel("peach"),
                 onClick = { store.push(Route.Signature) }
@@ -395,6 +418,24 @@ private fun StoreInfoPage(store: AppStore) {
                 onChange = { v -> store.set { it.copy(signaturePaidOnly = v) } }
             )
         }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Country and currency                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Country, calling code and billing currency.
+ *
+ * Both lists are bundled and manual, so no location permission and no network are used. Changing
+ * the currency is refused while the cart holds money: those amounts are stored in the old
+ * currency's minor units, and reinterpreting them would silently rewrite prices.
+ */
+@Composable
+private fun RegionPage(store: AppStore) {
+    Page("Country & currency", tr("Billing currency"), { store.pop() }) {
+        RegionFields(store, "Save") { store.pop() }
     }
 }
 
@@ -532,7 +573,8 @@ private fun BarcodePage(store: AppStore) {
 private fun PaymentsPage(store: AppStore) {
     val s = store.state
     var add by remember { mutableStateOf("") }
-    Page("Payments", "UPI and custom payment names", { store.pop() }) {
+    Page("Payments", if (s.currency.isRupee) "UPI and custom payment names" else s.currency.code, { store.pop() }) {
+        if (s.currency.isRupee) {
         Spacer(Modifier.height(10.dp))
         Field(
             "UPI ID",
@@ -545,6 +587,7 @@ private fun PaymentsPage(store: AppStore) {
         )
         Spacer(Modifier.height(10.dp))
         NoteBox("The UPI QR on checkout is built on this phone from this ID and the bill amount. The app never contacts a bank and never confirms a payment by itself.", "green", Icons.Filled.Info)
+        }
         Group("Custom payment names") {
             if (s.customPayMethods.isEmpty()) {
                 RowItem("No custom names yet", "Add Card, Bank transfer or any method you use")
@@ -680,7 +723,9 @@ private fun ChargesPage(store: AppStore) {
     val c = U
     var assignLegacy by remember { mutableStateOf(false) }
     Page("Taxes & additional charges", "Any number of taxes and fees", { store.pop() }, footer = {
-        Btn("Add tax or charge", { store.openSheet(SheetRoute.ChargeEdit()) }, full = true, size = BtnSize.LG, icon = Icons.Filled.Add)
+        Btn("Add tax or charge", { store.openSheet(SheetRoute.ChargeEdit()) },
+            modifier = Modifier.tutorialAnchor("charges.add"),
+            full = true, size = BtnSize.LG, icon = Icons.Filled.Add)
     }) {
         Spacer(Modifier.height(8.dp))
         if (s.charges.isEmpty()) {
@@ -691,7 +736,7 @@ private fun ChargesPage(store: AppStore) {
                 compact = true
             )
         } else {
-            CardBox(pad = 0.dp) {
+            CardBox(pad = 0.dp, modifier = Modifier.tutorialAnchor("charges.row")) {
                 s.charges.forEachIndexed { index, ch ->
                     Row(
                         Modifier.fillMaxWidth().clickable { store.openSheet(SheetRoute.ChargeEdit(ch.id)) }
@@ -714,7 +759,7 @@ private fun ChargesPage(store: AppStore) {
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
                             Text(ch.name, fontFamily = Inter, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = c.ink, maxLines = 1)
-                            Text("${if (ch.kind == "tax") "Tax" else "Additional charge"} · ${chargeMethodText(ch)}",
+                            Text("${if (ch.kind == "tax") tr("Tax") else tr("Additional charge")} · ${chargeMethodText(ch)}",
                                 fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3
                             )
                         }
@@ -781,7 +826,10 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
     var regNumber by remember(id) { mutableStateOf(existing?.regNumber.orEmpty()) }
     var showReg by remember(id) { mutableStateOf(existing?.showRegOnReceipt ?: false) }
     var method by remember(id) { mutableStateOf(existing?.method ?: "pct") }
-    var value by remember(id) { mutableStateOf(existing?.value?.let(Money::text) ?: "") }
+    val money = existing?.takeIf { it.method == "fixed" }?.currency ?: store.state.currency
+    var value by remember(id) { mutableStateOf(existing?.let {
+        if (it.method == "pct") Money.bpText(it.value.toInt()) else Moneys.text(it.value, money)
+    } ?: "") }
 
     UrbSheet(
         title = if (existing == null) "New tax or charge" else existing.name,
@@ -793,7 +841,7 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
                     IconBtn(Icons.Filled.Delete, "Remove charge", { store.openDialog(DialogRoute.ChargeDelete(existing.id)) }, tone = "danger", size = 50.dp)
                 }
                 Btn("Save", {
-                    val v = when (method) { "pct" -> Money.parseBp(value)?.toLong(); "manual" -> 0L; else -> Money.parse(value) } ?: 0L
+                    val v = when (method) { "pct" -> Money.parseBp(value)?.toLong(); "manual" -> 0L; else -> Money.parse(value, currency = money) } ?: 0L
                     val hasRegistration = regName.isNotBlank() || regNumber.isNotBlank()
                     if (name.isBlank()) store.toast("Enter a name")
                     else if (method != "manual" && v <= 0) store.toast("Enter an amount above zero")
@@ -804,7 +852,7 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
                             existing?.enabled ?: true,
                             if (kind == "tax") regName.trim().take(30) else "",
                             if (kind == "tax") regNumber.trim().take(50) else "",
-                            kind == "tax" && showReg && hasRegistration
+                            kind == "tax" && showReg && hasRegistration, currency = money
                         )
                         if (existing == null) store.addCharge(charge) else store.updateCharge(charge)
                         store.closeSheet()
@@ -813,7 +861,7 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
             }
         }
     ) {
-        Field("Name", name, { name = it }, placeholder = if (kind == "tax") "GST" else "Packing charge", maxChars = 24)
+        Field("Name", name, { name = it }, placeholder = if (kind == "tax") tr("Tax") else tr("Additional charge"), maxChars = 24)
         Spacer(Modifier.height(14.dp))
         Text(tr("Type"), fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
         Spacer(Modifier.height(6.dp))
@@ -840,7 +888,7 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
                 if (method == "fixed") "Amount" else "Percentage",
                 value,
                 { v -> value = filterNumber(v) },
-                prefix = if (method == "fixed") "₹" else null,
+                prefix = if (method == "fixed") currencyPrefix(money) else null,
                 suffix = if (method == "pct") "%" else null,
                 keyboardType = KeyboardType.Decimal
             )
@@ -968,7 +1016,9 @@ private fun DataPage(store: AppStore) {
 private fun BackupPage(store: AppStore) {
     Page("Backup & restore", "Full backup to a folder you choose", { store.pop() }) {
         Spacer(Modifier.height(10.dp))
-        BackupRestoreBlock(store, allowBackup = true)
+        Column(Modifier.tutorialAnchor("settings.backup")) {
+            BackupRestoreBlock(store, allowBackup = true)
+        }
     }
 }
 

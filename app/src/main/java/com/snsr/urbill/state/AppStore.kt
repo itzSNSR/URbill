@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.snsr.urbill.model.*
@@ -64,6 +63,7 @@ sealed interface SheetRoute {
     data object CatCreate : SheetRoute
     data object Overflow : SheetRoute
     data object Discount : SheetRoute
+    data class TempItem(val lineId: String? = null) : SheetRoute
     data object Customer : SheetRoute
     data class Share(val mode: String = "pdf", val no: String = "") : SheetRoute
     data object HistFilter : SheetRoute
@@ -118,6 +118,13 @@ data class AppState(
     val setupDone: Boolean = false,
     val sampleMode: Boolean = false,
     val keepSamples: Boolean = false,
+    /** ISO country chosen at setup. Existing installs migrate to India. */
+    val countryIso: String = "IN",
+    /** ISO 4217 code the shop bills in now. Never changes the currency of an existing bill. */
+    val currencyCode: String = "INR",
+    val customCountry: String? = null,
+    val callingCode: String? = null,
+    val currencySnapshot: Currency? = null,
     val store: Store = Store(),
     @Transient val products: List<Product> = emptyList(),
     @Transient val categories: List<Category> = listOf(Category("all", "All")),
@@ -167,12 +174,29 @@ data class AppState(
     val lastBackup: String = "",
     val demoProducts: Set<String> = emptySet(),
     val demoCategories: Set<String> = emptySet(),
+    /** True while a guided tour runs on its own practice catalogue and practice bill. */
+    @Transient val tutorialPractice: Boolean = false,
+    /**
+     * The practice bill this tour completed. It lives outside [bills] so it can never show up in
+     * History, Statistics, exports or the ledger, and it disappears with the tour.
+     */
+    @Transient val practiceBill: Bill? = null,
     @Transient val revision: Long = 0,
     @Transient val lastScan: LastScan? = null
 ) {
+    /** The currency new bills are priced in. */
+    val currency: Currency get() = Currencies.resolve(currencyCode, currencySnapshot)
+
+    /** The country chosen at setup, with its calling code and usual currency. */
+    val country: Country get() = requireNotNull(Countries.region(countryIso, customCountry.orEmpty(),
+        callingCode ?: Countries.of(countryIso)?.dial ?: "91", currency))
+    val hasPricedDraft get() = cart.isNotEmpty() || discount != null || manualCharges.values.any { it.isNotBlank() } ||
+        cashReceived.isNotBlank() || creditPaid.isNotBlank()
+    val billingCharges get() = charges.filter { it.appliesTo(currency) }
+
     val sales get() = (bills + deletedSales).filter { it.liveSale }
-    val totals get() = computeTotals(cart, charges.filterNot { it.id in excludedCharges }, manualCharges.mapValues {
-        if (it.value.isBlank()) 0L else requireNotNull(Money.parse(it.value)) { "Invalid charge" }
+    val totals get() = computeTotals(cart, billingCharges.filterNot { it.id in excludedCharges }, manualCharges.mapValues {
+        if (it.value.isBlank()) 0L else requireNotNull(Money.parse(it.value, currency = currency)) { "Invalid charge" }
     }, discount?.kind, discount?.value ?: 0L)
     val flatAmount get() = totals.discountPaise
     val chargeLines get() = totals.charges
@@ -181,6 +205,14 @@ data class AppState(
 
     fun qtyOf(productId: String) = linesOf(productId).sumOf { it.qtyMilli }
     fun linesOf(productId: String): List<CartLine> = cart.filter { it.productId == productId }
+
+    /**
+     * Finds a bill by number. A practice bill lives outside [bills], so only the bill lookup used
+     * by the complete and receipt screens reaches it; every list, total and export still sees the
+     * real records alone.
+     */
+    fun billByNo(no: String?): Bill? =
+        no?.let { n -> bills.firstOrNull { it.no == n } ?: practiceBill?.takeIf { it.no == n } }
 }
 
 /* ------------------------------------------------------------------ */
@@ -197,8 +229,18 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         private set
     var storageError by mutableStateOf<String?>(null)
         private set
-    var state by mutableStateOf(AppState())
-        private set
+    private val stateHolder = mutableStateOf(AppState())
+
+    /**
+     * The whole app state. Every write goes through here so cross-cutting derived settings, such as
+     * the active display currency, can never drift from what is persisted.
+     */
+    var state: AppState
+        get() = stateHolder.value
+        private set(value) {
+            stateHolder.value = value
+            Money.setActive(value.currency, value.language)
+        }
 
     var stack by mutableStateOf<List<Route>>(emptyList())
     var sheet by mutableStateOf<SheetRoute?>(null)
@@ -206,9 +248,19 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var snack by mutableStateOf<Snack?>(null)
     var tutorial by mutableStateOf<String?>(null)
     var tutorialStep by mutableStateOf(0)
+    /** True while a tour is open. Screens use it to suppress outside side effects. */
+    val tutorialActive get() = tutorial != null
     /** Counts real actions while a tutorial is open. Action steps wait for this to move. */
     var tutorialActionMark by mutableStateOf(0)
         private set
+    /**
+     * Where the tour was launched from. The tour navigates to real screens, so leaving it must put
+     * the owner back exactly where they started instead of stranding them on a practice screen.
+     */
+    private var tutorialBaseTab by mutableStateOf("billing")
+    private var tutorialBaseStack by mutableStateOf<List<Route>>(emptyList())
+    private var tutorialBaseSheet by mutableStateOf<SheetRoute?>(null)
+    private var tutorialBaseDialog by mutableStateOf<DialogRoute?>(null)
     var searchOpen by mutableStateOf(false)
     var selecting by mutableStateOf(false)
     var selection by mutableStateOf<Set<String>>(emptySet())
@@ -231,16 +283,6 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var draftIsNew by mutableStateOf(false)
     var pendingBarcode by mutableStateOf<String?>(null)
     var barcodeAssignMode by mutableStateOf(false)
-
-    /*
-     * Signature draft. Kept here instead of inside the screen so the strokes, the undo history and
-     * the redo history survive a trip to another page and back. It is not persisted to disk: only a
-     * saved signature is, which is why an unsaved drawing is still lost when the app closes.
-     */
-    var signatureStrokes by mutableStateOf<List<List<Offset>>>(emptyList())
-    var signatureRedo by mutableStateOf<List<List<Offset>>>(emptyList())
-
-
 
     var announcements by mutableStateOf<List<Announcement>>(emptyList())
         private set
@@ -326,6 +368,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         if (next == old) return
         check(next.bills === old.bills)
         try {
+            require(old.currency == next.currency || (!old.hasPricedDraft && !next.hasPricedDraft))
             next.totals
             require(next.cart.all { it.qtyMilli in 1..Qty.MAX_MILLI })
             require(next.cart.map { it.productId in next.demoProducts }.distinct().size <= 1) {
@@ -338,6 +381,12 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             toast("Amount too large")
             return
         }
+        // A guided tour edits its practice catalogue only. Writing it would put practice products
+        // in the real catalogue, so the tour keeps everything in memory.
+        if (practiceBase != null) {
+            state = next
+            return
+        }
         val updated = next.copy(revision = old.revision + 1)
         state = updated
         enqueue { repository.save(old, updated) }
@@ -345,6 +394,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     private fun commit(action: suspend (AppState) -> Unit, success: () -> Unit) {
         if (saving || loading || storageError != null) return
+        // A tour must never write to the real records, so money, archive and restore actions wait
+        // until the tour is closed. Completing a bill is handled in [complete] without writing.
+        if (practiceBase != null) return toast("Finish the tour to change saved bills")
         val before = state
         enqueue(financial = true) {
             action(before)
@@ -356,6 +408,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     /* ---------------- navigation ---------------- */
 
     fun push(route: Route) {
+        if (tutorialActive && (route == Route.Upi || route is Route.HistExport || route == Route.HistImport ||
+            route == Route.ProductIO || route is Route.Scanner || route == Route.Signature || route == Route.Gallery ||
+            route is Route.Settings && route.page !in setOf("home", "set-backup", "set-charges"))) return
         stack = stack + route
         sheet = null
         dialog = null
@@ -393,12 +448,14 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     }
 
     fun openScanner(mode: String = "bill") {
+        if (tutorialActive) return
         stack = stack + Route.Scanner(mode)
         sheet = null
         dialog = null
     }
 
     fun openSheet(route: SheetRoute) {
+        if (tutorialActive && (route is SheetRoute.Share || route == SheetRoute.ProductIO)) return
         sheet = route
         dialog = null
     }
@@ -439,11 +496,11 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             return true
         }
         if (tutorial != null) {
-            tutorial = null
+            endTutorial()
             return true
         }
         val top = stack.lastOrNull()
-        if (top is Route.Settings && top.page != "home") {
+        if (top is Route.Settings && top.page != "home" && stack.getOrNull(stack.lastIndex - 1) !is Route.Settings) {
             stack = stack.dropLast(1) + Route.Settings("home")
             return true
         }
@@ -460,17 +517,34 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /* ---------------- cart ---------------- */
 
-    fun noteTutorialAction() {
-        if (tutorial != null) tutorialActionMark++
+    fun noteTutorialAction(anchor: String) {
+        val step = TUTORIALS.firstOrNull { it.id == tutorial }?.steps?.getOrNull(tutorialStep)
+        if (step?.advance == "action" && step.anchor == anchor) tutorialActionMark++
+    }
+
+    /** Opens the screen a tutorial step points at, replacing anything the tour itself opened. */
+    fun openTourRoute(route: Route) {
+        if (stack.lastOrNull() == route) return
+        // Tour navigation is temporary: keep one tour route so Back inside the tour is predictable.
+        stack = listOf(route)
+        sheet = null
+        dialog = null
+        searchOpen = false
+    }
+
+    fun goTourTab(tab: String) {
+        if (stack.isEmpty() && activeTab == tab && !searchOpen) return
+        tab(tab)
     }
 
     fun openCart() {
-        noteTutorialAction()
+        if (state.cart.isNotEmpty()) noteTutorialAction("billing.cartbar")
         push(Route.Cart)
     }
 
     fun addToCart(p: Product, qty: Long = 1000L, custom: Long? = null, rate: Long = p.pricePaise): Boolean {
-        val before = state.revision
+        if (p.currency != state.currency) return false
+        val before = state.cart
         set { s ->
             val existing = s.cart.firstOrNull {
                 it.productId == p.id && it.overridePaise == null && custom == null &&
@@ -481,12 +555,53 @@ class AppStore(app: Application) : AndroidViewModel(app) {
                 if (it.id == existing.id) it.copy(qtyMilli = it.qtyMilli + qty) else it
             })
         }
-        if (state.revision != before) noteTutorialAction()
-        return state.revision != before
+        return state.cart != before
     }
 
     fun updateLine(id: String, patch: (CartLine) -> CartLine) {
         set { s -> s.copy(cart = s.cart.map { if (it.id == id) patch(it) else it }) }
+    }
+
+    /**
+     * Adds a bill-only Temporary Item. Nothing is written to the catalogue: [temporaryLine] builds
+     * a line with a synthetic product id and no cost, so stock never moves and profit stays unknown.
+     */
+    fun addTemporaryItem(
+        name: String,
+        qtyMilli: Long,
+        unit: SellUnit,
+        customUnit: String?,
+        ratePaise: Long,
+        overridePaise: Long? = null,
+        lineId: String? = null
+    ): Boolean {
+        val clean = name.trim().take(60)
+        if (clean.isEmpty()) return false
+        if (qtyMilli !in 1..Qty.MAX_MILLI) return false
+        if (!Money.isValid(ratePaise) || (overridePaise != null && !Money.isValid(overridePaise))) return false
+        if (!unit.isFractional && qtyMilli % 1000L != 0L) return false
+        if (unit == SellUnit.CUSTOM && customUnit.isNullOrBlank()) return false
+        if (lineId != null && state.cart.none { it.id == lineId && it.isTemporary }) return false
+        val before = state.cart
+        set { s ->
+            val existing = lineId?.let { id -> s.cart.firstOrNull { it.id == id && it.isTemporary } }
+            if (existing != null) {
+                s.copy(cart = s.cart.map {
+                    if (it.id != existing.id) it
+                    else it.copy(
+                        name = clean,
+                        qtyMilli = qtyMilli,
+                        unit = unit,
+                        customUnit = customUnit?.trim()?.takeIf { v -> v.isNotEmpty() },
+                        ratePaise = ratePaise,
+                        overridePaise = overridePaise
+                    )
+                })
+            } else {
+                s.copy(cart = s.cart + temporaryLine(clean, qtyMilli, unit, customUnit, ratePaise, overridePaise))
+            }
+        }
+        return state.cart != before
     }
 
     fun removeLine(id: String) {
@@ -498,8 +613,13 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         val q = line.qtyMilli + delta
         if (q <= 0) {
             set { s -> s.copy(cart = s.cart.filter { it.id != id }) }
+            val original = state.currency
+            val practice = tutorialActive
             toast("${line.name} removed from the bill", "Undo") {
-                set { s -> s.copy(cart = listOf(line) + s.cart) }
+                if (state.currency == original && practice == tutorialActive &&
+                    (line.isTemporary || state.products.any { it.id == line.productId && it.currency == original })) {
+                    set { s -> s.copy(cart = listOf(line) + s.cart) }
+                }
                 snack = null
             }
         } else {
@@ -518,17 +638,33 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     fun complete(method: PayMethod, manualConfirm: Boolean = false) {
         val s = state
-        if (s.cart.isEmpty()) return
-        if (s.cart.any { line -> s.products.none { it.id == line.productId && it.unit == line.unit } })
-            return toast("Remove or re-add changed items before billing")
+        if (s.cart.isEmpty() || (method == PayMethod.UPI && (!s.currency.isRupee || tutorialActive))) return
+        if (s.cart.any { line ->
+                !line.isTemporary && s.products.none { it.id == line.productId && it.unit == line.unit && it.currency == s.currency }
+            }
+        ) return toast("Remove or re-add changed items before billing")
         if (s.discount?.kind == "fixed" && s.discount.value > s.totals.subtotalPaise)
             return toast("Reduce the discount to the subtotal")
         if (method == PayMethod.CASH && s.cashReceived.isNotBlank() &&
             (Money.parse(s.cashReceived) ?: -1L) < s.total) return toast("Check cash received")
         if (method == PayMethod.CREDIT && s.creditPaid.isNotBlank() &&
             Money.parse(s.creditPaid, s.total) == null) return toast("Check amount paid")
+        // During a tour the bill is a practice bill: it is built in memory by the repository, never
+        // recorded, so no real bill number is consumed and nothing reaches History, the ledger,
+        // stock or Statistics.
+        if (practiceBase != null) {
+            val bill = repository.practiceSale(s, method, manualConfirm, ++practiceSeq)
+            state = s.resetDraft().copy(lastBill = bill.no, practiceBill = bill)
+            noteTutorialAction("checkout.complete")
+            qrVisible = false
+            snack = null
+            stack = listOf(Route.Complete(bill.no))
+            sheet = null
+            dialog = null
+            return
+        }
         commit({ repository.recordSale(it, method, manualConfirm) }) {
-            noteTutorialAction()
+            noteTutorialAction("checkout.complete")
             qrVisible = false
             snack = null
             stack = listOf(Route.Complete(requireNotNull(state.lastBill)))
@@ -826,15 +962,130 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         set { s -> s.copy(announcementsRead = (s.announcementsRead + announcements.map { it.id }).distinct()) }
     }
 
+    /**
+     * Starts a tour from wherever the owner is. The launch point is remembered so Back, Skip and
+     * Done return there instead of leaving the tour on a screen it navigated to.
+     *
+     * The tour also opens a practice session: its own products, its own bill counter and the
+     * checkout of a practice bill no longer writes a real sale. Nothing practice-related reaches
+     * stored bills, the ledger, the catalogue or the statistics, and closing the tour throws all of
+     * it away.
+     */
     fun startTutorial(id: String) {
+        if (loading || saving || storageError != null || TUTORIALS.none { it.id == id }) return
+        if (tutorial == null) {
+            tutorialBaseTab = activeTab
+            tutorialBaseStack = stack
+            tutorialBaseSheet = sheet
+            tutorialBaseDialog = dialog
+            beginPractice()
+        }
         tutorial = id
         tutorialStep = 0
+        tutorialActionMark = 0
+        sheet = null
+        dialog = null
+    }
+
+    /** Moves the tour to a step, keeping the launch point for the eventual exit. */
+    fun tutorialGoTo(index: Int) {
+        tutorialStep = index.coerceAtLeast(0)
+    }
+
+    /** Puts the app back where the tour was launched from. */
+    private fun restoreTutorialBase() {
+        val back = tutorialBaseStack
+        val fromSettings = back.lastOrNull() is Route.Settings
+        // A tour launched from Settings goes back to Settings; one launched during billing returns
+        // to the tab the owner was already using.
+        activeTab = tutorialBaseTab
+        stack = back
+        sheet = tutorialBaseSheet.takeIf { !fromSettings }
+        dialog = null
+    }
+
+    /** Skip, Back out of a tour, or finishing it. Never records a completion. */
+    fun endTutorial() {
+        if (tutorial == null) return
+        tutorial = null
+        tutorialStep = 0
+        endPractice()
+        restoreTutorialBase()
     }
 
     fun finishTutorial() {
         val id = tutorial ?: return
-        set { s -> if (id in s.tutorialsSeen) s else s.copy(tutorialsSeen = s.tutorialsSeen + id) }
         tutorial = null
+        tutorialStep = 0
+        endPractice()
+        set { s -> if (id in s.tutorialsSeen) s else s.copy(tutorialsSeen = s.tutorialsSeen + id) }
+        restoreTutorialBase()
+    }
+
+    /* ---------------- tutorial practice session ----------------
+     *
+     * A tour walks through billing, a quantity sheet, checkout and a receipt. All of it runs on
+     * practice data: the catalogue is a copy with practice ids, and the bill is built in memory by
+     * [Repository.practiceSale] instead of [Repository.recordSale]. Nothing practice-related is
+     * written to Room, so the real products, stock, bill counter, ledger and statistics are
+     * untouched, and closing the tour restores the exact state the owner left.
+     */
+
+    /** The live shop, captured when the tour opens its practice session. */
+    private var practiceBase: AppState? = null
+    private var practiceSeq = 0
+
+    private fun beginPractice() {
+        if (practiceBase != null || loading || storageError != null) return
+        practiceSeq = 0
+        val base = state
+        practiceBase = base
+        val (products, categories) = repository.practiceCatalogue(base.currency)
+        val catIds = categories.mapTo(hashSetOf()) { it.id }
+        state = base.resetDraft().copy(
+            products = products,
+            categories = listOf(Category("all", "All")) + categories,
+            charges = listOf(Charge("practice-tax", "Practice tax", value = 500)),
+            histFilter = "all",
+            bills = emptyList(), deletedSales = emptyList(), lastBill = null,
+            demoProducts = products.mapTo(hashSetOf()) { it.id },
+            demoCategories = catIds,
+            // The tour always opens on the full catalogue so every practice product is reachable.
+            activeCat = "all",
+            tutorialPractice = true,
+            practiceBill = null
+        )
+    }
+
+    private fun endPractice() {
+        val base = practiceBase ?: return
+        practiceBase = null
+        state = base.copy(tutorialPractice = false, practiceBill = null)
+    }
+
+    /**
+     * Fills the practice bill with practice products when a tour needs a non-empty bill to show a
+     * cart or checkout control. Only the in-memory cart changes, so the owner's real draft cart is
+     * exactly as it was when the tour closes.
+     */
+    fun seedPracticeCart() {
+        if (practiceBase == null || state.cart.isNotEmpty()) return
+        val picks = state.products.filter { it.id in state.demoProducts }.take(2)
+        if (picks.isEmpty()) return
+        set { s -> s.copy(cart = picks.map { lineFrom(it, if (it.unit.isFractional) 1500L else 2000L) }) }
+    }
+
+    /**
+     * Guarantees the tour has a receipt to point at. A bill completed inside the tour already
+     * provides one; otherwise a practice bill is built here so History and Receipt steps never
+     * point at nothing.
+     */
+    fun ensurePracticeBill() {
+        if (practiceBase == null || state.practiceBill != null) return
+        seedPracticeCart()
+        if (state.cart.isEmpty()) return
+        val bill = repository.practiceSale(state, PayMethod.CASH, false, ++practiceSeq)
+        state = state.resetDraft().copy(lastBill = bill.no, practiceBill = bill)
     }
 
     /* ---------------- onboarding ---------------- */
@@ -852,6 +1103,12 @@ class AppStore(app: Application) : AndroidViewModel(app) {
                 )
             )
         }
+        // Region comes next: country, calling code and the currency new bills are priced in.
+        onboardingStep = 6
+    }
+
+    /** Called from the region screen once a country and currency are confirmed. */
+    fun finishRegion() {
         onboardingStep = 3
     }
 
@@ -867,6 +1124,24 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     fun setStore(block: (Store) -> Store) {
         set { it.copy(store = block(it.store)) }
+    }
+
+    /** Only empty drafts can change currency. Existing catalogue and fixed prices stay separate. */
+    fun saveRegion(region: Country, currency: Currency): Boolean {
+        if (practiceBase != null || loading || saving || storageError != null) return false
+        val chosen = Countries.region(region.iso, region.name, region.dial, currency) ?: return false
+        if (Currencies.entry(currency.code, currency.symbol, currency.decimals) != currency) return false
+        if (state.currency != currency && state.hasPricedDraft) return false
+        if (state.currency != currency) snack = null
+        set { old ->
+            val base = if (old.currency == currency) old else old.resetDraft().copy(customer = old.customer)
+            val customer = old.customer.let {
+                if (it.phone.isNotBlank() && it.dial == null) it.copy(dial = old.country.dial) else it
+            }
+            base.copy(customer = customer, countryIso = chosen.iso, customCountry = chosen.name.takeIf { chosen.iso.isEmpty() },
+                callingCode = chosen.dial, currencyCode = currency.code, currencySnapshot = currency)
+        }
+        return state.country == chosen && state.currency == currency
     }
 
     /* ---------------- branding images ----------------
@@ -912,10 +1187,14 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     /* ---------------- backup, restore and imports ---------------- */
 
     /** Reads the committed records for a full backup. */
-    suspend fun exportPayload(): BackupPayload = repository.backupPayload(state)
+    suspend fun exportPayload(): BackupPayload {
+        check(!tutorialActive)
+        return repository.backupPayload(state)
+    }
 
     /** Applies a verified backup and reloads the shop from committed records. */
     suspend fun restoreBackup(payload: BackupPayload, mode: RestoreMode): RestoreResult {
+        check(!tutorialActive)
         val result = repository.restore(state, payload, mode)
         reload()
         return result
@@ -923,6 +1202,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /** Adds missing bills after a real file import. Repeated imports are ignored by id and number. */
     suspend fun importBills(bills: List<Bill>): MergeResult {
+        check(!tutorialActive)
         val result = repository.mergeBills(state, bills)
         reload()
         return result
@@ -930,6 +1210,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /** Adds missing products and categories after a real file import. */
     suspend fun importProducts(products: List<Product>, categories: List<Category>): MergeResult {
+        check(!tutorialActive)
         val result = repository.mergeProducts(state, products, categories)
         reload()
         return result

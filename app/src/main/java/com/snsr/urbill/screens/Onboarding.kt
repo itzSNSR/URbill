@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.Info
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snsr.urbill.model.*
+import com.snsr.urbill.data.sampleFor
 import com.snsr.urbill.state.AppStore
 import com.snsr.urbill.ui.*
 
@@ -38,6 +41,7 @@ fun OnboardingHost(store: AppStore) {
     when (store.onboardingStep) {
         1 -> WelcomeScreen(store)
         2 -> SetupScreen(store)
+        6 -> RegionScreen(store)
         3 -> SamplesScreen(store)
         5 -> RestoreScreen(store)
         else -> WelcomeScreen(store)
@@ -156,7 +160,11 @@ fun SetupScreen(store: AppStore) {
             Spacer(Modifier.height(12.dp))
             Field("Address", address, { address = it }, placeholder = "Street, area, city", optional = true, multiline = true)
             Spacer(Modifier.height(12.dp))
-            Field("Phone number", phone, { phone = it }, placeholder = "+91", optional = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone)
+            Field(
+                "Phone number", phone, { phone = it }, placeholder = "+91 98470 12345",
+                optional = true, keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
+                hint = "Any country's number. Include the country code."
+            )
             Spacer(Modifier.height(12.dp))
             Spacer(Modifier.height(20.dp))
             SectionLabel("Store logo")
@@ -212,9 +220,123 @@ fun SetupScreen(store: AppStore) {
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Country and currency                                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * First-install country, calling code and billing currency.
+ *
+ * Everything is bundled and manual, so this step asks for no location permission and makes no
+ * network call. The suggestion comes from the chosen country; the owner can override the currency,
+ * and both stay editable in Settings afterwards.
+ */
 @Composable
-fun SamplesScreen(store: AppStore) {
-    val c = U
+fun RegionScreen(store: AppStore) {
+    Column(Modifier.fillMaxSize().background(U.bg).statusBarsPadding().navigationBarsPadding()) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            OnboardingBack(store, 2)
+            Text(tr("Country & currency"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            RegionFields(store, "Continue") { store.finishRegion() }
+        }
+    }
+}
+
+@Composable
+internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
+    val s = store.state
+    var country by remember { mutableStateOf(s.country) }
+    var custom by remember { mutableStateOf(s.customCountry != null) }
+    var name by remember { mutableStateOf(s.customCountry.orEmpty()) }
+    var dial by remember { mutableStateOf(country.dial) }
+    var code by remember { mutableStateOf(s.currency.code) }
+    var symbol by remember { mutableStateOf(s.currency.symbol) }
+    var places by remember { mutableStateOf(s.currency.decimals) }
+    var picker by remember { mutableStateOf("") }
+    fun choose(c: Currency) {
+        code = c.code
+        symbol = c.symbol
+        places = c.decimals
+    }
+    val known = Currencies.all.firstOrNull { it.code == code }
+    val currency = Currencies.entry(code, symbol, places)
+    val selected = currency?.let { Countries.region(if (custom) "" else country.iso, name, dial, it) }
+    val blocked = s.hasPricedDraft && currency != s.currency
+    val otherPrices = (s.products.map { it.currency } + s.charges.filter { it.method == "fixed" }.map { it.currency })
+        .distinct().filter { c -> Currencies.all.none { it.code == c.code } }
+
+    Spacer(Modifier.height(12.dp))
+    SectionLabel("Country or region")
+    CardBox(pad = 0.dp) {
+        RowItem(if (custom) tr("Choose country") else country.name, tr("Search country or code"),
+            Icons.Filled.Public, U.pastel("mint"), onClick = { picker = "country" })
+    }
+    CheckRow(custom, { custom = it }, "Enter country manually")
+    if (custom) Field("Country or region", name, { name = it }, maxChars = 60)
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Field("Calling code", dial, { dial = it.removePrefix("+").take(5) }, prefix = "+",
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Btn("Choose code", { picker = "dial" }, variant = BtnVariant.OUTLINE)
+    }
+    Spacer(Modifier.height(16.dp))
+    SectionLabel("Billing currency")
+    CardBox(pad = 0.dp) {
+        RowItem(known?.name ?: tr("Custom currency"), tr("Search currency or code"),
+            Icons.Filled.Payments, U.pastel("lavender"), onClick = { picker = "currency" })
+    }
+    if (otherPrices.isNotEmpty()) ChipFlow {
+        otherPrices.forEach { c -> ChoiceChip("$c · ${c.decimals}", c == currency) { choose(c) } }
+    }
+    Spacer(Modifier.height(10.dp))
+    Field("Currency code", code, { raw ->
+        code = raw.uppercase(java.util.Locale.ROOT)
+        Currencies.all.firstOrNull { it.code == code }?.let(::choose) ?: run { symbol = "" }
+    }, maxChars = 3, hint = "Use three letters. For a new code, set a symbol and decimals.")
+    if (known == null) {
+        Field("Currency symbol", symbol, { symbol = it }, maxChars = 8, hint = "Use letters or a currency sign.")
+        SectionLabel("Decimal places")
+        ChipFlow { (0..3).forEach { n -> ChoiceChip(n.toString(), places == n) { places = n } } }
+    }
+    Spacer(Modifier.height(12.dp))
+    if (currency != null) Text("${currency.code} · ${Money.inr(12_345, true, currency)}", color = U.ink)
+    Spacer(Modifier.height(12.dp))
+    NoteBox("Only matching products and fixed charges apply. Prices and saved bills stay in their original currency.",
+        icon = Icons.Filled.Lock)
+    if (blocked || selected == null) {
+        Spacer(Modifier.height(8.dp))
+        NoteBox(when {
+            !Countries.validDial(dial) -> "Enter a calling code without a leading zero."
+            currency == null -> "Check currency code and symbol."
+            selected == null -> "Enter a country name."
+            else -> "Finish or clear the open bill first."
+        })
+    }
+    Spacer(Modifier.height(16.dp))
+    Btn(action, {
+        if (currency != null && selected != null && store.saveRegion(selected, currency)) done()
+    }, full = true, size = BtnSize.LG, enabled = selected != null && !blocked)
+    Spacer(Modifier.height(20.dp))
+    if (picker == "country" || picker == "dial") {
+        CountryPickerSheet(title = if (picker == "country") "Country or region" else "Calling code",
+            onPick = {
+                dial = it.dial
+                if (picker == "country") {
+                    country = it
+                    custom = false
+                    choose(it.currency)
+                }
+                picker = ""
+            }, onClose = { picker = "" })
+    }
+    if (picker == "currency") CurrencyPickerSheet(code, { choose(it); picker = "" }, { picker = "" })
+}
+
+@Composable
+fun SamplesScreen(store: AppStore) {    val c = U
     var keep by remember { mutableStateOf(true) }
     Column(
         Modifier
@@ -239,7 +361,7 @@ fun SamplesScreen(store: AppStore) {
             Spacer(Modifier.height(14.dp))
             val list = listOf("chicken", "milk", "tomato", "fish", "bread", "egg")
             list.forEach { id ->
-                val p = SAMPLE_PRODUCTS.first { it.id == "demo-$id" }
+                val p = SAMPLE_PRODUCTS.first { it.id == "demo-$id" }.sampleFor(store.state.currency)
                 Row(
                     Modifier
                         .fillMaxWidth()

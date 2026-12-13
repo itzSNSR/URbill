@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">देश और मुद्रा</string>
+    <string name="s8_country" formatted="false">देश या क्षेत्र</string>
+    <string name="s8_choose_country" formatted="false">देश चुनें</string>
+    <string name="s8_manual_country" formatted="false">देश खुद लिखें</string>
+    <string name="s8_dial" formatted="false">कॉलिंग कोड</string>
+    <string name="s8_choose_code" formatted="false">कोड चुनें</string>
+    <string name="s8_manual_dial" formatted="false">कॉलिंग कोड दर्ज करें</string>
+    <string name="s8_currency" formatted="false">मुद्रा</string>
+    <string name="s8_billing_currency" formatted="false">बिल की मुद्रा</string>
+    <string name="s8_code" formatted="false">मुद्रा कोड</string>
+    <string name="s8_symbol" formatted="false">मुद्रा का चिह्न</string>
+    <string name="s8_precision" formatted="false">दशमलव स्थान</string>
+    <string name="s8_custom" formatted="false">अपनी मुद्रा</string>
+    <string name="s8_country_search" formatted="false">देश या कोड खोजें</string>
+    <string name="s8_money_search" formatted="false">मुद्रा या कोड खोजें</string>
+    <string name="s8_code_hint" formatted="false">तीन अक्षर लिखें। नए कोड के लिए चिह्न और दशमलव स्थान चुनें।</string>
+    <string name="s8_symbol_hint" formatted="false">अक्षर या मुद्रा चिह्न लिखें।</string>
+    <string name="s8_policy" formatted="false">इसी मुद्रा के उत्पाद और तय शुल्क लागू होंगे। कीमतें और पुराने बिल अपनी मूल मुद्रा में रहेंगे।</string>
+    <string name="s8_bad_dial" formatted="false">शुरुआत में शून्य के बिना कॉलिंग कोड लिखें।</string>
+    <string name="s8_bad_money" formatted="false">मुद्रा कोड और चिह्न जाँचें।</string>
+    <string name="s8_bad_country" formatted="false">देश का नाम लिखें।</string>
+    <string name="s8_draft" formatted="false">पहले मौजूदा बिल पूरा करें या हटाएँ।</string>
+    <string name="s8_bad_number" formatted="false">कॉलिंग कोड और नंबर जाँचें।</string>
+    <string name="s8_national" formatted="false">स्थानीय नंबर</string>
+    <string name="s8_more" formatted="false">और दिखाएँ</string>
+    <string name="s8_no_matches" formatted="false">कोई मिलान नहीं</string>
+    <string name="s8_temporary" formatted="false">अस्थायी आइटम</string>
+    <string name="s8_edit_temp" formatted="false">अस्थायी आइटम बदलें</string>
+    <string name="s8_temp_hint" formatted="false">केवल इस बिल के लिए। स्टॉक नहीं बदलेगा। लागत के बिना लाभ अज्ञात है।</string>
+    <string name="s8_rate" formatted="false">दर</string>
+    <string name="s8_custom_total" formatted="false">अपना कुल</string>
+    <string name="s8_line" formatted="false">बिल की पंक्ति</string>
+    <string name="s8_amount" formatted="false">राशि</string>
+    <string name="s8_fee" formatted="false">अतिरिक्त शुल्क</string>
+    <string name="s8_tax" formatted="false">कर</string>
+    <string name="s8_fixed" formatted="false">तय</string>
+    <string name="s8_apply" formatted="false">लागू करें</string>
+    <string name="s8_include" formatted="false">शामिल करें</string>
+    <string name="s8_excluded" formatted="false">हटाया गया</string>
+    <string name="s8_due" formatted="false">बकाया</string>
+    <string name="s8_refund" formatted="false">धनवापसी</string>
+    <string name="s8_record_refund" formatted="false">धनवापसी दर्ज करें</string>
+    <string name="s8_returned" formatted="false">लौटाई गई राशि</string>
+    <string name="s8_full" formatted="false">पूरा</string>
+    <string name="s8_half" formatted="false">आधा</string>
+    <string name="s8_card" formatted="false">कार्ड</string>
+    <string name="s8_cash" formatted="false">नकद की पुष्टि करें</string>
+    <string name="s8_upload" formatted="false">हस्ताक्षर अपलोड करें</string>
+    <string name="s8_replace" formatted="false">हस्ताक्षर बदलें</string>
+    <string name="s8_remove" formatted="false">हस्ताक्षर हटाएँ</string>
+    <string name="s8_crop" formatted="false">हस्ताक्षर काटें</string>
+    <string name="s8_use_crop" formatted="false">इसे इस्तेमाल करें</string>
+    <string name="s8_saved" formatted="false">सहेजे गए हस्ताक्षर</string>
+    <string name="s8_no_sign" formatted="false">हस्ताक्षर नहीं हैं</string>
+    <string name="s8_pay_note" formatted="false">भुगतान मिलने की पुष्टि करें। यह केवल दर्ज होगा।</string>
+    <string name="s8_refund_note" formatted="false">पैसे लौटाने की पुष्टि करें। यह केवल दर्ज होगा।</string>
+    <string name="s8_discount_note" formatted="false">कर से पहले छूट लागू होती है।</string>
+</resources>

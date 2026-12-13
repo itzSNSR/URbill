@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -112,10 +111,12 @@ fun ItemsTab(store: AppStore) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { SearchField(search, { search = it }, "Search products or barcode") }
                         Spacer(Modifier.width(8.dp))
-                        Btn("Add Item", { store.push(Route.Editor()) }, icon = Icons.Filled.Add, size = BtnSize.MD)
+                        Btn("Add Item", { store.push(Route.Editor()) },
+                            modifier = Modifier.tutorialAnchor("items.add"),
+                            icon = Icons.Filled.Add, size = BtnSize.MD)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChipFlow {
                         ChoiceChip("All", filter == "all") { filter = "all" }
                         s.categories.filter { it.id != "all" }.forEach { cat ->
                             ChoiceChip(cat.name, filter == cat.id) { filter = cat.id }
@@ -157,7 +158,8 @@ fun ItemsTab(store: AppStore) {
                                     }
                                 }
                                 Text(
-                                    if (p.unit == SellUnit.OPEN) "Open price" else "${inr(p.pricePaise)}${unitSuffix(p.unit, p.customUnit)}",
+                                    (if (p.currency != s.currency) "${p.currency.code} · " else "") +
+                                        if (p.unit == SellUnit.OPEN) tr("Open price") else "${inr(p.pricePaise, currency = p.currency)}${unitSuffix(p.unit, p.customUnit)}",
                                     fontSize = 12.5.sp, color = c.ink3
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +228,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
         val existing = productId?.let { id -> s.products.firstOrNull { it.id == id } }
         store.draft = existing ?: Product(
             id = "p-${System.currentTimeMillis().toString(36)}",
-            name = nameArg,
+            name = nameArg, currency = s.currency,
             pricePaise = 0L,
             unit = SellUnit.PC,
             visual = Visual("emoji", suggestEmojis(nameArg).first()),
@@ -242,9 +244,9 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
     }
 
     var name by remember(draft.id) { mutableStateOf(draft.name) }
-    var price by remember(draft.id) { mutableStateOf(Money.text(draft.pricePaise)) }
-    var mrp by remember(draft.id) { mutableStateOf(draft.mrpPaise?.let(Money::text) ?: "") }
-    var cost by remember(draft.id) { mutableStateOf(draft.costPaise?.let(Money::text) ?: "") }
+    var price by remember(draft.id) { mutableStateOf(Moneys.text(draft.pricePaise, draft.currency)) }
+    var mrp by remember(draft.id) { mutableStateOf(draft.mrpPaise?.let { Moneys.text(it, draft.currency) } ?: "") }
+    var cost by remember(draft.id) { mutableStateOf(draft.costPaise?.let { Moneys.text(it, draft.currency) } ?: "") }
     var customUnit by remember(draft.id) { mutableStateOf(draft.customUnit ?: "") }
     var group by remember(draft.id) { mutableStateOf(groupOf(draft.unit)) }
     var hex by remember(draft.id) { mutableStateOf(if (draft.color.startsWith("#")) draft.color else "") }
@@ -294,7 +296,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
 
     val preview = draft.copy(
         name = name.ifBlank { "New product" },
-        pricePaise = Money.parse(price) ?: 0L,
+        pricePaise = Money.parse(price, currency = draft.currency) ?: 0L,
         unit = draft.unit,
         customUnit = customUnit.ifBlank { null },
         color = if (hex.length == 7) hex else draft.color
@@ -302,7 +304,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
 
     ScreenScaffold(
         title = if (store.draftIsNew) "New product" else "Edit product",
-        sub = if (store.draftIsNew) "Add an item to your catalogue" else draft.name,
+        sub = if (store.draftIsNew) "Add an item to your catalogue" else "${draft.name} · ${draft.currency.code}",
         onBack = { store.draft = null; store.pop() },
         actions = {
             if (!store.draftIsNew) IconBtn(Icons.Filled.Delete, "Delete product", { showDelete = true }, tone = "danger", size = 42.dp)
@@ -311,12 +313,12 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
             Btn(
                 if (store.draftIsNew) "Save product" else "Save changes",
                 {
-                    val finalPrice = Money.parse(if (draft.unit == SellUnit.OPEN && price.isBlank()) "0" else price)
+                    val finalPrice = Money.parse(if (draft.unit == SellUnit.OPEN && price.isBlank()) "0" else price, currency = draft.currency)
                     val stock = Qty.stock(stockStr)
                     val low = Qty.parse(lowStr)
                     if (name.isBlank()) store.toast("Enter a product name")
                     else if (finalPrice == null || (finalPrice == 0L && draft.unit != SellUnit.OPEN) ||
-                        listOf(mrp, cost).any { it.isNotBlank() && Money.parse(it) == null }) store.toast("Check prices")
+                        listOf(mrp, cost).any { it.isNotBlank() && Money.parse(it, currency = draft.currency) == null }) store.toast("Check prices")
                     else if (stock == null || (lowStr.isNotBlank() && low == null)) store.toast("Check stock")
                     else {
                         if (!store.saveProduct(
@@ -325,8 +327,8 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                                 pricePaise = finalPrice,
                                 unit = draft.unit,
                                 customUnit = if (draft.unit == SellUnit.CUSTOM) customUnit.ifBlank { "unit" } else null,
-                                mrpPaise = Money.parse(mrp),
-                                costPaise = Money.parse(cost),
+                                mrpPaise = Money.parse(mrp, currency = draft.currency),
+                                costPaise = Money.parse(cost, currency = draft.currency),
                                 color = if (hex.length == 7) hex else draft.color,
                                 specialPricing = special,
                                 rules = if (special) rules else emptyList(),
@@ -362,8 +364,9 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
 
             CardBox {
                 Text(tr("Sell By"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.height(8.dp))
+                // Wrapped, not scrolled: every unit stays readable on a narrow phone.
+                ChipFlow {
                     UNIT_GROUPS.forEach { pair ->
                         val label = pair.first
                         ChoiceChip(label, group == label) {
@@ -374,7 +377,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChipFlow {
                     UNIT_GROUPS.first { it.first == group }.second.forEach { unit ->
                         ChoiceChip(
                             if (unit == SellUnit.OPEN) "Open price" else unit.label.replaceFirstChar { it.uppercase() },
@@ -390,19 +393,19 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
             Spacer(Modifier.height(10.dp))
 
             Field(
-                if (draft.unit == SellUnit.OPEN) "Starting price (optional)" else "Price per ${unitShort(draft.unit, customUnit)}",
+                if (draft.unit == SellUnit.OPEN) "Starting price (optional)" else tr("Price") + " / " + unitShort(draft.unit, customUnit),
                 price,
                 { price = filterNumber(it) },
-                prefix = "₹", keyboardType = KeyboardType.Decimal,
-                hint = if (draft.unit == SellUnit.CUSTOM) "Price per ${customUnit.ifBlank { "unit" }}" else null
+                prefix = currencyPrefix(draft.currency), keyboardType = KeyboardType.Decimal,
+                hint = if (draft.unit == SellUnit.CUSTOM) tr("Price") + " / " + customUnit.ifBlank { "unit" } else null
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) {
-                    Field("MRP", mrp, { mrp = filterNumber(it) }, prefix = "₹", optional = true, keyboardType = KeyboardType.Decimal)
+                    Field("MRP", mrp, { mrp = filterNumber(it) }, prefix = currencyPrefix(draft.currency), optional = true, keyboardType = KeyboardType.Decimal)
                 }
                 Box(Modifier.weight(1f)) {
-                    Field("Cost price", cost, { cost = filterNumber(it) }, prefix = "₹", optional = true, keyboardType = KeyboardType.Decimal)
+                    Field("Cost price", cost, { cost = filterNumber(it) }, prefix = currencyPrefix(draft.currency), optional = true, keyboardType = KeyboardType.Decimal)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -410,7 +413,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
             Spacer(Modifier.height(14.dp))
 
             SectionLabel("Categories")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipFlow {
                 s.categories.filter { it.id != "all" }.forEach { cat ->
                     ChoiceChip(cat.name, draft.cats.contains(cat.id)) {
                         patch { p -> p.copy(cats = if (p.cats.contains(cat.id)) p.cats - cat.id else p.cats + cat.id) }
@@ -439,18 +442,24 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.height(10.dp))
+            // Wrapped so the five actions never get cut off at the screen edge.
+            ChipFlow {
                 ChoiceChip(if (picking) "Adding…" else "Pick photo", draft.visual.kind == "image") {
                     if (!picking) picker.launchPicturePicker(store)
                 }
                 ChoiceChip("More pictures", false) { store.push(Route.Gallery) }
                 ChoiceChip("Image URL", false) { store.openSheet(SheetRoute.ImageUrl(draft.id)) }
-                ChoiceChip("Crop", false) { store.push(Route.Crop) }
-                ChoiceChip("Remove", draft.visual.kind == "none") { patch { it.copy(visual = Visual("none", "")) } }
+                if (draft.visual.kind == "image") {
+                    ChoiceChip("Crop", false) { store.push(Route.Crop) }
+                }
+                if (draft.visual.kind != "none") {
+                    ChoiceChip("Remove", false) { patch { it.copy(visual = Visual("none", "")) } }
+                }
             }
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Emoji marks wrap onto a second line instead of hiding off-screen.
+            ChipFlow(spacing = 8.dp) {
                 suggestEmojis(name).forEach { emoji ->
                     Box(
                         Modifier.size(42.dp).clip(CircleShape)
@@ -568,7 +577,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                     Spacer(Modifier.height(8.dp))
                     rules.forEachIndexed { index, rule ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${fmtQty(rule.qtyMilli, draft.unit, customUnit)} for ${inr(rule.pricePaise)}",
+                            Text("${fmtQty(rule.qtyMilli, draft.unit, customUnit)} for ${inr(rule.pricePaise, currency = draft.currency)}",
                                 fontSize = 13.sp, color = c.ink, modifier = Modifier.weight(1f)
                             )
                             IconBtn(Icons.Filled.Close, "Remove rule", { rules = rules.filterIndexed { i, _ -> i != index } }, size = 28.dp)
@@ -576,10 +585,10 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Field("Qty", newRuleQty, { newRuleQty = filterNumber(it) }, modifier = Modifier.weight(1f), keyboardType = KeyboardType.Decimal)
-                        Field("Price", newRulePrice, { newRulePrice = filterNumber(it) }, modifier = Modifier.weight(1f), prefix = "₹", keyboardType = KeyboardType.Decimal)
+                        Field("Price", newRulePrice, { newRulePrice = filterNumber(it) }, modifier = Modifier.weight(1f), prefix = currencyPrefix(draft.currency), keyboardType = KeyboardType.Decimal)
                         Btn("Add", {
                             val q = Qty.parse(newRuleQty)
-                            val p = Money.parse(newRulePrice)
+                            val p = Money.parse(newRulePrice, currency = draft.currency)
                             if (q == null || q <= 0 || p == null || p <= 0) store.toast("Enter quantity and price")
                             else {
                                 rules = rules.filterNot { it.qtyMilli == q } + PriceRule(q, p)
@@ -588,7 +597,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                             }
                         }, size = BtnSize.SM)
                     }
-                    Text(tr("Example: 2 kg for ₹300 instead of 2 × ₹160."), fontSize = 11.5.sp, color = c.ink3)
+                    Text("2 kg · ${inr(300 * draft.currency.scale, currency = draft.currency)} (2 × ${inr(160 * draft.currency.scale, currency = draft.currency)})", fontSize = 11.5.sp, color = c.ink3)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -1036,7 +1045,7 @@ fun ImageUrlSheet(store: AppStore, productId: String) {
 @Composable
 fun ItemMenuSheet(store: AppStore, productId: String) {
     val p = store.state.products.firstOrNull { it.id == productId } ?: return
-    UrbSheet(title = p.name, sub = "${inr(p.pricePaise)}${unitSuffix(p.unit, p.customUnit)}", onClose = store::closeSheet) {
+    UrbSheet(title = p.name, sub = "${inr(p.pricePaise, currency = p.currency)}${unitSuffix(p.unit, p.customUnit)}", onClose = store::closeSheet) {
         CardBox(pad = 0.dp) {
             RowItem("Edit product", icon = Icons.Filled.Edit, onClick = { store.closeSheet(); store.push(Route.Editor(p.id)) }, showDivider = true)
             RowItem("Duplicate", icon = Icons.Filled.ContentCopy, onClick = { store.closeSheet(); store.duplicateProduct(p) }, showDivider = true)

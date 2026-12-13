@@ -48,13 +48,13 @@ private val BILL_HEADERS = listOf(
     "Bill ID", "Bill number", "Seq", "Created at", "Local date", "Customer", "Phone", "Status",
     "Method", "Method name", "Subtotal", "Discount", "Discount kind", "Discount value",
     "Charges total", "Total", "Paid", "Refunded", "Demo", "Archived", "Note",
-    "Items", "Charges", "Details", "Payments"
+    "Items", "Charges", "Details", "Payments", "Currency", "Symbol", "Decimals", "National number"
 )
 
 private val PRODUCT_HEADERS = listOf(
     "Product ID", "Name", "Price", "Unit", "Custom unit", "Visual kind", "Visual value",
     "Colour", "Categories", "Category names", "MRP", "Cost", "Price rules", "Special pricing",
-    "Barcodes", "Archived", "Track stock", "Stock", "Low stock"
+    "Barcodes", "Archived", "Track stock", "Stock", "Low stock", "Currency", "Symbol", "Decimals"
 )
 
 private fun headerIndex(row: List<String>): Map<String, Int> =
@@ -66,8 +66,21 @@ private fun List<String>.at(headers: Map<String, Int>, name: String): String =
 
 private fun yes(value: Boolean): String = if (value) "yes" else "no"
 private fun flag(value: String): Boolean = value.trim().lowercase(Locale.US) in setOf("yes", "true", "1", "y")
-private fun money(paise: Long): String = Money.text(paise)
-private fun numberCell(paise: Long) = Cell.number(money(paise))
+// Column names and decimal points are a stable interchange format in every UI language.
+private fun List<String>.currency(headers: Map<String, Int>): Currency {
+    if ("currency" !in headers) return Currencies.INR
+    val code = at(headers, "currency").trim().uppercase(Locale.ROOT)
+    val places = requireNotNull(at(headers, "decimals").toIntOrNull()) { "Missing currency precision" }
+    val symbol = Csv.unguard(at(headers, "symbol"))
+    val result = requireNotNull(Currencies.entry(code, symbol, places)) { "Invalid currency" }
+    require(result.symbol == symbol && result.decimals == places) { "Currency mismatch" }
+    return result
+}
+
+private fun List<String>.minor(headers: Map<String, Int>, name: String, currency: Currency): Long? {
+    val raw = at(headers, name).trim().ifBlank { return null }
+    return requireNotNull(Money.parse(raw, currency = currency)) { "Invalid $name" }
+}
 
 object BillTransfer {
 
@@ -78,20 +91,24 @@ object BillTransfer {
         val rows = mutableListOf<List<Cell>>()
         rows.add(BILL_HEADERS.map { Cell.text(it) })
         for (bill in bills) {
+            val currency = bill.currency
+            fun numberCell(minor: Long) = Cell.number(Moneys.text(minor, currency))
             val subtotal = if (bill.subtotalPaise != 0L) bill.subtotalPaise else bill.items.sumOf { lineAmount(it) }
             val charges = if (bill.chargesPaise != 0L) bill.chargesPaise else bill.charges.sumOf { it.amountPaise }
             rows.add(listOf(
                 Cell.text(bill.id), Cell.text(bill.no), Cell.number(bill.seq), Cell.number(bill.createdAtMs),
-                Cell.text(bill.localDate), Cell.text(bill.customer.orEmpty()), Cell.text(bill.phone.orEmpty()),
+                Cell.text(bill.localDate), Cell.text(bill.customer.orEmpty()), Cell.text(bill.fullPhone().orEmpty()),
                 Cell.text(bill.status.name), Cell.text(bill.method.key), Cell.text(bill.methodName.orEmpty()),
                 numberCell(subtotal), numberCell(bill.discountPaise), Cell.text(bill.discountKind.orEmpty()),
-                numberCell(bill.discountValue), numberCell(charges), numberCell(bill.totalPaise),
+                if (bill.discountKind == "pct") Cell.number(Money.bpText(bill.discountValue.toInt())) else numberCell(bill.discountValue), numberCell(charges), numberCell(bill.totalPaise),
                 numberCell(bill.paid), numberCell(bill.refunded), Cell.text(yes(bill.demo)),
                 Cell.text(yes(bill.archived)), Cell.text(bill.note.orEmpty()),
                 Cell.text(TransferJson.json.encodeToString(bill.items)),
                 Cell.text(TransferJson.json.encodeToString(bill.charges)),
                 Cell.text(bill.details?.let { TransferJson.json.encodeToString(it) }.orEmpty()),
-                Cell.text(TransferJson.json.encodeToString(bill.payments))
+                Cell.text(TransferJson.json.encodeToString(bill.payments)),
+                Cell.text(currency.code), Cell.text(currency.symbol), Cell.number(currency.decimals.toLong()),
+                Cell.text(bill.phone.orEmpty())
             ))
         }
         return rows
@@ -143,6 +160,7 @@ object BillTransfer {
     }
 
     private fun fromRow(row: List<String>, headers: Map<String, Int>): Bill {
+        val currency = row.currency(headers)
         val no = row.at(headers, "bill number").ifBlank { row.at(headers, "bill no") }.trim()
         require(no.isNotEmpty()) { "bill number is missing" }
         val id = Csv.unguard(row.at(headers, "bill id")).trim()
@@ -156,15 +174,15 @@ object BillTransfer {
             try { TransferJson.json.decodeFromString<SaleDetails>(it) } catch (_: Exception) { throw IllegalArgumentException("details are unreadable") }
         }
         val payments = decodeList<LedgerEntry>(row.at(headers, "payments"))
-        val subtotal = Money.parse(row.at(headers, "subtotal")) ?: items.sumOf { lineAmount(it) }
+        val subtotal = row.minor(headers, "subtotal", currency) ?: items.sumOf { lineAmount(it) }
         require(items.isNotEmpty() || subtotal == 0L) { "items are missing" }
-        val discount = Money.parse(row.at(headers, "discount")) ?: 0L
+        val discount = row.minor(headers, "discount", currency) ?: 0L
         val kind = row.at(headers, "discount kind").trim().ifBlank { null }
         require(kind in listOf(null, "pct", "fixed")) { "discount kind is invalid" }
-        val discountValue = if (kind == "pct") row.at(headers, "discount value").trim().toLongOrNull() ?: 0L
-        else Money.parse(row.at(headers, "discount value")) ?: 0L
-        val chargesTotal = Money.parse(row.at(headers, "charges total")) ?: charges.sumOf { it.amountPaise }
-        val total = Money.parse(row.at(headers, "total")) ?: (subtotal - discount + chargesTotal)
+        val discountValue = if (kind == "pct") requireNotNull(Money.parseBp(row.at(headers, "discount value"))).toLong()
+        else row.minor(headers, "discount value", currency) ?: 0L
+        val chargesTotal = row.minor(headers, "charges total", currency) ?: charges.sumOf { it.amountPaise }
+        val total = row.minor(headers, "total", currency) ?: (subtotal - discount + chargesTotal)
         val status = runCatching { BillStatus.valueOf(row.at(headers, "status").trim().uppercase(Locale.US)) }
             .getOrDefault(BillStatus.UNPAID)
         return Bill(
@@ -172,7 +190,8 @@ object BillTransfer {
             items = items, subtotalPaise = subtotal, discountPaise = discount, discountKind = kind,
             discountValue = discountValue, charges = charges, chargesPaise = chargesTotal,
             totalPaise = total, customer = Csv.unguard(row.at(headers, "customer")).ifBlank { null },
-            phone = row.at(headers, "phone").ifBlank { null }, status = status,
+            phone = Csv.unguard(row.at(headers, if ("national number" in headers) "national number" else "phone")).ifBlank { null },
+            currencyCode = currency.code, currencySnapshot = currency, status = status,
             demo = flag(row.at(headers, "demo")), note = Csv.unguard(row.at(headers, "note")).ifBlank { null },
             archived = flag(row.at(headers, "archived")), details = details, payments = payments
         )
@@ -194,6 +213,7 @@ object BillTransfer {
         val numbers = hashSetOf<String>()
         for ((line, bill) in rows) {
             try {
+                bill.currency
                 require(bill.id.isNotBlank() && ids.add(bill.id)) { "duplicate bill id" }
                 require(bill.no.isNotBlank() && numbers.add(bill.no)) { "duplicate bill number $bill.no" }
                 require(Money.isValid(bill.subtotalPaise) && Money.isValid(bill.totalPaise)) { "invalid amount" }
@@ -206,7 +226,7 @@ object BillTransfer {
                 require(bill.subtotalPaise - bill.discountPaise + bill.chargesPaise == bill.totalPaise) {
                     "total does not equal subtotal minus discount plus charges"
                 }
-                require(bill.payments.all { it.amountPaise in 1..Money.MAX_PAISE }) { "invalid payment amount" }
+                require(bill.payments.all { if (it.kind == LedgerKind.CORRECTION) it.amountPaise == 0L else it.amountPaise in 1..Money.MAX_PAISE }) { "invalid payment amount" }
                 require(bill.payments.map { it.id }.distinct().size == bill.payments.size) { "duplicate payment id" }
                 valid += bill
             } catch (error: Exception) {
@@ -232,6 +252,7 @@ object ProductTransfer {
         val rows = mutableListOf<List<Cell>>()
         rows.add(PRODUCT_HEADERS.map { Cell.text(it) })
         for (p in products) {
+            fun numberCell(minor: Long) = Cell.number(Moneys.text(minor, p.currency))
             rows.add(listOf(
                 Cell.text(p.id), Cell.text(p.name), numberCell(p.pricePaise), Cell.text(p.unit.name),
                 Cell.text(p.customUnit.orEmpty()), Cell.text(p.visual.kind), Cell.text(p.visual.value),
@@ -242,7 +263,8 @@ object ProductTransfer {
                 Cell.text(TransferJson.json.encodeToString(p.rules)), Cell.text(yes(p.specialPricing)),
                 Cell.text(TransferJson.json.encodeToString(p.barcodes)), Cell.text(yes(p.archived)),
                 Cell.text(yes(p.trackStock)), Cell.number(Qty.text(p.stockMilli)),
-                p.lowStockMilli?.let { Cell.number(Qty.text(it)) } ?: Cell.text("")
+                p.lowStockMilli?.let { Cell.number(Qty.text(it)) } ?: Cell.text(""),
+                Cell.text(p.currency.code), Cell.text(p.currency.symbol), Cell.number(p.currency.decimals.toLong())
             ))
         }
         return rows
@@ -318,7 +340,8 @@ object ProductTransfer {
     private fun fromRow(row: List<String>, headers: Map<String, Int>): Product {
         val name = Csv.unguard(row.at(headers, "name")).trim()
         require(name.isNotEmpty()) { "name is missing" }
-        val price = requireNotNull(Money.parse(row.at(headers, "price"))) { "price is invalid" }
+        val currency = row.currency(headers)
+        val price = requireNotNull(row.minor(headers, "price", currency)) { "price is invalid" }
         val unitName = row.at(headers, "unit").trim().uppercase(Locale.US).ifBlank { SellUnit.PC.name }
         val unit = runCatching { SellUnit.valueOf(unitName) }.getOrDefault(SellUnit.PC)
         val stockText = row.at(headers, "stock").trim()
@@ -328,12 +351,12 @@ object ProductTransfer {
         return Product(
             id = row.at(headers, "product id").trim()
                 .ifBlank { "import-" + name.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "-") },
-            name = name, pricePaise = price, unit = unit,
+            name = name, pricePaise = price, unit = unit, currency = currency,
             customUnit = Csv.unguard(row.at(headers, "custom unit")).ifBlank { null },
             visual = Visual(visualKind, visualValue), color = row.at(headers, "colour").ifBlank { "mint" },
             cats = decodeList<String>(row.at(headers, "categories")),
-            mrpPaise = Money.parse(row.at(headers, "mrp")),
-            costPaise = Money.parse(row.at(headers, "cost")),
+            mrpPaise = row.minor(headers, "mrp", currency),
+            costPaise = row.minor(headers, "cost", currency),
             rules = decodeList<PriceRule>(row.at(headers, "price rules")),
             specialPricing = flag(row.at(headers, "special pricing")),
             barcodes = decodeList<String>(row.at(headers, "barcodes")).map { normBarcode(it) }.filter { it.isNotEmpty() },
@@ -360,6 +383,7 @@ object ProductTransfer {
         val codes = hashSetOf<String>()
         for ((line, product) in rows) {
             try {
+                Currencies.resolve(product.currency.code, product.currency)
                 require(product.id.isNotBlank() && ids.add(product.id)) { "duplicate product id" }
                 require(product.name.isNotBlank()) { "name is missing" }
                 require(Money.isValid(product.pricePaise)) { "price is invalid" }

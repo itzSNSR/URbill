@@ -218,14 +218,14 @@ fun BackupRestoreBlock(store: AppStore, allowBackup: Boolean = true) {
                     val name = "URbill-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip"
                     create.launch(name)
                 },
-                full = true, size = BtnSize.LG, icon = Icons.Filled.CloudUpload, enabled = !busy
+                full = true, size = BtnSize.LG, icon = Icons.Filled.CloudUpload, enabled = !busy && !store.tutorialActive
             )
             Spacer(Modifier.height(10.dp))
         }
         Btn(
             if (busy) "Working…" else "Restore from a backup",
             { open.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-            full = true, variant = BtnVariant.OUTLINE, icon = Icons.Filled.Upload, enabled = !busy
+            full = true, variant = BtnVariant.OUTLINE, icon = Icons.Filled.Upload, enabled = !busy && !store.tutorialActive
         )
         if (note.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
@@ -352,7 +352,11 @@ fun HistoryExportScreen(store: AppStore, initialFormat: String = "json") {
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text("${bills.size} bills", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-                        Text("Value ${inr(bills.sumOf { it.totalPaise })} · ${inr(bills.sumOf { it.paid })} paid", fontSize = 12.sp, color = U.ink3)
+                        bills.groupBy { it.currency }.forEach { (currency, group) ->
+                            val value = inr(Money.sum(group.map { it.totalPaise }), currency = currency)
+                            val paid = inr(Money.sum(group.map { it.paid }), currency = currency)
+                            Text("${currency.code} · $value · ${tr("Paid")} $paid", fontSize = 12.sp, color = U.ink3)
+                        }
                     }
                 }
             }

@@ -2,6 +2,8 @@ package com.snsr.urbill.data
 
 import android.content.Context
 import com.snsr.urbill.model.Bill
+import com.snsr.urbill.model.Currencies
+import com.snsr.urbill.model.Currency
 import com.snsr.urbill.model.Category
 import com.snsr.urbill.model.Charge
 import com.snsr.urbill.model.LedgerKind
@@ -34,7 +36,8 @@ import java.util.zip.ZipOutputStream
 object BackupCodec {
 
     const val FORMAT = "urbill-backup"
-    const val VERSION = 1
+    // Version 1 readers assume every amount is INR. Refuse downgrade rather than relabel prices.
+    const val VERSION = 2
 
     private const val MAX_TOTAL = 256L * 1024 * 1024
     private const val MAX_PAYLOAD = 64L * 1024 * 1024
@@ -84,7 +87,7 @@ object BackupCodec {
             billCount = payload.bills.size,
             chargeCount = payload.charges.size,
             tombstoneCount = payload.tombstones.size,
-            totalPaise = payload.bills.sumOf { it.totalPaise }
+            totals = currencyTotals(payload.bills)
         )
         val manifestBytes = TransferJson.json.encodeToString(manifest).toByteArray(Charsets.UTF_8)
         val out = ByteArrayOutputStream()
@@ -205,11 +208,18 @@ object BackupCodec {
             categoriesNew = file.payload.categories.count { it.id !in categoryIds && it.id != "all" },
             chargesNew = file.payload.charges.count { it.id !in chargeIds },
             mediaCount = file.media.size,
-            totalPaise = file.payload.bills.sumOf { it.totalPaise },
+            totals = currencyTotals(file.payload.bills),
             firstDate = dates.firstOrNull().orEmpty(),
             lastDate = dates.lastOrNull().orEmpty()
         )
     }
+}
+
+@Serializable
+data class BackupTotal(val currency: Currency, val minor: Long)
+
+private fun currencyTotals(bills: List<Bill>) = bills.groupBy { it.currency }.map { (currency, group) ->
+    BackupTotal(currency, Money.sum(group.map { it.totalPaise }))
 }
 
 @Serializable
@@ -229,7 +239,7 @@ data class BackupManifest(
     val billCount: Int = 0,
     val chargeCount: Int = 0,
     val tombstoneCount: Int = 0,
-    val totalPaise: Long = 0L
+    val totals: List<BackupTotal> = emptyList()
 )
 
 @Serializable
@@ -261,7 +271,7 @@ data class RestorePreview(
     val categoriesNew: Int,
     val chargesNew: Int,
     val mediaCount: Int,
-    val totalPaise: Long,
+    val totals: List<BackupTotal>,
     val firstDate: String,
     val lastDate: String
 )
@@ -283,10 +293,17 @@ data class RestoreResult(
 data class MergeResult(val added: Int, val skipped: Int)
 
 fun validateBackupPayload(payload: BackupPayload) {
+    payload.settings.country
+    payload.draft.applyTo(payload.settings)
+    val productsById = payload.products.associateBy { it.id }
+    require(payload.draft.cart.all { it.isTemporary || productsById[it.productId]?.currency == payload.settings.currency }) {
+        "Draft product currency mismatch"
+    }
     require(payload.counterBill >= 1) { "The bill counter is invalid." }
     val productIds = hashSetOf<String>()
     val codes = hashSetOf<String>()
     for (product in payload.products) {
+        Currencies.resolve(product.currency.code, product.currency)
         require(product.id.isNotBlank() && productIds.add(product.id)) { "A product id is missing or repeated." }
         require(product.name.isNotBlank()) { "A product name is missing." }
         require(Money.isValid(product.pricePaise)) { "A product price is invalid." }
@@ -307,6 +324,7 @@ fun validateBackupPayload(payload: BackupPayload) {
     }
     val chargeIds = hashSetOf<String>()
     for (charge in payload.charges) {
+        Currencies.resolve(charge.currency.code, charge.currency)
         require(charge.id.isNotBlank() && chargeIds.add(charge.id)) { "A charge id is missing or repeated." }
         require(charge.name.isNotBlank() && charge.method in listOf("pct", "fixed", "manual")) {
             "A charge is invalid."
@@ -316,6 +334,7 @@ fun validateBackupPayload(payload: BackupPayload) {
     val billIds = hashSetOf<String>()
     val billNumbers = hashSetOf<String>()
     for (bill in payload.bills) {
+        bill.currency
         require(bill.id.isNotBlank() && billIds.add(bill.id)) { "A bill id is missing or repeated." }
         require(bill.no.isNotBlank() && billNumbers.add(bill.no)) { "A bill number is missing or repeated." }
         require(Money.isValid(bill.totalPaise) && Money.isValid(bill.subtotalPaise) && Money.isValid(bill.discountPaise)) {
@@ -334,11 +353,15 @@ fun validateBackupPayload(payload: BackupPayload) {
     }
     val tombstoneIds = hashSetOf<String>()
     val tombstoneNumbers = hashSetOf<String>()
+    val auditBills = payload.bills.associateBy { it.id }
     for (tombstone in payload.tombstones) {
         require(tombstone.billId.isNotBlank() && tombstoneIds.add(tombstone.billId)) { "An audit record is repeated." }
         require(tombstone.no.isNotBlank() && tombstoneNumbers.add(tombstone.no)) { "An audit bill number is repeated." }
-        require(!billIds.contains(tombstone.billId) && !billNumbers.contains(tombstone.no)) {
-            "A deleted bill is present twice."
+        // The retained sale is the authoritative currency and ledger for its tombstone.
+        val original = auditBills[tombstone.billId]
+        require(if (original != null) original.archived && original.no == tombstone.no &&
+            original.totalPaise == tombstone.totalPaise else tombstone.no !in billNumbers) {
+            "A deleted bill conflicts with its audit record."
         }
     }
     require(payload.draft.cart.all { line -> line.qtyMilli in 1..Qty.MAX_MILLI && Money.isValid(line.ratePaise) }) {

@@ -144,9 +144,17 @@ class ReceiptPdfRenderTest {
     /** The customer number label is the same on the receipt, the PDF and the checkout form. */
     @Test
     fun customerNumberWordingMatchesThePreview() {
-        val text = ReceiptPdf.plainText(state(), bill().copy(customer = "Asha", phone = "9876543210"))
-        assertTrue(text.contains("Customer number: 9876543210"))
-        assertTrue("The old WhatsApp label must be gone", !text.contains("WhatsApp:"))
+        val indian = ReceiptPdf.plainText(state(), bill().copy(customer = "Asha", phone = "9876543210"))
+        // A bill saved before country codes existed is Indian: it prints with +91, as WhatsApp needs.
+        assertTrue(indian.contains("Customer number: +919876543210"))
+        assertTrue("The old WhatsApp label must be gone", !indian.contains("WhatsApp:"))
+
+        // The stored calling code wins, so a non-Indian number keeps its own country.
+        val original = bill()
+        val stored = original.copy(customer = "Ben", phone = "07700900123",
+            details = requireNotNull(original.details).copy(dial = "44"))
+        assertEquals("+447700900123", stored.fullPhone())
+        assertTrue(ReceiptPdf.plainText(state(), stored).contains("Customer number: +447700900123"))
     }
 
     /* ---------------------------------------------------------------- */

@@ -264,4 +264,151 @@ class BackupTest {
         assertEquals(0, secondProduct.added)
         assertEquals(1, repo.load().products.size)
     }
+
+    @Test fun customRegionDraftSaleRefundAndRestoreKeepPrecision() = runBlocking {
+        val unit = requireNotNull(Currencies.entry("qaz", "Qz", 3))
+        val fresh = repo.load()
+        repo.save(fresh, fresh.copy(countryIso = "", customCountry = "Test Islands", callingCode = "999",
+            currencyCode = unit.code, currencySnapshot = unit))
+        val shop = repo.load()
+        assertEquals("Test Islands", shop.country.name)
+        assertEquals("999", shop.country.dial)
+        val line = temporaryLine("Loose tea", 1500, SellUnit.KG, null, 1234, 1800)
+        val stock = product().copy(currency = unit, costPaise = 567, rules = listOf(PriceRule(2000, 2300)))
+        repo.save(shop, shop.copy(products = listOf(stock), cart = listOf(line),
+            charges = listOf(Charge("old", "Old flat", method = "fixed", value = 400, enabled = true),
+                Charge("vat", "VAT", value = 500, enabled = true),
+                Charge("add", "Bag", method = "manual", enabled = true)),
+            discount = Discount("pct", 1000), manualCharges = mapOf("add" to "0.009"),
+            customer = Customer("Ben", "07700900123", dial = "44"), creditPaid = "1.001"))
+        val draft = repo.load()
+        assertEquals(1710L, draft.total)
+        assertEquals(line, draft.cart.single())
+        assertEquals(stock, draft.products.single())
+        assertTrue(runCatching { repo.save(draft, draft.copy(currencyCode = "JPY", currencySnapshot = null)) }.isFailure)
+        assertTrue(runCatching { repo.recordSale(draft, PayMethod.UPI, true) }.isFailure)
+        val savedDraft = repo.backupPayload(draft)
+        val restored = BackupCodec.decode(BackupCodec.encode(savedDraft, emptyMap(), 7, "1.5", 1000L)).payload
+        repo.restore(draft, restored, RestoreMode.REPLACE)
+        assertEquals(line, repo.load().cart.single())
+        repo.recordSale(repo.load(), PayMethod.CREDIT)
+        val sale = repo.load()
+        val bill = sale.bills.single()
+        assertEquals(unit, bill.currency)
+        assertEquals("+447700900123", bill.fullPhone())
+        assertEquals(1001L, bill.paid)
+        assertEquals(709L, bill.outstanding)
+        assertTrue(bill.items.single().isTemporary)
+        assertFalse(bill.items.single().stockDeducted)
+        assertNull(bill.items.single().costPaise)
+        assertEquals(listOf(stock), sale.products)
+        repo.save(sale, sale.copy(currencyCode = "JPY", currencySnapshot = null))
+        val yen = repo.load()
+        assertEquals(unit, yen.products.single().currency)
+        assertTrue(runCatching { repo.addPayment(yen, bill, 709L, PayMethod.UPI) }.isFailure)
+        repo.addPayment(yen, bill, 709L)
+        val paid = repo.load()
+        repo.addLedger(paid, paid.bills.single(), LedgerKind.REFUND, 105L, PayMethod.CASH)
+        val partial = repo.load()
+        val snapshot = partial.bills.single()
+        assertEquals(105L, snapshot.refunded)
+        assertEquals(1605L, snapshot.netSale)
+        val text = ReceiptPdf.plainText(partial, snapshot)
+        assertTrue(text, text.contains("Qz1.710") && text.contains("Qz0.105") && text.contains("VAT 5%"))
+        assertEquals("Qz1.234/kg", ReceiptPdf.rateLabel(snapshot, snapshot.items.single()))
+        val backup = BackupCodec.decode(BackupCodec.encode(repo.backupPayload(partial), emptyMap(), 7, "1.5", 2000L))
+        repo.restore(partial, backup.payload, RestoreMode.REPLACE)
+        val read = repo.load()
+        assertEquals(snapshot, read.bills.single())
+        assertEquals(stock, read.products.single())
+        repo.cancelBill(read, read.bills.single(), returnStock = true)
+        assertEquals(listOf(stock), repo.load().products)
+        assertEquals(1710L, repo.load().bills.single().refunded)
+    }
+
+    @Test fun foreignCatalogueCannotEnterSaleEvenWithStaleCart() = runBlocking {
+        val fresh = repo.load()
+        val legacy = product().copy(costPaise = 2500)
+        repo.save(fresh, fresh.copy(products = listOf(legacy)))
+        val old = repo.load()
+        repo.save(old, old.copy(currencyCode = "USD"))
+        val usd = repo.load()
+        assertEquals(legacy, usd.products.single())
+        assertTrue(runCatching {
+            repo.save(usd, usd.copy(cart = listOf(lineFrom(legacy, 1000))))
+            repo.recordSale(repo.load(), PayMethod.CASH)
+        }.isFailure)
+        assertTrue(repo.load().bills.isEmpty())
+        assertEquals(legacy, repo.load().products.single())
+    }
+
+    @Test fun transfersAndReportSeparateEvenCustomCodesWithDifferentScales() {
+        val contexts = listOf(Currencies.INR, Currencies.of("JPY"), Currencies.of("EUR"),
+            Currencies.of("KWD"), Currencies.entry("QAZ", "Q", 1)!!, Currencies.entry("QAZ", "Q", 3)!!)
+        val products = contexts.mapIndexed { i, c -> product("p$i", code = "00$i").copy(
+            pricePaise = 1234L, costPaise = 123L, mrpPaise = 2000L, currency = c,
+            rules = listOf(PriceRule(2000, 2200))) }
+        val bills = products.mapIndexed { i, p ->
+            val line = temporaryLine("Wrapping", 1000, SellUnit.CUSTOM, "wrap", 1234)
+            Bill("B-$i", "b$i", items = listOf(line), subtotalPaise = 1234,
+                discountKind = "pct", discountValue = 500, discountPaise = 62, totalPaise = 1172,
+                phone = "02079460018", details = SaleDetails(PayMethod.CASH, dial = "44"),
+                currencyCode = p.currency.code, currencySnapshot = p.currency,
+                payments = listOf(LedgerEntry("p$i", 1, LedgerKind.PAYMENT, 1172, atEpochMs = 1),
+                    LedgerEntry("c$i", 2, LedgerKind.CORRECTION, 0, PayMethod.CARD, ref = "p$i", atEpochMs = 2)))
+        }
+        val pages = ReportPdf.pagesFor(bills, Currencies.INR)
+        assertEquals(contexts, pages.map { it.currency })
+        assertTrue(pages.all { it.count == 1 && it.total == 1172L && it.paid == 1172L })
+        assertEquals(listOf(34, 1), ReportPdf.pagesFor(List(35) { bills.first() }, Currencies.INR).map { it.rows.size })
+        for (format in listOf("csv", "xlsx", "json")) {
+            val files = when (format) {
+                "csv" -> BillTransfer.csv(bills) to ProductTransfer.csv(products, emptyList())
+                "xlsx" -> BillTransfer.xlsx(bills) to ProductTransfer.xlsx(products, emptyList())
+                else -> BillTransfer.json(bills) to ProductTransfer.json(products, emptyList())
+            }
+            val b = BillTransfer.parse(format, files.first)
+            assertTrue(b.invalid.toString(), b.ok)
+            assertEquals(format, bills, b.items)
+            val p = ProductTransfer.parse(format, files.second, setOf("c1"))
+            assertTrue(p.invalid.toString(), p.invalid.isEmpty())
+            assertEquals(format, products, p.products)
+        }
+    }
+
+    @Test fun legacyAndInconsistentMoneyMetadataAreDistinguished() {
+        val legacy = TransferJson.json.decodeFromString<BackupPayload>("""{"counterBill":7,"products":[{"id":"p","name":"Pen","pricePaise":500}]}""")
+        validateBackupPayload(legacy)
+        assertEquals(Currencies.INR, legacy.products.single().currency)
+        assertEquals(Currencies.INR, legacy.settings.currency)
+        val bad = bill().copy(currencyCode = "USD", currencySnapshot = Currencies.of("USD").copy(decimals = 0))
+        assertThrows(IllegalArgumentException::class.java) { validateBackupPayload(payload().copy(bills = listOf(bad))) }
+        assertFalse(BillTransfer.parse("json", BillTransfer.json(listOf(bad))).ok)
+        assertThrows(IllegalArgumentException::class.java) {
+            validateBackupPayload(payload().copy(draft = Draft(cart = listOf(lineFrom(product(), 1000)),
+                currency = Currencies.of("KWD"))))
+        }
+    }
+
+    @Test fun oldZipAndMixedCurrencyAuditBackupsRemainReadable() = runBlocking {
+        val data = """{"counterBill":9,"products":[{"id":"p","name":"Tea","pricePaise":2500}]}""".toByteArray()
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(data)
+            .joinToString("") { "%02x".format(it) }
+        val manifest = """{"format":"${BackupCodec.FORMAT}","version":1,"payloadBytes":${data.size},"payloadSha256":"$digest","productCount":1}"""
+        val v1 = BackupCodec.decode(zipOf(mapOf("manifest.json" to manifest.toByteArray(), "data.json" to data)))
+        assertEquals(Currencies.INR, v1.payload.products.single().currency)
+        val audit = bill().copy(archived = true)
+        val yen = bill().copy(id = "j", no = "J-1", currencyCode = "JPY",
+            payments = listOf(bill().payments.single().copy(id = "p-yen")))
+        val payload = payload().copy(bills = listOf(audit, yen),
+            tombstones = listOf(Tombstone(audit.id, audit.no, audit.totalPaise, 1234L, items = audit.items)))
+        val file = BackupCodec.decode(BackupCodec.encode(payload, emptyMap(), 7, "1.5"))
+        val totals = BackupCodec.preview(file, repo.load()).totals
+        assertEquals(2, file.manifest.version)
+        assertEquals(listOf("INR", "JPY"), totals.map { it.currency.code })
+        assertEquals(totals, file.manifest.totals)
+        repo.restore(repo.load(), file.payload, RestoreMode.MERGE)
+        assertEquals("j", repo.load().bills.single().id)
+        assertEquals(audit.payments, repo.load().deletedSales.single().payments)
+    }
 }

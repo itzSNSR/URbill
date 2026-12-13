@@ -5,14 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
@@ -30,15 +26,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +52,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.snsr.urbill.data.ReceiptPdf
 import com.snsr.urbill.data.ReceiptShare
+import com.snsr.urbill.data.deleteStoredImage
+import com.snsr.urbill.data.loadStoredImage
+import com.snsr.urbill.data.saveBrandImage
+import com.snsr.urbill.data.saveSignatureImage
 import com.snsr.urbill.model.*
 import com.snsr.urbill.state.*
 import com.snsr.urbill.ui.*
@@ -57,7 +63,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
-import kotlin.math.max
 
 /* ------------------------------------------------------------------ */
 /* Receipt document                                                   */
@@ -94,6 +99,23 @@ fun ReceiptDoc(
     val hasSignatureInk = ink.signature.isNotEmpty() || ink.signatureImage != null
     val showSignature = (snapshot?.showSignature ?: state.showSignature) && hasSignatureInk &&
         (!(snapshot?.signaturePaidOnly ?: state.signaturePaidOnly) || bill.status == BillStatus.PAID)
+
+    // RATE prints the saved per-unit rate and the unit it was saved against, so a custom unit or
+    // an owner-entered price still shows. The column keeps its 54 dp floor and only widens when a
+    // value is genuinely wider, and the header uses the same width so the columns stay aligned.
+    val money = bill.currency
+    val rateTexts = bill.items.map { ReceiptPdf.rateLabel(bill, it) }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val rateColumn = if (thermal) 0.dp else {
+        val widest = rateTexts.maxOfOrNull { text ->
+            measurer.measure(
+                AnnotatedString(text),
+                TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Normal)
+            ).size.width
+        } ?: 0
+        with(density) { widest.toDp() }.coerceAtLeast(54.dp).coerceAtMost(74.dp)
+    }
 
     Column(
         Modifier
@@ -179,7 +201,7 @@ fun ReceiptDoc(
         if (showCustomer) {
             Column {
                 if (!bill.customer.isNullOrBlank()) Text("Customer: ${bill.customer}", fontSize = 10.sp, color = PAGE_MUTED)
-                if (!bill.phone.isNullOrBlank()) Text("Customer number: ${bill.phone}", fontSize = 10.sp, color = PAGE_MUTED)
+                if (!bill.phone.isNullOrBlank()) Text("Customer number: ${bill.fullPhone() ?: bill.phone}", fontSize = 10.sp, color = PAGE_MUTED)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -189,12 +211,12 @@ fun ReceiptDoc(
             Text("ITEM", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = PAGE_MUTED, modifier = Modifier.weight(1f), letterSpacing = 0.5.sp)
             Text("QTY", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = PAGE_MUTED, modifier = Modifier.width(52.dp), textAlign = TextAlign.End)
             if (!thermal)
-                Text("RATE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = PAGE_MUTED, modifier = Modifier.width(54.dp), textAlign = TextAlign.End)
+                Text("RATE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = PAGE_MUTED, modifier = Modifier.width(rateColumn), textAlign = TextAlign.End)
             Text("AMOUNT", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = PAGE_MUTED, modifier = Modifier.width(64.dp), textAlign = TextAlign.End)
         }
         HorizontalDivider(PAGE_LINE)
         Spacer(Modifier.height(5.dp))
-        bill.items.forEach { l ->
+        bill.items.forEachIndexed { index, l ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text(
                     l.name,
@@ -215,12 +237,13 @@ fun ReceiptDoc(
                 )
                 if (!thermal)
                     Text(
-                        inr(l.ratePaise),
+                        rateTexts[index],
                         fontSize = 10.sp, color = PAGE_MUTED,
-                        modifier = Modifier.width(54.dp), textAlign = TextAlign.End
+                        modifier = Modifier.width(rateColumn), textAlign = TextAlign.End,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 Text(
-                    inr(lineAmount(l)),
+                    inr(lineAmount(l), false, money),
                     fontSize = if (thermal) 9.5.sp else 10.sp,
                     color = PAGE_INK,
                     fontWeight = FontWeight.Medium,
@@ -235,11 +258,11 @@ fun ReceiptDoc(
         Spacer(Modifier.height(7.dp))
 
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-            ReceiptTotalRow("Subtotal", inr(subtotal, true), thermal)
-            if (bill.discountPaise > 0) ReceiptTotalRow("Discount", "− ${inr(bill.discountPaise, true)}", thermal)
+            ReceiptTotalRow("Subtotal", inr(subtotal, true, money), thermal)
+            if (bill.discountPaise > 0) ReceiptTotalRow("Discount", "− ${inr(bill.discountPaise, true, money)}", thermal)
             charges.forEach { ch ->
-                val label = if (ch.method == "pct") "${ch.name} ${Money.text(ch.value)}%" else ch.name
-                if (ch.amountPaise != 0L) ReceiptTotalRow(label, inr(ch.amountPaise, true), thermal)
+                val label = if (ch.method == "pct") "${ch.name} ${Money.bpText(ch.value.toInt())}%" else ch.name
+                if (ch.amountPaise != 0L) ReceiptTotalRow(label, inr(ch.amountPaise, true, money), thermal)
             }
             Spacer(Modifier.height(4.dp))
             HorizontalDivider(if (minimal) PAGE_INK else PAGE_LINE)
@@ -247,7 +270,7 @@ fun ReceiptDoc(
             Row {
                 Text("TOTAL", fontSize = if (thermal) 12.sp else 13.sp, fontWeight = FontWeight.Bold, color = PAGE_INK, fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif)
                 Spacer(Modifier.width(14.dp))
-                Text(inr(bill.totalPaise, true), fontSize = if (thermal) 13.sp else 16.sp, fontWeight = FontWeight.Bold, color = PAGE_INK, fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif)
+                Text(inr(bill.totalPaise, true, money), fontSize = if (thermal) 13.sp else 16.sp, fontWeight = FontWeight.Bold, color = PAGE_INK, fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif)
             }
         }
 
@@ -261,15 +284,15 @@ fun ReceiptDoc(
             )
             val received = bill.details?.receivedPaise
             if (bill.method == PayMethod.CASH && received != null) {
-                Text("Cash received: ${inr(received, true)}", fontSize = 10.sp, color = PAGE_MUTED)
-                if (received > bill.totalPaise) Text("Change: ${inr(received - bill.totalPaise, true)}", fontSize = 10.sp, color = PAGE_MUTED)
+                Text("Cash received: ${inr(received, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+                if (received > bill.totalPaise) Text("Change: ${inr(received - bill.totalPaise, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
             }
             if (bill.method == PayMethod.CREDIT) {
                 val paid = bill.paid
-                Text("Paid: ${inr(paid, true)}", fontSize = 10.sp, color = PAGE_MUTED)
-                Text("Outstanding: ${inr(bill.outstanding, true)}", fontSize = 10.sp, color = PAGE_MUTED)
+                Text("Paid: ${inr(paid, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+                Text("Outstanding: ${inr(bill.outstanding, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
             }
-            if (bill.refunded > 0) Text("Refunded " + inr(bill.refunded, true), fontSize = 10.sp, color = PAGE_MUTED)
+            if (bill.refunded > 0) Text("Refunded " + inr(bill.refunded, true, money), fontSize = 10.sp, color = PAGE_MUTED)
             if (bill.details?.uncertainDemo == true) Text("Legacy demo flag · review required", fontSize = 9.sp, color = PAGE_MUTED)
             if (bill.manualConfirm) Text("UPI confirmed by shopkeeper. Not bank verified.", fontSize = 8.5.sp, color = PAGE_MUTED)
             if (bill.demo) Text("Demonstration bill · not a real sale", fontSize = 8.5.sp, color = Color(0xFF8A5A00))
@@ -360,7 +383,7 @@ fun SignatureBlock(state: AppState, width: Dp, height: Dp) {
 fun ReceiptScreen(store: AppStore, no: String) {
     val c = U
     val s = store.state
-    val bill = s.bills.firstOrNull { it.no == no }
+    val bill = s.billByNo(no)
     if (bill == null) {
         ScreenScaffold(title = "Receipt", onBack = store::pop) {
             EmptyState(icon = Icons.Filled.Description, title = "Bill not found", body = "It may have been deleted.")
@@ -412,15 +435,23 @@ fun ReceiptScreen(store: AppStore, no: String) {
             }
             Spacer(Modifier.height(12.dp))
             SectionLabel("Receipt actions")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReceiptAction("Save PDF", Icons.Filled.Download) { store.openSheet(SheetRoute.Share("save-pdf", no)) }
-                ReceiptAction("Share PDF", Icons.Filled.Share) { store.openSheet(SheetRoute.Share("share-pdf", no)) }
-                ReceiptAction("WhatsApp", Icons.Filled.Whatsapp) { store.openSheet(SheetRoute.Share("whatsapp", no)) }
+            // A tour may look at these controls, but it must not open another app on the phone.
+            val outside = { mode: String ->
+                if (store.tutorialActive) store.toast("Printing and sharing are off during a tour")
+                else store.openSheet(SheetRoute.Share(mode, no))
+            }
+            Row(
+                Modifier.fillMaxWidth().tutorialAnchor("receipt.actions"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ReceiptAction("Save PDF", Icons.Filled.Download) { outside("save-pdf") }
+                ReceiptAction("Share PDF", Icons.Filled.Share) { outside("share-pdf") }
+                ReceiptAction("WhatsApp", Icons.Filled.Whatsapp) { outside("whatsapp") }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReceiptAction("Print", Icons.Filled.Print) { store.openSheet(SheetRoute.Share("print", no)) }
-                ReceiptAction("Share Text", Icons.Filled.Description) { store.openSheet(SheetRoute.Share("text", no)) }
+                ReceiptAction("Print", Icons.Filled.Print) { outside("print") }
+                ReceiptAction("Share Text", Icons.Filled.Description) { outside("text") }
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
@@ -588,7 +619,7 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("URbill receipt · ${bill.no}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                    Text("${inr(bill.totalPaise, true)} · ${bill.methodName ?: bill.method.label}", fontSize = 12.sp, color = c.ink3)
+                    Text("${inr(bill.totalPaise, true, bill.currency)} · ${bill.methodName ?: bill.method.label}", fontSize = 12.sp, color = c.ink3)
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -634,7 +665,10 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
                     "amber"
                 )
             } else if (bill.phone != null) {
-                NoteBox("Opens a WhatsApp chat. Choose the customer at +91 ${bill.phone} in WhatsApp.", icon = Icons.Filled.Whatsapp)
+                NoteBox(
+                    "Opens a WhatsApp chat. Choose the customer at ${bill.fullPhone()} in WhatsApp.",
+                    icon = Icons.Filled.Whatsapp
+                )
             } else {
                 NoteBox("Opens WhatsApp. Choose the customer there; no number is saved on this bill.", icon = Icons.Filled.Whatsapp)
             }
@@ -659,7 +693,8 @@ private fun report(result: ReceiptShare.ShareResult): SharePhase = when (result)
 /** Short caption that travels with the PDF on WhatsApp. */
 private fun whatsAppText(store: AppStore, bill: Bill): String {
     val shop = bill.details?.store ?: store.state.store
-    return "${shop.name} · bill ${bill.no} · ${inr(bill.totalPaise, true)}"
+    // The bill's own currency, not the shop's current one.
+    return "${shop.name} · bill ${bill.no} · ${inr(bill.totalPaise, true, bill.currency)}"
 }
 
 
@@ -667,180 +702,315 @@ private fun whatsAppText(store: AppStore, bill: Bill): String {
 /* Signature                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Signature setup.
+ *
+ * The owner photographs or scans a signature once and uploads it; there is no drawing surface any
+ * more. A drawing canvas needed a steady finger on a small phone, lost the work on a rotation and
+ * could not reproduce a real ink signature, so Section 8 replaced it with an upload plus a crop.
+ *
+ * The uploaded picture is first copied into private storage, then cropped to a wide letterbox. The
+ * crop is written as a PNG so a signature scanned on transparent paper keeps its transparency.
+ * Historical bills keep their own copy of the file name, so replacing the signature never changes
+ * a receipt that was already saved.
+ */
 @Composable
 fun SignatureScreen(store: AppStore) {
     val c = U
     val s = store.state
-    val strokes = store.signatureStrokes
-    val redoStack = store.signatureRedo
-    var current by remember { mutableStateOf(mutableListOf<Offset>()) }
-    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    val uploadSignature = rememberBrandImagePicker(store, logo = false, savedMessage = "Signature image added") { name ->
-        store.set { it.copy(signatureImage = name, showSignature = true) }
+    // The freshly uploaded picture waiting to be cropped. Null means the normal page.
+    var cropSource by remember { mutableStateOf<String?>(null) }
+    var centreX by remember { mutableStateOf(0.5f) }
+    var centreY by remember { mutableStateOf(0.5f) }
+    var widthFraction by remember { mutableStateOf(1f) }
+    var busy by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<ImageBitmap?>(null) }
+    var previewSize by remember { mutableStateOf(IntSize.Zero) }
+
+    val hasSignature = s.signature.isNotEmpty() || s.signatureImage != null
+
+    // Upload first, crop second: the picker hands back one readable URI and nothing else is needed.
+    val pick = rememberPicturePicker(store) { uri ->
+        scope.launch {
+            busy = true
+            val saved = withContext(Dispatchers.IO) { saveBrandImage(context, uri, logo = false) }
+            busy = false
+            if (saved == null) {
+                store.toast("Could not read that image")
+                return@launch
+            }
+            cropSource = saved
+            centreX = 0.5f
+            centreY = 0.5f
+            widthFraction = 1f
+        }
     }
 
-    fun saveSignature() {
-        if (strokes.isEmpty() || canvasSize.width == 0) return
-        // Trim empty space and keep the drawing aspect ratio.
-        var minX = Float.MAX_VALUE
-        var minY = Float.MAX_VALUE
-        var maxX = Float.MIN_VALUE
-        var maxY = Float.MIN_VALUE
-        strokes.forEach { stroke ->
-            stroke.forEach { p ->
-                minX = minOf(minX, p.x); minY = minOf(minY, p.y)
-                maxX = maxOf(maxX, p.x); maxY = maxOf(maxY, p.y)
-            }
+    // Decode once per source so dragging and zooming never re-read the file from disk.
+    LaunchedEffect(cropSource) {
+        preview = withContext(Dispatchers.IO) {
+            loadStoredImage(context, cropSource, 1400)?.asImageBitmap()
         }
-        val pad = 10f
-        minX -= pad; minY -= pad; maxX += pad; maxY += pad
-        val side = maxOf(maxX - minX, maxY - minY)
-        // A tap with no movement gives a zero-size box; dividing by it would store NaN points.
-        if (side <= 0f) return
-        val cx = (minX + maxX) / 2
-        val cy = (minY + maxY) / 2
-        val left = cx - side / 2
-        val top = cy - side / 2
-        val normalized = strokes.map { stroke ->
-            Stroke(stroke.flatMap { p -> listOf((p.x - left) / side, (p.y - top) / side) })
-        }.filter { it.points.size >= 4 }
-        if (normalized.isEmpty()) return
-        store.set { it.copy(signature = normalized, signatureImage = null, showSignature = true) }
-        store.signatureStrokes = emptyList()
-        store.signatureRedo = emptyList()
-        store.toast("Signature saved")
+        previewSize = IntSize.Zero
+    }
+
+    fun cancelCrop() {
+        deleteStoredImage(context, cropSource)
+        cropSource = null
+        preview = null
+    }
+
+    fun applyCrop() {
+        val source = cropSource ?: return
+        if (busy) return
+        busy = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                saveSignatureImage(context, source, centreX, centreY, widthFraction)
+            }
+            busy = false
+            if (saved == null) {
+                store.toast("Could not crop that picture")
+                return@launch
+            }
+            store.set { it.copy(signatureImage = saved, signature = emptyList(), showSignature = true) }
+            deleteStoredImage(context, source)
+            cropSource = null
+            preview = null
+            store.toast("Signature saved")
+        }
     }
 
     ScreenScaffold(
         title = "Signature",
-        sub = "Draw with your finger",
-        onBack = store::pop,
+        sub = if (cropSource != null) "Crop the signature" else "Upload a picture of your signature",
+        onBack = {
+            if (cropSource != null) cancelCrop() else store.pop()
+        },
         footer = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn("Undo", {
-                    if (strokes.isNotEmpty()) {
-                        store.signatureRedo = redoStack + listOf(strokes.last())
-                        store.signatureStrokes = strokes.dropLast(1)
-                    }
-                }, variant = BtnVariant.OUTLINE, size = BtnSize.LG, enabled = strokes.isNotEmpty())
-                Btn("Redo", {
-                    if (redoStack.isNotEmpty()) {
-                        store.signatureStrokes = strokes + listOf(redoStack.last())
-                        store.signatureRedo = redoStack.dropLast(1)
-                    }
-                }, variant = BtnVariant.OUTLINE, size = BtnSize.LG, enabled = redoStack.isNotEmpty())
-                Btn("Save", { saveSignature() }, size = BtnSize.LG, modifier = Modifier.weight(1f), enabled = strokes.isNotEmpty())
+            if (cropSource != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Cancel", { cancelCrop() }, variant = BtnVariant.OUTLINE, size = BtnSize.LG,
+                        enabled = !busy)
+                    Btn(
+                        if (busy) "Saving…" else "Use this crop",
+                        { applyCrop() },
+                        size = BtnSize.LG,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy && preview != null
+                    )
+                }
+            } else {
+                Btn(
+                    if (hasSignature) "Replace signature" else "Upload signature",
+                    { pick() },
+                    size = BtnSize.LG,
+                    full = true,
+                    icon = Icons.Outlined.Upload,
+                    enabled = !busy
+                )
             }
         }
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            CardBox(pad = 0.dp) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .background(Color.White)
-                        .onSizeChanged { canvasSize = it }
-                        .pointerInput(Unit) {
-                            detectDragGestures(
-                                onDragStart = { offset ->
-                                    current = mutableListOf(offset)
-                                    store.signatureRedo = emptyList()
-                                },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    current.add(change.position)
-                                },
-                                onDragEnd = {
-                                    if (current.size > 1) store.signatureStrokes = strokes + listOf(current.toList())
-                                    current = mutableListOf()
-                                },
-                                onDragCancel = { current = mutableListOf() }
-                            )
+            if (cropSource != null) {
+                CropSignatureBody(
+                    preview = preview,
+                    centreX = centreX,
+                    centreY = centreY,
+                    widthFraction = widthFraction,
+                    onDrag = { dx, dy ->
+                        val size = previewSize
+                        if (size.width > 0 && size.height > 0) {
+                            centreX = (centreX + dx / size.width).coerceIn(0f, 1f)
+                            centreY = (centreY + dy / size.height).coerceIn(0f, 1f)
                         }
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val step = 18.dp.toPx()
-                        var x = step
-                        while (x < size.width) {
-                            var y = step
-                            while (y < size.height) {
-                                drawCircle(Color(0xFFEDEFEA), radius = 1.1f, center = Offset(x, y))
-                                y += step
+                    },
+                    onMeasured = { previewSize = it },
+                    onWidth = { widthFraction = it }
+                )
+            } else {
+                CardBox {
+                    Text(
+                        tr(if (hasSignature) "Saved signature" else "No signature yet"),
+                        fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.ink
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (hasSignature) {
+                            SignatureBlock(s, 240.dp, 72.dp)
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Outlined.Upload, null, tint = c.ink3, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    tr("Upload a photo or scan of your signature"),
+                                    fontFamily = Inter, fontSize = 12.sp, color = c.ink3
+                                )
                             }
-                            x += step
-                        }
-                        val baseline = size.height * 0.78f
-                        drawLine(Color(0xFFD8DDD4), Offset(24f, baseline), Offset(size.width - 24f, baseline), strokeWidth = 1.5f)
-                        drawLine(Color(0xFFB9C2B8), Offset(size.width * 0.6f, baseline + 26f), Offset(size.width - 24f, baseline + 26f), strokeWidth = 1.5f)
-                        strokes.forEach { stroke ->
-                            if (stroke.size > 1) {
-                                val path = Path()
-                                path.moveTo(stroke[0].x, stroke[0].y)
-                                for (i in 1 until stroke.size) path.lineTo(stroke[i].x, stroke[i].y)
-                                drawPath(path, Color(0xFF161F19), style = DrawStroke(width = 3.4f, cap = StrokeCap.Round))
-                            }
-                        }
-                        if (current.size > 1) {
-                            val path = Path()
-                            path.moveTo(current[0].x, current[0].y)
-                            for (i in 1 until current.size) path.lineTo(current[i].x, current[i].y)
-                            drawPath(path, Color(0xFF161F19), style = DrawStroke(width = 3.4f, cap = StrokeCap.Round))
                         }
                     }
-                    if (strokes.isEmpty() && current.isEmpty() && s.signatureImage == null) {
-                        Text(tr("Sign here"),
+                    if (hasSignature) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            tr("Remove signature"),
                             fontFamily = Inter,
-                            fontSize = 13.sp,
-                            color = Color(0xFF9AA096),
-                            modifier = Modifier.align(Alignment.Center)
+                            fontSize = 12.sp,
+                            color = c.danger,
+                            modifier = Modifier.clickable(enabled = !busy) {
+                                store.set {
+                                    it.copy(signature = emptyList(), signatureImage = null, showSignature = false)
+                                }
+                                store.toast("Signature removed")
+                            }.padding(vertical = 4.dp)
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip("Clear", strokes.isEmpty() && s.signature.isEmpty()) {
-                    store.signatureStrokes = emptyList()
-                    store.signatureRedo = emptyList()
-                    current = mutableListOf()
-                    store.set { it.copy(signature = emptyList()) }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceChip("Show on receipt", s.showSignature) {
+                        store.set { it.copy(showSignature = !it.showSignature) }
+                    }
+                    ChoiceChip("Paid receipts only", s.signaturePaidOnly) {
+                        store.set { it.copy(signaturePaidOnly = !it.signaturePaidOnly) }
+                    }
                 }
-                ChoiceChip("Upload image", false) { uploadSignature() }
-                ChoiceChip("Show on receipt", s.showSignature) { store.set { it.copy(showSignature = !it.showSignature) } }
+                Spacer(Modifier.height(10.dp))
+                NoteBox(
+                    "Upload a picture of your signature. It is cropped on this phone and saved here; nothing is uploaded to the internet.",
+                    "green"
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip("Paid receipts only", s.signaturePaidOnly) { store.set { it.copy(signaturePaidOnly = !it.signaturePaidOnly) } }
-            }
-            Spacer(Modifier.height(12.dp))
-            if (s.signature.isNotEmpty() || s.signatureImage != null) {
-                CardBox {
-                    Text(tr("Saved signature"), fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.ink)
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(12.dp)).background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) { SignatureBlock(s, 160.dp, 54.dp) }
-                    Spacer(Modifier.height(6.dp))
-                    Text(tr("Remove signature"),
-                        fontFamily = Inter,
-                        fontSize = 12.sp,
-                        color = c.danger,
-                        modifier = Modifier.clickable {
-                            store.set { it.copy(signature = emptyList(), signatureImage = null, showSignature = false) }
-                            store.signatureStrokes = emptyList()
-                            store.signatureRedo = emptyList()
-                        }.padding(vertical = 4.dp)
-                    )
-                }
-            } else {
-                NoteBox("Draw with your finger, or upload a picture of your signature.")
-            }
-            Spacer(Modifier.height(10.dp))
-            NoteBox("Empty space is cropped when you save. The signature stays on this phone.", "green")
             Spacer(Modifier.height(20.dp))
         }
     }
+}
+
+/**
+ * Crop window over the uploaded picture.
+ *
+ * The window is always the 2.6:1 letterbox the receipt and the PDF use, so what the owner sees here
+ * is what prints. Dragging moves the window over the picture; the slider sets how wide the window is,
+ * which is the only zoom that matters for a wide signature.
+ */
+@Composable
+private fun CropSignatureBody(
+    preview: ImageBitmap?,
+    centreX: Float,
+    centreY: Float,
+    widthFraction: Float,
+    onDrag: (Float, Float) -> Unit,
+    onMeasured: (IntSize) -> Unit,
+    onWidth: (Float) -> Unit
+) {
+    val c = U
+    CardBox(pad = 0.dp) {
+        if (preview == null) {
+            Box(
+                Modifier.fillMaxWidth().height(200.dp).background(c.surface2),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(tr("Loading picture…"), fontFamily = Inter, fontSize = 12.5.sp, color = c.ink3)
+            }
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .background(Color(0xFF1E1E1E))
+                    .onSizeChanged(onMeasured)
+                    .pointerInput(Unit) {
+                        detectDragGestures { change, drag ->
+                            change.consume()
+                            onDrag(drag.x, drag.y)
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val fit = fittedRect(size.width, size.height, preview.width.toFloat(), preview.height.toFloat())
+                    drawImage(
+                        image = preview,
+                        srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                        srcSize = androidx.compose.ui.unit.IntSize(preview.width, preview.height),
+                        dstOffset = androidx.compose.ui.unit.IntOffset(fit[0].toInt(), fit[1].toInt()),
+                        dstSize = androidx.compose.ui.unit.IntSize(
+                            fit[2].toInt().coerceAtLeast(1),
+                            fit[3].toInt().coerceAtLeast(1)
+                        ),
+                        filterQuality = androidx.compose.ui.graphics.FilterQuality.High
+                    )
+                    val win = cropWindow(fit, centreX, centreY, widthFraction)
+                    // Dim the picture outside the window, so the print area reads at a glance.
+                    val dim = Color.Black.copy(alpha = 0.55f)
+                    drawRect(dim, Offset(fit[0], fit[1]), androidx.compose.ui.geometry.Size(fit[2], win[1] - fit[1]))
+                    drawRect(
+                        dim, Offset(fit[0], win[1] + win[3]),
+                        androidx.compose.ui.geometry.Size(fit[2], fit[1] + fit[3] - win[1] - win[3])
+                    )
+                    drawRect(dim, Offset(fit[0], win[1]), androidx.compose.ui.geometry.Size(win[0] - fit[0], win[3]))
+                    drawRect(
+                        dim, Offset(win[0] + win[2], win[1]),
+                        androidx.compose.ui.geometry.Size(fit[0] + fit[2] - win[0] - win[2], win[3])
+                    )
+                    drawRect(
+                        color = Color.White.copy(alpha = 0.95f),
+                        topLeft = Offset(win[0], win[1]),
+                        size = androidx.compose.ui.geometry.Size(win[2], win[3]),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f)
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Drag to move the crop box. The white box is what prints.",
+            fontFamily = Inter, fontSize = 12.5.sp, color = c.ink2,
+            modifier = Modifier.padding(horizontal = 10.dp)
+        )
+        androidx.compose.material3.Slider(
+            value = widthFraction,
+            onValueChange = onWidth,
+            valueRange = 0.3f..1f,
+            modifier = Modifier.padding(horizontal = 10.dp)
+        )
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** Letterbox rectangle for a picture inside a box: left, top, width, height in pixels. */
+private fun fittedRect(boxWidth: Float, boxHeight: Float, imageWidth: Float, imageHeight: Float): FloatArray {
+    if (boxWidth <= 0f || boxHeight <= 0f || imageWidth <= 0f || imageHeight <= 0f) {
+        return floatArrayOf(0f, 0f, 0f, 0f)
+    }
+    val scale = minOf(boxWidth / imageWidth, boxHeight / imageHeight)
+    val width = imageWidth * scale
+    val height = imageHeight * scale
+    return floatArrayOf((boxWidth - width) / 2f, (boxHeight - height) / 2f, width, height)
+}
+
+/** The 2.6:1 crop window inside [fit]: left, top, width, height in pixels. */
+private fun cropWindow(fit: FloatArray, centreX: Float, centreY: Float, widthFraction: Float): FloatArray {
+    val ratio = 2.6f
+    var width = fit[2] * widthFraction.coerceIn(0.04f, 1f)
+    var height = width / ratio
+    if (height > fit[3]) {
+        height = fit[3]
+        width = height * ratio
+    }
+    val left = (fit[0] + fit[2] * centreX.coerceIn(0f, 1f) - width / 2f)
+        .coerceIn(fit[0], fit[0] + fit[2] - width)
+    val top = (fit[1] + fit[3] * centreY.coerceIn(0f, 1f) - height / 2f)
+        .coerceIn(fit[1], fit[1] + fit[3] - height)
+    return floatArrayOf(left, top, width, height)
 }

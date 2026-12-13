@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBasket
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snsr.urbill.model.*
@@ -58,15 +58,16 @@ fun BillingTab(store: AppStore) {
     val q = s.activeCat
     val cat = s.categories.firstOrNull { it.id == q } ?: s.categories.first()
     var search by rememberSaveable { mutableStateOf("") }
+    var tempInfo by remember { mutableStateOf(false) }
     val searching = store.searchOpen || search.isNotBlank()
 
-    val active = s.products.filter { !it.archived }
+    val active = s.products.filter { !it.archived && it.currency == s.currency }
     val list = if (search.isNotBlank()) active.filter { it.name.contains(search, true) || it.barcodes.any { b -> b.contains(search) } }
     else if (cat.id == "all") active else active.filter { it.cats.contains(cat.id) }
 
     fun stepFor(p: Product) = if (p.unit == SellUnit.KG || p.unit == SellUnit.L) 250L else 1000L
     fun openQty(p: Product) {
-        store.noteTutorialAction()
+        store.noteTutorialAction("billing.grid")
         val line = s.linesOf(p.id).firstOrNull()
         store.openSheet(SheetRoute.Qty(p.id, line?.id, if (cat.id != "all") cat.id else null))
     }
@@ -191,6 +192,13 @@ fun BillingTab(store: AppStore) {
                     .padding(horizontal = 12.dp)
                     .padding(bottom = if (s.cart.isNotEmpty()) 84.dp else 20.dp)
             ) {
+                // Sits above the products in Grid and List and in every category, including an
+                // empty one, so a one-off bill-only line is always one tap away.
+                TemporaryItemBar(
+                    onOpen = { store.openSheet(SheetRoute.TempItem()) },
+                    onInfo = { tempInfo = true }
+                )
+                Spacer(Modifier.height(10.dp))
                 if (searching && search.isBlank()) {
                     SectionLabel("Recent")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -338,6 +346,54 @@ fun BillingTab(store: AppStore) {
             }
         }
     }
+
+    if (tempInfo) {
+        UrbDialog(
+            title = "Temporary Item",
+            body = "This bill only. Stock stays unchanged. Profit is unknown without a cost price.",
+            icon = Icons.Filled.Info,
+            tone = "primary",
+            onDismiss = { tempInfo = false },
+            actions = { Btn("Got it", { tempInfo = false }) }
+        )
+    }
+}
+
+/**
+ * The compact full-width action that opens the Temporary Item sheet.
+ *
+ * It is the same in Grid and List and in every category, including an empty one, so the owner
+ * always finds it in the same place, right under the category selector.
+ */
+@Composable
+private fun TemporaryItemBar(onOpen: () -> Unit, onInfo: () -> Unit) {
+    val c = U
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(c.surface2)
+            .border(1.dp, c.line, RoundedCornerShape(13.dp))
+            .clickable(onClick = onOpen)
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Add, null, tint = c.primary, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            tr("Temporary Item"),
+            fontFamily = Inter,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = c.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.weight(1f))
+        Text("Bill only", fontFamily = Inter, fontSize = 11.sp, color = c.ink3, maxLines = 1)
+        IconBtn(Icons.Filled.Info, "What a Temporary Item is", onInfo, size = 32.dp)
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -381,7 +437,7 @@ fun CategoryPill(
 fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
     val c = U
     val s = store.state
-    val product = s.products.firstOrNull { it.id == route.productId } ?: return
+    val product = s.products.firstOrNull { it.id == route.productId && it.currency == s.currency } ?: return
     val line = route.lineId?.let { id -> s.cart.firstOrNull { it.id == id } }
     val weighted = isWeighted(product.unit)
     val massUnit = product.unit == SellUnit.KG || product.unit == SellUnit.L
@@ -443,6 +499,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
     }
 
     UrbSheet(
+        inTour = store.tutorial == "quantity",
         title = product.name,
         sub = "Default rate ${inr(product.pricePaise)}${unitSuffix(product.unit, product.customUnit)}${if (product.rules.isNotEmpty()) " · Offers available" else ""}",
         onClose = store::closeSheet,
@@ -472,7 +529,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         }
     ) {
         // Rate
-        CardBox(pad = 12.dp, radius = 20.dp) {
+        CardBox(pad = 12.dp, radius = 20.dp, modifier = Modifier.tutorialAnchor("qty.price")) {
             if (!editRate) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Selling rate ${inr(rate)}${unitSuffix(product.unit, product.customUnit).ifEmpty { " each" }}",
@@ -486,7 +543,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                 Field(
                     "Rate for this sale", rateStr,
                     { v -> rateStr = filterNumber(v) },
-                    prefix = "₹",
+                    prefix = currencyPrefix(s.currency),
                     keyboardType = KeyboardType.Decimal,
                     error = rateError
                 )
@@ -497,7 +554,10 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         }
         Spacer(Modifier.height(16.dp))
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().tutorialAnchor("qty.value"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(tr("Quantity"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2, modifier = Modifier.weight(1f))
             if (massUnit) {
                 Row(Modifier.clip(CircleShape).background(c.surface2).padding(2.dp)) {
@@ -609,7 +669,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
             if (showInfo) {
                 Spacer(Modifier.height(8.dp))
                 NoteBox(
-                    "Chicken normally costs ₹160/kg. Two kilograms normally cost ₹320. You can override the current line to ₹240. This affects only this bill.",
+                    "2 kg × " + inr(160 * s.currency.scale) + "/kg = " + inr(320 * s.currency.scale),
                     tone = "green"
                 )
             }
@@ -618,7 +678,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                 Field(
                     "Final selling price", customStr,
                     { customStr = filterNumber(it) },
-                    prefix = "₹", big = true, keyboardType = KeyboardType.Decimal,
+                    prefix = currencyPrefix(s.currency), big = true, keyboardType = KeyboardType.Decimal,
                     placeholder = Money.text(auto), error = customError
                 )
             }
@@ -703,6 +763,239 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                 Btn("Keep Custom Total", { askKeep = false; submit(true) })
             }
         )
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Temporary Item                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Unit choices a Temporary Item offers, in the same groups the product editor uses. */
+private val TEMP_UNIT_GROUPS = listOf(
+    "Item" to listOf(SellUnit.PC, SellUnit.PACKET, SellUnit.BOX, SellUnit.DOZEN, SellUnit.PAIR),
+    "Weight" to listOf(SellUnit.KG, SellUnit.G, SellUnit.MG),
+    "Volume" to listOf(SellUnit.L, SellUnit.ML),
+    "Length" to listOf(SellUnit.M, SellUnit.CM, SellUnit.FT),
+    "Time" to listOf(SellUnit.MINUTE, SellUnit.HOUR, SellUnit.DAY),
+    "Custom" to listOf(SellUnit.CUSTOM, SellUnit.OPEN)
+)
+
+private fun tempGroupOf(unit: SellUnit): String =
+    TEMP_UNIT_GROUPS.firstOrNull { it.second.contains(unit) }?.first ?: "Item"
+
+/**
+ * Adds a bill-only item with no catalogue product behind it.
+ *
+ * Nothing is created in Items, stock never moves, and there is no cost, so profit stays unknown
+ * instead of being guessed. The line snapshots its own name, quantity, unit, rate and optional
+ * final total, which is what receipts, History, the ledger, refunds, backups and exports read.
+ */
+@Composable
+fun TemporaryItemSheet(store: AppStore, route: SheetRoute.TempItem? = null) {
+    val c = U
+    val s = store.state
+    val editing = route?.lineId?.let { id -> store.state.cart.firstOrNull { it.id == id && it.isTemporary } }
+    var name by remember { mutableStateOf(editing?.name ?: "") }
+    var group by remember { mutableStateOf(if (editing != null) tempGroupOf(editing.unit) else "Item") }
+    var unit by remember { mutableStateOf(editing?.unit ?: SellUnit.PC) }
+    var unitName by remember { mutableStateOf(editing?.customUnit ?: "") }
+    var qtyStr by remember { mutableStateOf(editing?.qtyMilli?.let { Qty.text(it) } ?: "1") }
+    var rateStr by remember { mutableStateOf(editing?.ratePaise?.let { Money.text(it) } ?: "") }
+    var totalOn by remember { mutableStateOf(editing?.overridePaise != null) }
+    var totalStr by remember {
+        mutableStateOf(editing?.overridePaise?.let { Money.text(it) } ?: "")
+    }
+    var showInfo by remember { mutableStateOf(false) }
+
+    val weighted = isWeighted(unit)
+    val qty = Qty.parse(qtyStr) ?: 0L
+    val rate = Money.parse(rateStr) ?: 0L
+    val auto = if (qty > 0 && rate > 0) autoAmount(qty, rate, emptyList()) else 0L
+    val total = Money.parse(totalStr) ?: 0L
+    val label = if (unit == SellUnit.CUSTOM) unitName.trim() else null
+
+    val nameError = name.isBlank()
+    val qtyError = when {
+        qtyStr.isBlank() || qty <= 0 -> "Enter a quantity above 0"
+        !weighted && qty % 1000L != 0L -> "Use whole numbers for this unit"
+        qty > Qty.MAX_MILLI -> "Quantity is too large"
+        else -> null
+    }
+    val rateError = when {
+        rateStr.isBlank() -> null
+        !Money.isValid(rate) -> "Enter a valid rate"
+        else -> null
+    }
+    val totalError = when {
+        !totalOn || totalStr.isBlank() -> null
+        total <= 0 || !Money.isValid(total) -> "Enter the final amount the customer pays"
+        else -> null
+    }
+    val needsRate = !totalOn || total <= 0
+    val savedRate = if (rateStr.isBlank() && totalOn && qty > 0)
+        (total * 1000L + qty / 2) / qty else rate
+    val invalid = nameError || (unit == SellUnit.CUSTOM && label.isNullOrBlank()) || qtyError != null || rateError != null || totalError != null ||
+        (needsRate && rate <= 0) || !Money.isValid(savedRate) ||
+        (rateStr.isNotBlank() && rate <= 0) || (!totalOn && !Money.isValid(auto))
+    val payable = if (totalOn && totalError == null && total > 0) total else auto
+
+    UrbSheet(
+        title = if (editing != null) "Edit Temporary Item" else "Temporary Item",
+        sub = "This bill only. Stock stays unchanged. Profit is unknown without a cost price.",
+        onClose = store::closeSheet,
+        footer = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (editing != null) {
+                    IconBtn(Icons.Filled.Delete, "Remove from bill", {
+                        store.removeLine(editing.id)
+                        store.closeSheet()
+                    }, tone = "danger", size = 56.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Btn(
+                    "${if (editing != null) "Update item" else "Add to Bill"} · ${inr(payable)}",
+                    {
+                        if (invalid) return@Btn
+                        store.addTemporaryItem(
+                            name = name,
+                            qtyMilli = qty,
+                            unit = unit,
+                            customUnit = label,
+                            ratePaise = savedRate,
+                            overridePaise = if (totalOn && total > 0) total else null,
+                            lineId = editing?.id
+                        )
+                        store.closeSheet()
+                    },
+                    full = editing == null,
+                    size = BtnSize.LG,
+                    enabled = !invalid,
+                    modifier = if (editing != null) Modifier.weight(1f) else Modifier
+                )
+            }
+        }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Item name"), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+            IconBtn(Icons.Filled.Info, "What a Temporary Item is", { showInfo = !showInfo }, size = 26.dp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Field(
+            value = name,
+            onChange = { name = it.take(60) },
+            placeholder = "e.g. Gift wrapping",
+            error = if (nameError) "Enter the item name" else null
+        )
+        if (showInfo) {
+            Spacer(Modifier.height(8.dp))
+            NoteBox(
+                "This bill only. Stock stays unchanged. Profit is unknown without a cost price.",
+                tone = "blue"
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+
+        Text(tr("Sell by"), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+        Spacer(Modifier.height(6.dp))
+        ChipFlow {
+            TEMP_UNIT_GROUPS.forEach { pair ->
+                ChoiceChip(pair.first, group == pair.first) {
+                    group = pair.first
+                    unit = pair.second.first()
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        ChipFlow {
+            TEMP_UNIT_GROUPS.first { it.first == group }.second.forEach { u ->
+                ChoiceChip(
+                    if (u == SellUnit.OPEN) "Open price" else u.label.replaceFirstChar { it.uppercase() },
+                    unit == u
+                ) { unit = u }
+            }
+        }
+        if (unit == SellUnit.CUSTOM) {
+            Spacer(Modifier.height(8.dp))
+            Field("Unit name", unitName, { unitName = it.take(12) }, placeholder = "e.g. bundle")
+        }
+        Spacer(Modifier.height(14.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) {
+                Field(
+                    "Quantity", qtyStr, { qtyStr = filterNumber(it) },
+                    keyboardType = KeyboardType.Decimal,
+                    suffix = if (weighted || unit == SellUnit.CUSTOM) unitShort(unit, label) else null,
+                    error = qtyError
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                Field(
+                    "Rate", rateStr, { rateStr = filterNumber(it) },
+                    prefix = currencyPrefix(s.currency), keyboardType = KeyboardType.Decimal,
+                    suffix = unitSuffix(unit, label).ifBlank { null },
+                    error = rateError
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (totalOn) c.primarySoft else c.surface)
+                .padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Custom total"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    Text(
+                        if (totalOn) "Customer pays the amount you enter"
+                        else "Leave off to use quantity × rate",
+                        fontSize = 12.sp,
+                        color = if (totalOn) c.onPrimarySoft.copy(alpha = 0.85f) else c.ink3
+                    )
+                }
+                UrbSwitch(totalOn, {
+                    totalOn = it
+                    if (it && totalStr.isBlank()) totalStr = Money.text(auto)
+                }, "Custom total")
+            }
+            if (totalOn) {
+                Spacer(Modifier.height(8.dp))
+                Field(
+                    "Final amount", totalStr, { totalStr = filterNumber(it) },
+                    prefix = currencyPrefix(s.currency), big = true, keyboardType = KeyboardType.Decimal,
+                    placeholder = Money.text(auto), error = totalError
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .border(1.dp, c.line, RoundedCornerShape(18.dp))
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Bill line"), fontSize = 12.5.sp, color = c.ink3)
+                Text(
+                    name.trim().ifBlank { "Temporary Item" },
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(inr(payable), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -918,7 +1211,7 @@ fun CatAddProductsSheet(store: AppStore, route: SheetRoute.CatAddProducts) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
-                    Text("${inr(p.pricePaise)}${unitSuffix(p.unit, p.customUnit)}", fontSize = 12.sp, color = c.ink3)
+                    Text("${inr(p.pricePaise, currency = p.currency)}${unitSuffix(p.unit, p.customUnit)}", fontSize = 12.sp, color = c.ink3)
                 }
                 Box(
                     Modifier

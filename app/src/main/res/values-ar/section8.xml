@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">البلد والعملة</string>
+    <string name="s8_country" formatted="false">البلد أو المنطقة</string>
+    <string name="s8_choose_country" formatted="false">اختر البلد</string>
+    <string name="s8_manual_country" formatted="false">أدخل البلد يدويًا</string>
+    <string name="s8_dial" formatted="false">رمز الاتصال</string>
+    <string name="s8_choose_code" formatted="false">اختر الرمز</string>
+    <string name="s8_manual_dial" formatted="false">أدخل رمز الاتصال</string>
+    <string name="s8_currency" formatted="false">العملة</string>
+    <string name="s8_billing_currency" formatted="false">عملة الفوترة</string>
+    <string name="s8_code" formatted="false">رمز العملة</string>
+    <string name="s8_symbol" formatted="false">علامة العملة</string>
+    <string name="s8_precision" formatted="false">المنازل العشرية</string>
+    <string name="s8_custom" formatted="false">عملة مخصصة</string>
+    <string name="s8_country_search" formatted="false">ابحث عن بلد أو رمز</string>
+    <string name="s8_money_search" formatted="false">ابحث عن عملة أو رمز</string>
+    <string name="s8_code_hint" formatted="false">أدخل ثلاثة أحرف. للرمز الجديد اختر علامة وعدد المنازل العشرية.</string>
+    <string name="s8_symbol_hint" formatted="false">استخدم أحرفًا أو علامة عملة.</string>
+    <string name="s8_policy" formatted="false">تُطبّق فقط المنتجات والرسوم الثابتة بهذه العملة. تبقى الأسعار والفواتير المحفوظة بعملتها الأصلية.</string>
+    <string name="s8_bad_dial" formatted="false">أدخل رمز الاتصال بدون صفر في البداية.</string>
+    <string name="s8_bad_money" formatted="false">تحقق من رمز العملة وعلامتها.</string>
+    <string name="s8_bad_country" formatted="false">أدخل اسم البلد.</string>
+    <string name="s8_draft" formatted="false">أكمل الفاتورة المفتوحة أو امسحها أولًا.</string>
+    <string name="s8_bad_number" formatted="false">تحقق من رمز الاتصال والرقم.</string>
+    <string name="s8_national" formatted="false">الرقم المحلي</string>
+    <string name="s8_more" formatted="false">عرض المزيد</string>
+    <string name="s8_no_matches" formatted="false">لا توجد نتائج</string>
+    <string name="s8_temporary" formatted="false">صنف مؤقت</string>
+    <string name="s8_edit_temp" formatted="false">تعديل صنف مؤقت</string>
+    <string name="s8_temp_hint" formatted="false">لهذه الفاتورة فقط. لا يتغير المخزون. الربح غير معروف دون تكلفة.</string>
+    <string name="s8_rate" formatted="false">سعر الوحدة</string>
+    <string name="s8_custom_total" formatted="false">إجمالي مخصص</string>
+    <string name="s8_line" formatted="false">بند الفاتورة</string>
+    <string name="s8_amount" formatted="false">المبلغ</string>
+    <string name="s8_fee" formatted="false">رسم إضافي</string>
+    <string name="s8_tax" formatted="false">ضريبة</string>
+    <string name="s8_fixed" formatted="false">ثابت</string>
+    <string name="s8_apply" formatted="false">تطبيق</string>
+    <string name="s8_include" formatted="false">إضافة</string>
+    <string name="s8_excluded" formatted="false">مستبعد</string>
+    <string name="s8_due" formatted="false">المتبقي</string>
+    <string name="s8_refund" formatted="false">استرداد</string>
+    <string name="s8_record_refund" formatted="false">تسجيل الاسترداد</string>
+    <string name="s8_returned" formatted="false">المبلغ المسترد</string>
+    <string name="s8_full" formatted="false">كامل</string>
+    <string name="s8_half" formatted="false">النصف</string>
+    <string name="s8_card" formatted="false">بطاقة</string>
+    <string name="s8_cash" formatted="false">تأكيد النقد</string>
+    <string name="s8_upload" formatted="false">رفع التوقيع</string>
+    <string name="s8_replace" formatted="false">استبدال التوقيع</string>
+    <string name="s8_remove" formatted="false">إزالة التوقيع</string>
+    <string name="s8_crop" formatted="false">قص التوقيع</string>
+    <string name="s8_use_crop" formatted="false">استخدام هذا القص</string>
+    <string name="s8_saved" formatted="false">التوقيع المحفوظ</string>
+    <string name="s8_no_sign" formatted="false">لا يوجد توقيع</string>
+    <string name="s8_pay_note" formatted="false">أكد استلام الدفعة. هذا للتسجيل فقط.</string>
+    <string name="s8_refund_note" formatted="false">أكد أنك أعدت المبلغ. هذا للتسجيل فقط.</string>
+    <string name="s8_discount_note" formatted="false">يُطبّق الخصم قبل الضريبة.</string>
+</resources>

@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">நாடும் நாணயமும்</string>
+    <string name="s8_country" formatted="false">நாடு அல்லது பகுதி</string>
+    <string name="s8_choose_country" formatted="false">நாட்டைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="s8_manual_country" formatted="false">நாட்டை உள்ளிடவும்</string>
+    <string name="s8_dial" formatted="false">அழைப்புக் குறியீடு</string>
+    <string name="s8_choose_code" formatted="false">குறியீட்டைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="s8_manual_dial" formatted="false">அழைப்புக் குறியீட்டை உள்ளிடவும்</string>
+    <string name="s8_currency" formatted="false">நாணயம்</string>
+    <string name="s8_billing_currency" formatted="false">பில் நாணயம்</string>
+    <string name="s8_code" formatted="false">நாணயக் குறியீடு</string>
+    <string name="s8_symbol" formatted="false">நாணயச் சின்னம்</string>
+    <string name="s8_precision" formatted="false">தசம இடங்கள்</string>
+    <string name="s8_custom" formatted="false">தனிப்பயன் நாணயம்</string>
+    <string name="s8_country_search" formatted="false">நாடு அல்லது குறியீட்டைத் தேடவும்</string>
+    <string name="s8_money_search" formatted="false">நாணயம் அல்லது குறியீட்டைத் தேடவும்</string>
+    <string name="s8_code_hint" formatted="false">மூன்று எழுத்துகளை இடவும். புதிய குறியீட்டிற்குச் சின்னமும் தசம இடங்களும் அமைக்கவும்.</string>
+    <string name="s8_symbol_hint" formatted="false">எழுத்துகள் அல்லது நாணயச் சின்னத்தை இடவும்.</string>
+    <string name="s8_policy" formatted="false">இந்த நாணயத்தின் பொருட்களும் நிலைக் கட்டணங்களும் மட்டுமே பொருந்தும். விலைகளும் பழைய பில்களும் அசல் நாணயத்தில் இருக்கும்.</string>
+    <string name="s8_bad_dial" formatted="false">முதலில் பூஜ்ஜியம் இல்லாமல் குறியீட்டை இடவும்.</string>
+    <string name="s8_bad_money" formatted="false">நாணயக் குறியீடு, சின்னத்தைச் சரிபார்க்கவும்.</string>
+    <string name="s8_bad_country" formatted="false">நாட்டின் பெயரை இடவும்.</string>
+    <string name="s8_draft" formatted="false">முதலில் பில்லை முடிக்கவும் அல்லது அழிக்கவும்.</string>
+    <string name="s8_bad_number" formatted="false">குறியீடு, எண்ணைச் சரிபார்க்கவும்.</string>
+    <string name="s8_national" formatted="false">உள்ளூர் எண்</string>
+    <string name="s8_more" formatted="false">மேலும் காட்டு</string>
+    <string name="s8_no_matches" formatted="false">பொருத்தம் இல்லை</string>
+    <string name="s8_temporary" formatted="false">தற்காலிகப் பொருள்</string>
+    <string name="s8_edit_temp" formatted="false">தற்காலிகப் பொருளைத் திருத்து</string>
+    <string name="s8_temp_hint" formatted="false">இந்த பில் மட்டும். இருப்பு மாறாது. அடக்க விலை இல்லாமல் லாபம் தெரியாது.</string>
+    <string name="s8_rate" formatted="false">விலை</string>
+    <string name="s8_custom_total" formatted="false">தனிப்பயன் மொத்தம்</string>
+    <string name="s8_line" formatted="false">பில் வரி</string>
+    <string name="s8_amount" formatted="false">தொகை</string>
+    <string name="s8_fee" formatted="false">கூடுதல் கட்டணம்</string>
+    <string name="s8_tax" formatted="false">வரி</string>
+    <string name="s8_fixed" formatted="false">நிலையானது</string>
+    <string name="s8_apply" formatted="false">பயன்படுத்து</string>
+    <string name="s8_include" formatted="false">சேர்க்கவும்</string>
+    <string name="s8_excluded" formatted="false">விலக்கப்பட்டது</string>
+    <string name="s8_due" formatted="false">நிலுவை</string>
+    <string name="s8_refund" formatted="false">பணத்தைத் திருப்புக</string>
+    <string name="s8_record_refund" formatted="false">திருப்பிய தொகையைப் பதிவுசெய்</string>
+    <string name="s8_returned" formatted="false">திருப்பிய தொகை</string>
+    <string name="s8_full" formatted="false">முழுவதும்</string>
+    <string name="s8_half" formatted="false">பாதி</string>
+    <string name="s8_card" formatted="false">அட்டை</string>
+    <string name="s8_cash" formatted="false">ரொக்கத்தை உறுதிசெய்</string>
+    <string name="s8_upload" formatted="false">கையொப்பம் பதிவேற்று</string>
+    <string name="s8_replace" formatted="false">கையொப்பத்தை மாற்று</string>
+    <string name="s8_remove" formatted="false">கையொப்பத்தை நீக்கு</string>
+    <string name="s8_crop" formatted="false">கையொப்பத்தை வெட்டு</string>
+    <string name="s8_use_crop" formatted="false">இதைப் பயன்படுத்து</string>
+    <string name="s8_saved" formatted="false">சேமித்த கையொப்பம்</string>
+    <string name="s8_no_sign" formatted="false">கையொப்பம் இல்லை</string>
+    <string name="s8_pay_note" formatted="false">பணம் பெற்றதை உறுதிசெய்யவும். இது பதிவு மட்டுமே.</string>
+    <string name="s8_refund_note" formatted="false">பணம் திருப்பியதை உறுதிசெய்யவும். இது பதிவு மட்டுமே.</string>
+    <string name="s8_discount_note" formatted="false">வரிக்கு முன் தள்ளுபடி பொருந்தும்.</string>
+</resources>

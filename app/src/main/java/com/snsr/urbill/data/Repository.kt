@@ -22,15 +22,20 @@ data class Draft(
     val creditPaid: String = "",
     val customPayName: String = "",
     val lastScan: LastScan? = null,
-    val excludedCharges: Set<String> = emptySet()
+    val excludedCharges: Set<String> = emptySet(),
+    val currency: Currency = Currencies.INR
 ) {
-    fun applyTo(s: AppState) = s.copy(cart = cart, discount = discount, customer = customer,
+    fun applyTo(s: AppState): AppState {
+        require(currency == s.currency || (cart.isEmpty() && discount == null && manualCharges.isEmpty() &&
+            cashReceived.isBlank() && creditPaid.isBlank())) { "Draft currency mismatch" }
+        return s.copy(cart = cart, discount = discount, customer = customer,
         manualCharges = manualCharges, payMethod = payMethod, cashReceived = cashReceived,
         creditPaid = creditPaid, customPayName = customPayName, lastScan = lastScan, excludedCharges = excludedCharges)
+    }
 }
 
 fun AppState.draft() = Draft(cart, discount, customer, manualCharges, payMethod, cashReceived,
-    creditPaid, customPayName, lastScan, excludedCharges)
+    creditPaid, customPayName, lastScan, excludedCharges, currency)
 
 class Repository(private val context: Context, private val db: UrbillDatabase = UrbillDatabase.get(context)) {
     private val dao = db.dao()
@@ -87,7 +92,7 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         discount = json.decodeFromString<DiscountHolder>(dao.meta("draft.discount") ?: "{}").discount,
         customer = json.decodeFromString(dao.meta("draft.customer") ?: "{}"),
         manualCharges = json.decodeFromString<Map<String, Long>>(dao.meta("draft.manual") ?: "{}")
-            .mapValues { Money.text(it.value) }
+            .mapValues { Moneys.text(it.value, Currencies.INR) }
     )
 
     suspend fun load(): AppState = withContext(Dispatchers.IO) {
@@ -146,6 +151,15 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         require(before.bills === after.bills && before.billSeq == after.billSeq)
         require(before.demoProducts == after.demoProducts && before.demoCategories == after.demoCategories)
         require(after.cart.map { it.productId in after.demoProducts }.distinct().size <= 1)
+        require(before.currency == after.currency || (!before.hasPricedDraft && !after.hasPricedDraft)) {
+            "Finish or clear the current bill first"
+        }
+        if (after.cart !== before.cart && after.cart.isNotEmpty()) {
+            val catalogue = after.products.associateBy { it.id }
+            require(after.cart.all { it.isTemporary || catalogue[it.productId]?.currency == after.currency }) {
+                "Cart currency mismatch"
+            }
+        }
         after.totals
         after
     }
@@ -157,20 +171,27 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         val products = dao.products().associateBy { it.id }
         require(dao.charges().map { it.toDomain() } == s.charges) { "Charges changed during checkout" }
         val lines = s.cart.map { line ->
-            val p = requireNotNull(products[line.productId]) { "Cart product is missing" }
-            require(p.unit == line.unit.name) { "Selling unit changed. Re-add the item." }
             require(line.qtyMilli in 1..Qty.MAX_MILLI && Money.isValid(lineAmount(line)))
-            line.copy(stockDeducted = p.trackStock, costPaise = line.costPaise ?: p.costPaise)
+            if (line.isTemporary) {
+                // A Temporary Item has no catalogue product: no unit to compare, no stock to move
+                // and no cost to carry, so profit stays unknown instead of being invented.
+                line.copy(stockDeducted = false, costPaise = null)
+            } else {
+                val p = requireNotNull(products[line.productId]) { "Cart product is missing" }
+                require(p.toDomain().currency == s.currency) { "Product currency mismatch" }
+                require(p.unit == line.unit.name) { "Selling unit changed. Re-add the item." }
+                line.copy(stockDeducted = p.trackStock, costPaise = line.costPaise ?: p.costPaise)
+            }
         }
         val totals = s.totals
         val total = totals.totalPaise
         require(s.discount?.kind != "fixed" || s.discount.value <= totals.subtotalPaise)
-        val paid = if (method == PayMethod.CREDIT) Money.parse(s.creditPaid.ifBlank { "0" }, total) else total
+        val paid = if (method == PayMethod.CREDIT) Money.parse(s.creditPaid.ifBlank { "0" }, total, s.currency) else total
         requireNotNull(paid)
         val tender = if (method == PayMethod.CASH && s.cashReceived.isNotBlank()) {
-            requireNotNull(Money.parse(s.cashReceived)).also { require(it >= total) }
+            requireNotNull(Money.parse(s.cashReceived, currency = s.currency)).also { require(it >= total) }
         } else paid
-        require(method != PayMethod.UPI || manual)
+        require(method != PayMethod.UPI || (manual && s.currency.isRupee))
         val custom = if (method == PayMethod.CUSTOM) s.customPayName.trim().take(30).ifBlank { "Other payment" } else null
         val seq = dao.nextCounter(COUNTER_BILL, FIRST_BILL)
         check(seq == s.billSeq) { "Bill number changed. Reload before checkout." }
@@ -186,7 +207,9 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
                 footer = if (s.showReceiptFooter) s.thanks else "", showLogo = s.showLogo,
                 template = s.receiptTemplate, paper = s.paper, zoneId = zone().id,
                 signature = s.signature.map { it.points }, signatureImage = s.signatureImage,
-                showSignature = s.showSignature, signaturePaidOnly = s.signaturePaidOnly)
+                showSignature = s.showSignature, signaturePaidOnly = s.signaturePaidOnly,
+                dial = if (s.customer.phone.isBlank()) null else s.customer.dial ?: s.country.dial),
+            currencyCode = s.currencyCode, currencySnapshot = s.currency
         )
         check(dao.tombstones().none { it.no == bill.no })
         dao.insertBill(bill.toEntity())
@@ -220,6 +243,7 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         methodName: String? = null) = mutate(s) {
         require(kind != LedgerKind.CORRECTION) { "Use a method correction for a correction" }
         val current = stored(bill)
+        require(method != PayMethod.UPI || current.currency.isRupee)
         require(current.status in listOf(BillStatus.PAID, BillStatus.PARTIAL, BillStatus.UNPAID))
         val limit = if (kind == LedgerKind.PAYMENT) current.outstanding else current.paid
         require(amount in 1..limit) { "Amount exceeds available balance" }
@@ -235,6 +259,7 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
     suspend fun correctPayment(s: AppState, bill: Bill, entryId: String, method: PayMethod,
         methodName: String? = null) = mutate(s) {
         val current = stored(bill)
+        require(method != PayMethod.UPI || current.currency.isRupee)
         require(current.status in listOf(BillStatus.PAID, BillStatus.PARTIAL, BillStatus.UNPAID)) {
             "A closed bill cannot be corrected"
         }
@@ -297,6 +322,74 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         for (b in dao.billsByDemo(true)) dao.deleteLedgerFor(b.id)
         dao.deleteDemoBills()
         s.withoutDemo()
+    }
+
+    /* ---------------- tutorial practice ----------------
+     *
+     * A tutorial walks through billing, a quantity sheet, checkout and a receipt. Everything it
+     * touches is practice data: the catalogue is copied with practice ids, and a practice bill is
+     * built here in memory instead of by [recordSale]. No practice product, bill, payment, counter
+     * or stock movement is ever written, so History, Statistics, the ledger, the catalogue and the
+     * bill counter of the real shop are unchanged when the tour closes.
+     */
+
+    /** Products and categories that exist only while a tour is open. */
+    fun practiceCatalogue(currency: Currency = Currencies.INR): Pair<List<Product>, List<Category>> {
+        val cats = SAMPLE_CATEGORIES.map { it.copy(id = PRACTICE + it.id) }
+        val products = SAMPLE_PRODUCTS.take(8).map { it.sampleFor(currency) }.map { p ->
+            p.copy(
+                id = PRACTICE + p.id.removePrefix(PRACTICE_DEMO_PREFIX),
+                barcodes = emptyList(),
+                cats = p.cats.map { PRACTICE + it },
+                trackStock = false,
+                stockMilli = 0L,
+                lowStockMilli = null
+            )
+        }
+        return products to cats
+    }
+
+    /**
+     * Builds the receipt of a bill completed during a tour. The number carries a practice marker the
+     * shop counter never issues, the bill is never inserted, and no stock moves.
+     */
+    fun practiceSale(s: AppState, method: PayMethod, manual: Boolean, seq: Int): Bill {
+        val totals = s.totals
+        val total = totals.totalPaise
+        val custom = if (method == PayMethod.CUSTOM) {
+            s.customPayName.trim().take(30).ifBlank { "Other payment" }
+        } else null
+        val at = nowMs()
+        val paid = when (method) {
+            PayMethod.CREDIT -> Money.parse(s.creditPaid.ifBlank { "0" }, total, s.currency) ?: 0L
+            else -> total
+        }
+        val lines = s.cart.map { line ->
+            line.copy(stockDeducted = false, costPaise = line.costPaise
+                ?: s.products.firstOrNull { it.id == line.productId }?.costPaise)
+        }
+        val payments = if (paid > 0) listOf(
+            LedgerEntry(PRACTICE_PAY + seq, 1L, LedgerKind.PAYMENT, paid, method,
+                methodName = custom, atEpochMs = at, manual = manual)
+        ) else emptyList()
+
+        return Bill(
+            no = s.billPrefix + PRACTICE_NO + seq, id = PRACTICE_BILL + seq, seq = 0L,
+            createdAtMs = at, localDate = localDateOf(at), items = lines,
+            subtotalPaise = totals.subtotalPaise, discountPaise = totals.discountPaise,
+            discountKind = s.discount?.kind, discountValue = s.discount?.value ?: 0L,
+            charges = totals.charges, chargesPaise = totals.chargesPaise,
+            totalPaise = total, customer = s.customer.name.trim().ifBlank { null },
+            phone = s.customer.phone.trim().ifBlank { null }, demo = true,
+            details = SaleDetails(method, custom, if (method == PayMethod.CASH) total else paid,
+                manualConfirm = manual, store = s.store,
+                footer = if (s.showReceiptFooter) s.thanks else "", showLogo = s.showLogo,
+                template = s.receiptTemplate, paper = s.paper, zoneId = zone().id,
+                signature = s.signature.map { it.points }, signatureImage = s.signatureImage,
+                showSignature = s.showSignature, signaturePaidOnly = s.signaturePaidOnly,
+                dial = if (s.customer.phone.isBlank()) null else s.customer.dial ?: s.country.dial),
+            payments = payments, currencyCode = s.currencyCode, currencySnapshot = s.currency
+        )
     }
 
     /* ---------------- portable backup and restore ---------------- */
@@ -387,7 +480,9 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
 
     private fun validDraft(draft: Draft, products: List<Product>): Draft {
         val ids = products.mapTo(hashSetOf()) { it.id }
-        return if (draft.cart.all { it.productId in ids }) draft else draft.copy(cart = emptyList())
+        // A Temporary Item has no catalogue row by design, so it must not invalidate the draft.
+        return if (draft.cart.all { it.isTemporary || it.productId in ids }) draft
+        else draft.copy(cart = emptyList())
     }
 
     /** Adds missing records. Stable ids, bill numbers and barcodes decide a duplicate. */
@@ -430,8 +525,10 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
             billNumbers += bill.no
         }
         val tombstoneIds = current.tombstones.mapTo(hashSetOf()) { it.billId }
+        val importedIds = freshBills.mapTo(hashSetOf()) { it.id }
         for (tombstone in payload.tombstones) {
-            if (tombstone.billId in tombstoneIds || tombstone.no in billNumbers) continue
+            if (tombstone.billId in tombstoneIds || (tombstone.billId !in importedIds &&
+                    (tombstone.no in billNumbers || tombstone.billId in billIds))) continue
             dao.putTombstone(tombstone.toEntity())
             tombstoneIds += tombstone.billId
             billNumbers += tombstone.no
@@ -529,7 +626,7 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         if (!keep && !demo) return@mutate base
         val usedCodes = s.products.flatMap { it.barcodes }.toSet()
         val products = SAMPLE_PRODUCTS.filter { p -> s.products.none { it.id == p.id } }
-            .map { it.copy(barcodes = it.barcodes - usedCodes) }
+            .map { it.sampleFor(s.currency).copy(barcodes = it.barcodes - usedCodes) }
         val categories = SAMPLE_CATEGORIES.filter { c -> s.categories.none { it.id == c.id } }
         if (demo && !s.sampleMode) {
             val (bills, ledger) = demoBillsAndLedger()
@@ -552,6 +649,17 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         private const val REVISION = "revision"
         private const val READY = "storage.initialized"
         private const val PENDING = "settings.pending"
+
+        /** Marks every product and category that only exists during a guided practice tour. */
+        const val PRACTICE = "practice-"
+
+        /** Sample ids carry a demo prefix; practice ids swap it for [PRACTICE]. */
+        const val PRACTICE_DEMO_PREFIX = "demo-"
+
+        /** A practice bill is numbered inside this band so it can never collide with a real bill. */
+        const val PRACTICE_NO = "P-"
+        const val PRACTICE_BILL = "practice-bill-"
+        const val PRACTICE_PAY = "practice-pay-"
 
         fun get(context: Context) = Repository(context.applicationContext)
     }
@@ -581,7 +689,7 @@ fun validateProducts(products: List<Product>) {
 }
 
 fun moveStock(products: List<Product>, lines: List<CartLine>, returning: Boolean): List<Product> {
-    val movements = lines.filter { it.stockDeducted }.groupBy { it.productId }
+    val movements = lines.filter { it.stockDeducted && !it.isTemporary }.groupBy { it.productId }
     return products.map { p ->
         val sold = movements[p.id] ?: return@map p
         val delta = Money.sum(sold.map { it.qtyMilli })
@@ -597,4 +705,13 @@ fun AppState.withoutDemo(): AppState {
         demoProducts = emptySet(), demoCategories = emptySet(), categories = cats,
         defaultCat = defaultCat.takeIf { id -> cats.any { it.id == id } } ?: "all",
         activeCat = activeCat.takeIf { id -> cats.any { it.id == id } } ?: "all")
+}
+
+
+// Only bundled examples have nominal prices. Never apply this to a saved product.
+internal fun Product.sampleFor(target: Currency): Product {
+    fun example(value: Long) = (value * target.scale + 50) / 100
+    return copy(currency = target, pricePaise = example(pricePaise),
+        mrpPaise = mrpPaise?.let(::example), costPaise = costPaise?.let(::example),
+        rules = rules.map { it.copy(pricePaise = example(it.pricePaise)) })
 }

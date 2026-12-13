@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+      The system splash must hand over to the approved intro without a visible change.
+      So it uses the same paper colour as the intro (urbill_intro_background) and the
+      official URbill mark (urbill_launcher_foreground), not the older placeholder icon.
+    -->
     <style name="Theme.Urbill" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowBackground">@color/urbill_intro_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenBackground">@color/urbill_intro_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/urbill_launcher_foreground</item>
     </style>
 </resources>

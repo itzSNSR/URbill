@@ -1,5 +1,46 @@
 # URbill device test checklist
 
+## v1.5 (7) local testing · 13 December 2026
+
+[Local APK](Builds/URbill_v1.5_Testing_DebugSigned.apk) · [Build identity, hashes and skipped tests](Builds/URbill_v1.5_Testing_Verification.md)
+
+**Vivo V2437 in-place update PASSED on 13 December 2026.** Installed 1.5 (7) over 1.4.1 (6) with owner approval. APK hash matched. Remaining device checks are NOT RUN. Earlier results below apply only to the versions named.
+Use a separate test profile and synthetic data for fresh-install, restore, cancellation and error cases.
+Record device, OS, language, screen size and observed result against each check. Stop on a mismatch.
+No installation, uninstall, data clearing, distribution or live update change is authorized by this checklist.
+
+### Installation passed · data continuity NOT RUN
+
+- [ ] After separate owner approval, verify a readable off-device v1.4.1 full backup and record the old totals, inventory, current draft, photo, signature, preferences and next bill number. Check package, signing digest and APK hash against the build evidence first.
+- [ ] Verify Android offers an in-place update from testing build 6. Stop if it asks for removal. No uninstall or data clearing. Confirm 1.5 (7), no repeated onboarding and no change to saved records, balance, draft or media. Verify the next number on test data only.
+- [ ] In a separate clean profile, check Light, Grid, four tabs, no stock enforcement, no discount, no taxes or logo enabled. Check approved splash → intro once on cold launch, warm resume and reduced motion.
+
+### Region, prices and ledger — NOT RUN
+
+- [ ] In airplane mode, choose India, the US, France, Japan and Kuwait. Search by code and name, override the calling code and currency independently. Try a custom region, code +999 and currency QAZ with symbol Qz and 3 decimals. Reject a leading-zero code, empty symbol and invalid currency. Reopen after process death.
+- [ ] Leave the customer blank. Then try +91, UK 07700900123 under +44, pasted +447700900123 and Italian +39 0612345678. Verify preview, PDF and WhatsApp chooser retain the intended number. Never send a message during this check.
+- [ ] Try switching currency with a cart, discount, charge or tender in progress. It must stay unchanged. Finish or clear only a test draft, switch, then try Undo. Check old prices, costs, MRP, offers and quantities in Items. Only matching products and fixed charges may enter a bill. Switch back and rescan the original barcode.
+- [ ] Test integer JPY, two-place INR/USD/EUR and three-place KWD. Check line rounding, percentage, fixed and manual amounts. Try card, cash, custom and credit. UPI should appear only for INR. Do not make any payment.
+- [ ] In QAZ use a Temporary Item at 1.234/kg × 1.5 kg, override to 1.800, discount 10%, tax 5% and manual charge 0.009. Expect 1.710. Record 1.001 on credit. Switch to JPY, settle the remaining 0.709 and record a 0.105 refund on the test bill. Expect net Qz1.605. Confirm no stock movement or invented cost.
+- [ ] Verify History, Statistics, ledger, payment corrections, PDF report and export previews keep currencies separate. Round-trip CSV, XLSX and JSON including leading zeros, custom precision and historical rates. Confirm no cross-currency total.
+- [ ] Restore a v1 ZIP and a v2 ZIP in a disposable test profile. Check replace and merge, repeated import, checksums, cancelled picker, unavailable storage, draft, counters, tax snapshots, deleted-sale audit, product images and signatures. Older builds cannot read format 2.
+
+### UI, scanner and practice — NOT RUN
+
+- [ ] Test the Temporary Item action above Grid/List in All and empty categories. Verify info, edit, remove, restart, sale and cancellation. Check wrapped units, kg/g, photo actions and custom prices on a narrow screen.
+- [ ] Start in Billing and Items. Open Settings and a child page, then use the top arrow and system Back. Confirm the originating tab, search, category, filter, scroll and cart survive rotation and navigation.
+- [ ] In English, Malayalam, Hindi, Tamil, Telugu, Arabic RTL, Spanish and French, check money labels, keyboard decimals, clipping, Store & branding, image picker, camera permission and file pickers. Repeat under Dark, AMOLED and system themes.
+- [ ] Scan known and unknown codes. Check all three dialog buttons, paused callbacks in both unknown and link dialogs, resume, leading zeros, torch, duplicate suppression, sound, vibration and silent settings.
+- [ ] Replay Billing, Quantity, Checkout, Receipt, History, Items, Charges and Backup from a populated shop and an empty one. Check actual highlights, input, Back, Skip, Done and replay. Practice must leave real records, draft, stock, numbers and money intact. No external payment, backup, share or print action should run.
+- [ ] Upload, crop, replace and remove a transparent PNG signature. Try a tiny image and cancel the picker. Check paid-only placement under the stamp, old saved image and legacy drawn signature, logo independence and historical copies.
+
+### Ten skipped Android checks — NOT RUN
+
+- [ ] **Six native PDF checks** cover the PDF signature, private receipts directory, each template, each paper size, safe file names and rebuilding the same bill. Compare Modern, Minimal and Thermal on A4, A5, 58 mm and 80 mm against preview. Check white background, margins, RATE and unit where shown, legible long names, selectable Unicode, page breaks and totals.
+- [ ] **Four share and file checks** cover FileProvider authority, PDF MIME/read grant, WhatsApp package targeting and failed destination handling. Also check a real SAF save and Android print preview on a test document. Physical printing needs separate authorization.
+
+## Earlier versions
+
 A Vivo V2437 was connected on 13 December 2026 and the migration build was installed over v1.2.
 The app opened, kept the old products and one cart item, and showed the product grid, cart bar,
 dark theme and centre scanner. The intro, other tabs, camera, SAF, notifications, installer and

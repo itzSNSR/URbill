@@ -183,7 +183,8 @@ class RepositoryTest {
     }
 
     @Test fun exportedSchemasUpgradeWithExistingBills() = runBlocking {
-        for (version in 1..2) {
+        // Every exported schema must reach the live version, so v1 and v2 users still upgrade.
+        for (version in 1..3) {
             val name = "upgrade-$version.db"
             val schema = context.assets.open("com.snsr.urbill.data.UrbillDatabase/$version.json")
                 .bufferedReader().use { JSONObject(it.readText()) }.getJSONObject("database")
@@ -197,20 +198,26 @@ class RepositoryTest {
                     val indices = table.optJSONArray("indices") ?: continue
                     for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
                 }
-                val extra = if (version == 2) ", archived" else ""
-                val flag = if (version == 2) ", 1" else ""
+                val extra = if (version >= 2) ", archived" else ""
+                val flag = if (version >= 2) ", 1" else ""
                 sql.execSQL("INSERT INTO bills (id,no,seq,created_at,local_date,items_json,subtotal_paise," +
                     "discount_paise,discount_value,charges_json,charges_paise,total_paise,status,demo$extra) " +
                     "VALUES ('a','OR-2000',1,1234,'1970-01-01','[]',100,0,0,'[]',0,100,'UNPAID',0$flag)")
                 sql.version = version
             }
             Room.databaseBuilder(context, UrbillDatabase::class.java, name)
-                .addMigrations(UrbillDatabase.MIGRATION_1_2, UrbillDatabase.MIGRATION_2_3)
+                .addMigrations(
+                    UrbillDatabase.MIGRATION_1_2,
+                    UrbillDatabase.MIGRATION_2_3,
+                    UrbillDatabase.MIGRATION_3_4
+                )
                 .build().withDatabase { db ->
                     val restored = Repository(context, db).load()
                     assertEquals(2001L, restored.billSeq)
-                    assertEquals(version == 2, restored.bills.single().archived)
+                    assertEquals(version >= 2, restored.bills.single().archived)
                     assertEquals(100L, restored.bills.single().outstanding)
+                    // Every bill that predates currency support is a rupee bill, never relabelled.
+                    assertEquals("INR", restored.bills.single().currencyCode)
                 }
         }
     }

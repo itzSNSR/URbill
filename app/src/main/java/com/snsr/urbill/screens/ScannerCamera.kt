@@ -197,6 +197,10 @@ class BarcodeAnalyzer(private val onRead: (BarcodeRead) -> Unit) : ImageAnalysis
 /**
  * Live back-camera preview with offline decoding. Torch is real: it is only offered when the
  * camera reports a flash unit. Nothing is recorded, saved or uploaded.
+ *
+ * [paused] stops decoding without releasing the camera: the analyzer is detached, so no scan
+ * callback can fire while a correction dialog is open, and it is re-attached when the dialog
+ * closes. The preview keeps running so the frame does not jump.
  */
 @Composable
 fun CameraBarcodePreview(
@@ -204,7 +208,8 @@ fun CameraBarcodePreview(
     torchOn: Boolean,
     onTorchAvailable: (Boolean) -> Unit,
     onBarcode: (BarcodeRead) -> Unit,
-    onCameraError: (String) -> Unit
+    onCameraError: (String) -> Unit,
+    paused: Boolean = false
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -220,10 +225,11 @@ fun CameraBarcodePreview(
     }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var hasFlash by remember { mutableStateOf(false) }
+    var analysisUseCase by remember { mutableStateOf<ImageAnalysis?>(null) }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    val analyzer = remember { BarcodeAnalyzer { currentOnBarcode(it) } }
 
     DisposableEffect(Unit) {
-        val executor = Executors.newSingleThreadExecutor()
-        val analyzer = BarcodeAnalyzer { currentOnBarcode(it) }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
@@ -243,6 +249,7 @@ fun CameraBarcodePreview(
                     analysis
                 )
                 camera = bound
+                analysisUseCase = analysis
                 hasFlash = bound.cameraInfo.hasFlashUnit()
                 currentOnTorch(hasFlash)
             } catch (e: Exception) {
@@ -255,8 +262,19 @@ fun CameraBarcodePreview(
                 if (future.isDone) future.get().unbindAll()
             } catch (_: Exception) {
             }
+            analysisUseCase = null
             executor.shutdown()
             camera = null
+        }
+    }
+
+    // Pause = detach the analyzer; resume = attach it again. No callback can arrive while paused.
+    LaunchedEffect(paused, analysisUseCase) {
+        val useCase = analysisUseCase ?: return@LaunchedEffect
+        try {
+            if (paused) useCase.clearAnalyzer()
+            else useCase.setAnalyzer(executor, analyzer)
+        } catch (_: Exception) {
         }
     }
 

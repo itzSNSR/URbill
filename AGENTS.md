@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-URbill 1.4.1 testing pre-release. A native Android app in Kotlin and Jetpack Compose.
+URbill 1.5 local testing candidate. The published testing build remains 1.4.1. A native Android app in Kotlin and Jetpack Compose.
 The app started from the approved React prototype in `URbill UI/` and has no WebView.
 Physical device checks are still pending; see `DEVICE_TEST_CHECKLIST.md`.
 
@@ -10,8 +10,8 @@ Physical device checks are still pending; see `DEVICE_TEST_CHECKLIST.md`.
 - Branding: URbill by SNSR
 - Developer: SNSR
 - Package: `com.snsr.urbill`
-- Version name: `1.4.1`
-- Version code: `6`
+- Version name: `1.5`
+- Version code: `7`
 - Minimum Android: 8.0 (API 26)
 - Target Android: 15 (API 35)
 - Font: Inter, bundled (SIL Open Font License)
@@ -59,7 +59,7 @@ app/src/main/java/com/snsr/urbill/
 
 ## State
 
-Business data is stored in Room schema 3. A serializable settings blob is kept in DataStore.
+Business data is stored in Room schema 4. Legacy prices default to INR. Bill, product and fixed-charge snapshots preserve currency and precision. Backups write format 2 and read formats 1 and 2. A serializable settings blob is kept in DataStore.
 The legacy v1.2 JSON is read once for migration. The full backup ZIP contains Room records,
 the ledger, settings, drafts, counters, logo, signature and product pictures.
 A corrupt legacy file is copied aside before a fresh state is used.
@@ -86,6 +86,7 @@ are unsigned and are signed locally. Do not upload the keystore or properties fi
 `app/src/main/res/values/strings.xml` and `values-ml`, `-hi`, `-ta`, `-te`, `-ar`, `-es`, `-fr`
 hold 332 translated UI strings from `URbill_UI_Translations.md`.
 
+Each locale also has 57 Section 8 labels in `section8.xml`.
 Shared components and many screen labels resolve through `ui/LocalizedStrings.kt` and `tr()`.
 Some dynamic messages, long help text, errors and accessibility labels are still English and
 must be moved to resources before claiming complete translation. Arabic sets a right-to-left

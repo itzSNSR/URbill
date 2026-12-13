@@ -6,7 +6,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.snsr.urbill.model.Bill
-import com.snsr.urbill.model.inr
+import com.snsr.urbill.model.Currency
+import com.snsr.urbill.model.Money
 import com.snsr.urbill.model.label
 import com.snsr.urbill.model.stampLabel
 import com.snsr.urbill.state.AppState
@@ -21,6 +22,19 @@ object ReportPdf {
 
     private const val PAGE_W = 595
     private const val PAGE_H = 842
+
+    internal data class Page(val currency: Currency, val count: Int, val total: Long, val paid: Long,
+        val due: Long, val refunded: Long, val rows: List<Bill>)
+
+    internal fun pagesFor(bills: List<Bill>, fallback: Currency): List<Page> {
+        if (bills.isEmpty()) return listOf(Page(fallback, 0, 0, 0, 0, 0, emptyList()))
+        return bills.groupBy { it.currency }.flatMap { (currency, group) ->
+            val summary = Page(currency, group.size, Money.sum(group.map { it.totalPaise }),
+                Money.sum(group.map { it.paid }), Money.sum(group.map { it.outstanding }),
+                Money.sum(group.map { it.refunded }), emptyList())
+            group.sortedByDescending { it.createdAtMs }.chunked(34).map { summary.copy(rows = it) }
+        }
+    }
 
     fun build(context: Context, state: AppState, bills: List<Bill>, label: String): File {
         val document = PdfDocument()
@@ -51,24 +65,20 @@ object ReportPdf {
             strokeWidth = 0.6f
         }
 
-        val sorted = bills.sortedByDescending { it.createdAtMs }
-        val rowsPerPage = 34
-        val pageCount = minOf(200, maxOf(1, (sorted.size + rowsPerPage - 1) / rowsPerPage))
-        val total = sorted.sumOf { it.totalPaise }
-        val paid = sorted.sumOf { it.paid }
-        val due = sorted.sumOf { it.outstanding }
-        val refunded = sorted.sumOf { it.refunded }
-
+        val pages = pagesFor(bills, state.currency)
+        val pageCount = pages.size
         try {
-            for (pageIndex in 0 until pageCount) {
+            for ((pageIndex, group) in pages.withIndex()) {
+                val sorted = group.rows
+                fun inr(amount: Long) = Money.inr(amount, currency = group.currency)
                 val page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageIndex + 1).create())
                 val canvas = page.canvas
                 var y = 46f
                 canvas.drawText("URbill sales report", 36f, y, bold)
                 y += 16f
-                canvas.drawText("${state.store.name.ifBlank { "My Store" }} · $label", 36f, y, muted)
+                canvas.drawText("${state.store.name.ifBlank { "My Store" }} · $label · ${group.currency.code}", 36f, y, muted)
                 y += 12f
-                canvas.drawText("Generated ${stampLabel(System.currentTimeMillis())} · ${sorted.size} bills", 36f, y, muted)
+                canvas.drawText("Generated ${stampLabel(System.currentTimeMillis())} · ${group.count} bills", 36f, y, muted)
                 y += 20f
                 canvas.drawText("Total", 36f, y, heading)
                 canvas.drawText("Paid", 150f, y, heading)
@@ -78,11 +88,11 @@ object ReportPdf {
                 y += 4f
                 canvas.drawLine(36f, y, PAGE_W - 36f, y, rule)
                 y += 14f
-                canvas.drawText(inr(total), 36f, y, ink)
-                canvas.drawText(inr(paid), 150f, y, ink)
-                canvas.drawText(inr(due), 250f, y, ink)
-                canvas.drawText(inr(refunded), 380f, y, ink)
-                canvas.drawText(sorted.size.toString(), 490f, y, ink)
+                canvas.drawText(inr(group.total), 36f, y, ink)
+                canvas.drawText(inr(group.paid), 150f, y, ink)
+                canvas.drawText(inr(group.due), 250f, y, ink)
+                canvas.drawText(inr(group.refunded), 380f, y, ink)
+                canvas.drawText(group.count.toString(), 490f, y, ink)
                 y += 20f
                 canvas.drawLine(36f, y, PAGE_W - 36f, y, rule)
                 y += 14f
@@ -98,13 +108,8 @@ object ReportPdf {
                 canvas.drawLine(36f, y, PAGE_W - 36f, y, rule)
                 y += 13f
 
-                val from = pageIndex * rowsPerPage
-                val to = minOf(sorted.size, from + rowsPerPage)
-                if (from >= sorted.size) {
-                    canvas.drawText("No bills in this range.", 36f, y, muted)
-                }
-                for (index in from until to) {
-                    val bill = sorted[index]
+                if (sorted.isEmpty()) canvas.drawText("No bills in this range.", 36f, y, muted)
+                for (bill in sorted) {
                     val customer = (bill.customer ?: "").take(20)
                     canvas.drawText(bill.no.take(14), 36f, y, ink)
                     canvas.drawText(bill.date.take(11), 120f, y, ink)

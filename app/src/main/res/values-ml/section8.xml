@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">രാജ്യവും നാണയവും</string>
+    <string name="s8_country" formatted="false">രാജ്യം അല്ലെങ്കിൽ പ്രദേശം</string>
+    <string name="s8_choose_country" formatted="false">രാജ്യം തിരഞ്ഞെടുക്കുക</string>
+    <string name="s8_manual_country" formatted="false">രാജ്യം ടൈപ്പ് ചെയ്യുക</string>
+    <string name="s8_dial" formatted="false">രാജ്യ കോഡ്</string>
+    <string name="s8_choose_code" formatted="false">കോഡ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="s8_manual_dial" formatted="false">രാജ്യ കോഡ് നൽകുക</string>
+    <string name="s8_currency" formatted="false">നാണയം</string>
+    <string name="s8_billing_currency" formatted="false">ബില്ലിലെ നാണയം</string>
+    <string name="s8_code" formatted="false">നാണയ കോഡ്</string>
+    <string name="s8_symbol" formatted="false">നാണയ ചിഹ്നം</string>
+    <string name="s8_precision" formatted="false">ദശാംശ സ്ഥാനങ്ങൾ</string>
+    <string name="s8_custom" formatted="false">സ്വന്തം നാണയം</string>
+    <string name="s8_country_search" formatted="false">രാജ്യം അല്ലെങ്കിൽ കോഡ് തിരയുക</string>
+    <string name="s8_money_search" formatted="false">നാണയം അല്ലെങ്കിൽ കോഡ് തിരയുക</string>
+    <string name="s8_code_hint" formatted="false">മൂന്ന് അക്ഷരങ്ങൾ നൽകുക. പുതിയ കോഡിന് ചിഹ്നവും ദശാംശ സ്ഥാനങ്ങളും നൽകുക.</string>
+    <string name="s8_symbol_hint" formatted="false">അക്ഷരങ്ങളോ നാണയചിഹ്നമോ നൽകുക.</string>
+    <string name="s8_policy" formatted="false">ഈ നാണയത്തിലെ ഉൽപ്പന്നങ്ങളും സ്ഥിര നിരക്കുകളും മാത്രം ബാധകം. വിലകളുടെയും പഴയ ബില്ലുകളുടെയും നാണയം മാറില്ല.</string>
+    <string name="s8_bad_dial" formatted="false">ആദ്യം പൂജ്യമില്ലാതെ രാജ്യ കോഡ് നൽകുക.</string>
+    <string name="s8_bad_money" formatted="false">നാണയ കോഡും ചിഹ്നവും പരിശോധിക്കുക.</string>
+    <string name="s8_bad_country" formatted="false">രാജ്യത്തിന്റെ പേര് നൽകുക.</string>
+    <string name="s8_draft" formatted="false">ആദ്യം ബിൽ പൂർത്തിയാക്കുക അല്ലെങ്കിൽ ഒഴിവാക്കുക.</string>
+    <string name="s8_bad_number" formatted="false">കോഡും നമ്പറും പരിശോധിക്കുക.</string>
+    <string name="s8_national" formatted="false">പ്രാദേശിക നമ്പർ</string>
+    <string name="s8_more" formatted="false">കൂടുതൽ കാണുക</string>
+    <string name="s8_no_matches" formatted="false">പൊരുത്തമില്ല</string>
+    <string name="s8_temporary" formatted="false">താൽക്കാലിക ഇനം</string>
+    <string name="s8_edit_temp" formatted="false">താൽക്കാലിക ഇനം തിരുത്തുക</string>
+    <string name="s8_temp_hint" formatted="false">ഈ ബില്ലിൽ മാത്രം. സ്റ്റോക്ക് മാറില്ല. വാങ്ങിയ വിലയില്ലെങ്കിൽ ലാഭം അറിയില്ല.</string>
+    <string name="s8_rate" formatted="false">നിരക്ക്</string>
+    <string name="s8_custom_total" formatted="false">തുക നൽകുക</string>
+    <string name="s8_line" formatted="false">ബില്ലിലെ ഇനം</string>
+    <string name="s8_amount" formatted="false">തുക</string>
+    <string name="s8_fee" formatted="false">അധിക നിരക്ക്</string>
+    <string name="s8_tax" formatted="false">നികുതി</string>
+    <string name="s8_fixed" formatted="false">നിശ്ചിതം</string>
+    <string name="s8_apply" formatted="false">പ്രയോഗിക്കുക</string>
+    <string name="s8_include" formatted="false">ഉൾപ്പെടുത്തുക</string>
+    <string name="s8_excluded" formatted="false">ഒഴിവാക്കി</string>
+    <string name="s8_due" formatted="false">ബാക്കി</string>
+    <string name="s8_refund" formatted="false">പണം തിരികെ നൽകുക</string>
+    <string name="s8_record_refund" formatted="false">മടക്കിയ തുക രേഖപ്പെടുത്തുക</string>
+    <string name="s8_returned" formatted="false">മടക്കിയ തുക</string>
+    <string name="s8_full" formatted="false">മുഴുവൻ</string>
+    <string name="s8_half" formatted="false">പകുതി</string>
+    <string name="s8_card" formatted="false">കാർഡ്</string>
+    <string name="s8_cash" formatted="false">പണം ലഭിച്ചു</string>
+    <string name="s8_upload" formatted="false">ഒപ്പ് അപ്‌ലോഡ് ചെയ്യുക</string>
+    <string name="s8_replace" formatted="false">ഒപ്പ് മാറ്റുക</string>
+    <string name="s8_remove" formatted="false">ഒപ്പ് നീക്കുക</string>
+    <string name="s8_crop" formatted="false">ഒപ്പ് മുറിക്കുക</string>
+    <string name="s8_use_crop" formatted="false">ഇത് ഉപയോഗിക്കുക</string>
+    <string name="s8_saved" formatted="false">സൂക്ഷിച്ച ഒപ്പ്</string>
+    <string name="s8_no_sign" formatted="false">ഒപ്പ് ചേർത്തിട്ടില്ല</string>
+    <string name="s8_pay_note" formatted="false">പണം ലഭിച്ചെന്ന് ഉറപ്പാക്കുക. ഇത് രേഖപ്പെടുത്തുക മാത്രം ചെയ്യും.</string>
+    <string name="s8_refund_note" formatted="false">പണം മടക്കിയെന്ന് ഉറപ്പാക്കുക. ഇത് രേഖപ്പെടുത്തുക മാത്രം ചെയ്യും.</string>
+    <string name="s8_discount_note" formatted="false">നികുതിക്ക് മുമ്പ് കിഴിവ് ബാധകം.</string>
+</resources>

@@ -61,7 +61,7 @@ fun HistoryTab(store: AppStore) {
     val s = store.state
     var search by rememberSaveable { mutableStateOf("") }
     val filters = listOf("all" to "All", "paid" to "Paid", "unpaid" to "Unpaid", "partial" to "Part paid", "credit" to "Credit", "cash" to "Cash", "upi" to "UPI", "custom" to "Custom")
-    val bills = s.bills.filter { !it.archived }
+    val bills = (if (s.tutorialPractice) listOfNotNull(s.practiceBill) else s.bills).filter { !it.archived }
         .filter { b ->
             when (s.histFilter) {
                 "paid" -> b.status == BillStatus.PAID
@@ -86,8 +86,15 @@ fun HistoryTab(store: AppStore) {
             }
         }
     val today = s.sales.filter { it.localDate == todayLocalDate() }
-    val todayTotal = today.sumOf { it.netSale }
-    val creditTotal = s.sales.sumOf { outstanding(it) }
+    // Bill figures are in each bill's own currency. Totals here are shown in the active shop
+    // currency and only add bills saved in it, so an older rupee bill is never silently added to a
+    // dollar total. Bills in other currencies are still listed and opened normally.
+    val active = s.currency
+    val todaySame = today.filter { it.currency == active }
+    val todayTotal = todaySame.sumOf { it.netSale }
+    val creditTotal = s.sales
+        .filter { it.currency == active }
+        .sumOf { outstanding(it) }
     val groups = bills.groupBy { it.date }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -115,7 +122,10 @@ fun HistoryTab(store: AppStore) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     SearchField(search, { search = it }, "Search bill number or customer")
                     Spacer(Modifier.height(8.dp))
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).tutorialAnchor("history.tabs"),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         filters.forEach { (key, label) ->
                             ChoiceChip(label, s.histFilter == key) { store.set { it.copy(histFilter = key) } }
                         }
@@ -125,12 +135,12 @@ fun HistoryTab(store: AppStore) {
                         CardBox(modifier = Modifier.weight(1f), pad = 12.dp) {
                             Text(tr("Today"), fontSize = 11.5.sp, color = c.ink3)
                             Text(inr(todayTotal), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                            Text("${today.size} bills", fontSize = 11.sp, color = c.ink3)
+                            Text("${todaySame.size} ${tr("Bills")} · ${active.code}", fontSize = 11.sp, color = c.ink3)
                         }
                         CardBox(modifier = Modifier.weight(1f), pad = 12.dp, bg = c.pastel("peach")) {
                             Text(tr("Outstanding credit"), fontSize = 11.5.sp, color = c.inkOn("peach").copy(alpha = 0.7f))
                             Text(inr(creditTotal), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = c.inkOn("peach"))
-                            Text("${s.bills.count { it.liveSale && outstanding(it) > 0 }} bills", fontSize = 11.sp, color = c.inkOn("peach").copy(alpha = 0.7f))
+                            Text("${s.bills.count { it.liveSale && it.currency == active && outstanding(it) > 0 }} bills", fontSize = 11.sp, color = c.inkOn("peach").copy(alpha = 0.7f))
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -151,7 +161,7 @@ fun HistoryTab(store: AppStore) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(date, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.ink3)
-                        Text("${inr(list.filter { it.liveSale }.sumOf { it.netSale })} · ${list.count { it.liveSale }} sales", fontSize = 11.sp, color = c.ink3)
+                        Text("${inr(list.filter { it.liveSale && it.currency == active }.sumOf { it.netSale })} · ${list.count { it.liveSale && it.currency == active }} sales", fontSize = 11.sp, color = c.ink3)
                     }
                     list.forEach { bill ->
                         Box(Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
@@ -182,6 +192,7 @@ fun BillRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .tutorialAnchor("history.row")
             .clip(RoundedCornerShape(24.dp))
             .background(if (selected) c.primarySoft else c.surface)
             .clickable { if (selecting) onToggle() else store.push(Route.BillDetail(bill.no)) }
@@ -214,20 +225,20 @@ fun BillRow(
                     TagChip("Demo", "amber")
                 }
             }
-            Text("${bill.no} · ${bill.time} · ${methodLabel(bill)}",
+            Text("${bill.no} · ${bill.time} · ${bill.currency.code} · ${methodLabel(bill)}",
                 fontSize = 11.5.sp,
                 color = c.ink3,
                 maxLines = 1
             )
             if (outstanding(bill) > 0) {
-                Text("Due ${inr(outstanding(bill))}", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = c.warn)
+                Text(tr("Due") + " ${inr(outstanding(bill), false, bill.currency)}", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = c.warn)
             }
             if (bill.refunded > 0) {
-                Text("Refunded ${inr(bill.refunded)}", fontSize = 11.5.sp, color = c.ink3)
+                Text(tr("Refunded") + " ${inr(bill.refunded, false, bill.currency)}", fontSize = 11.5.sp, color = c.ink3)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(inr(bill.totalPaise), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(inr(bill.totalPaise, false, bill.currency), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             Spacer(Modifier.height(3.dp))
             TagChip(bill.status.short, bill.status.tone)
         }
@@ -241,7 +252,9 @@ fun BillRow(
                 if (selected) Icon(Icons.Filled.CheckCircle, null, tint = c.onPrimary, modifier = Modifier.size(16.dp))
             }
         } else {
-            IconBtn(Icons.Filled.MoreVert, "Bill actions", { store.openSheet(SheetRoute.BillRow(bill.no)) }, size = 30.dp)
+            Box(Modifier.tutorialAnchor("history.rowmenu")) {
+                IconBtn(Icons.Filled.MoreVert, "Bill actions", { store.openSheet(SheetRoute.BillRow(bill.no)) }, size = 30.dp)
+            }
         }
     }
 }
@@ -254,7 +267,8 @@ fun BillRow(
 fun BillDetailScreen(store: AppStore, no: String) {
     val c = U
     val s = store.state
-    val bill = s.bills.firstOrNull { it.no == no }
+    // Resolves the saved bill, or the in-memory tour bill that is deliberately kept out of History.
+    val bill = s.billByNo(no)
     if (bill == null) {
         ScreenScaffold(title = "Bill", onBack = store::pop) {
             EmptyState(icon = Icons.Filled.Description, title = "Bill not found", body = "It may have been deleted.")
@@ -380,27 +394,27 @@ fun HistSortSheet(store: AppStore) {
 private val LEDGER_METHODS = listOf(PayMethod.CASH, PayMethod.UPI, PayMethod.CARD)
 
 @Composable
-private fun MethodPicker(selected: PayMethod, onSelect: (PayMethod) -> Unit) {
+private fun MethodPicker(bill: Bill, selected: PayMethod, onSelect: (PayMethod) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        LEDGER_METHODS.forEach { method ->
-            ChoiceChip(method.label, selected == method) { onSelect(method) }
+        LEDGER_METHODS.filter { it != PayMethod.UPI || bill.currency.isRupee }.forEach { method ->
+            ChoiceChip(tr(method.label), selected == method) { onSelect(method) }
         }
     }
 }
 
 @Composable
-private fun AmountCell(label: String, value: String, modifier: Modifier = Modifier, tone: String = "ink") {
+private fun AmountCell(label: String, value: String, modifier: Modifier = Modifier, tone: String = "ink", highlight: Boolean = false) {
     val c = U
     Column(modifier) {
-        Text(label, fontSize = 11.sp, color = c.ink3)
+        Text(tr(label), fontSize = 11.sp, color = c.ink3)
         Text(
             value,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (tone == "warn" && value != inr(0)) c.warn else c.ink,
+            color = if (tone == "warn" && highlight) c.warn else c.ink,
             maxLines = 1
         )
     }
@@ -425,9 +439,9 @@ private fun LedgerRow(bill: Bill, entry: LedgerEntry, showDivider: Boolean) {
         else -> entry.methodName ?: entry.method.label
     }
     val amount = when (entry.kind) {
-        LedgerKind.PAYMENT -> "+ ${inr(entry.amountPaise)}"
+        LedgerKind.PAYMENT -> "+ ${inr(entry.amountPaise, false, bill.currency)}"
         LedgerKind.CORRECTION -> "No money"
-        else -> "− ${inr(entry.amountPaise)}"
+        else -> "− ${inr(entry.amountPaise, false, bill.currency)}"
     }
     val tone = when (entry.kind) {
         LedgerKind.PAYMENT -> c.primary
@@ -446,7 +460,7 @@ private fun LedgerRow(bill: Bill, entry: LedgerEntry, showDivider: Boolean) {
 
 @Composable
 fun BillRowSheet(store: AppStore, no: String) {
-    val bill = store.state.bills.firstOrNull { it.no == no } ?: return
+    val bill = store.state.billByNo(no) ?: return
     var mode by remember(no) { mutableStateOf("main") }
     if (mode == "fix") {
         PaymentMethodSheet(store, bill) { mode = "main" }
@@ -459,7 +473,7 @@ fun BillRowSheet(store: AppStore, no: String) {
     var refundMethod by remember(no) { mutableStateOf(PayMethod.CASH) }
     UrbSheet(
         title = bill.no,
-        sub = "${bill.customer ?: "No customer"} · ${inr(bill.totalPaise)} · ${bill.methodName ?: bill.method.label}",
+        sub = "${bill.customer ?: "No customer"} · ${inr(bill.totalPaise, false, bill.currency)} · ${bill.methodName ?: bill.method.label}",
         onClose = store::closeSheet
     ) {
         if (bill.details?.uncertainDemo == true) {
@@ -477,9 +491,9 @@ fun BillRowSheet(store: AppStore, no: String) {
         Spacer(Modifier.height(10.dp))
         CardBox {
             Row(Modifier.fillMaxWidth()) {
-                AmountCell("Paid", inr(bill.paid), Modifier.weight(1f))
-                AmountCell("Refunded", inr(bill.refunded), Modifier.weight(1f))
-                AmountCell("Due", inr(due), Modifier.weight(1f), tone = "warn")
+                AmountCell("Paid", inr(bill.paid, false, bill.currency), Modifier.weight(1f))
+                AmountCell("Refunded", inr(bill.refunded, false, bill.currency), Modifier.weight(1f))
+                AmountCell("Due", inr(due, false, bill.currency), Modifier.weight(1f), tone = "warn", highlight = due > 0)
             }
         }
         if (bill.payments.isNotEmpty()) {
@@ -505,27 +519,27 @@ fun BillRowSheet(store: AppStore, no: String) {
             Spacer(Modifier.height(12.dp))
             CardBox {
                 Text(tr("Record a payment"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-                Text("Outstanding ${inr(due)} · recorded by hand", fontSize = 12.sp, color = U.ink3)
+                Text(tr("Outstanding") + " " + inr(due, false, bill.currency), fontSize = 12.sp, color = U.ink3)
                 Spacer(Modifier.height(8.dp))
                 Field(
                     "Amount received now",
                     settle,
                     { settle = filterNumber(it) },
-                    prefix = "₹",
-                    placeholder = Money.text(due),
+                    prefix = bill.currency.symbol,
+                    placeholder = Moneys.text(due, bill.currency),
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceChip("Full ${inr(due)}") { settle = Money.text(due) }
-                    ChoiceChip("Half") { settle = Money.text((due + 1) / 2) }
+                    ChoiceChip(tr("Full") + " ${inr(due, false, bill.currency)}") { settle = Moneys.text(due, bill.currency) }
+                    ChoiceChip(tr("Half")) { settle = Moneys.text((due + 1) / 2, bill.currency) }
                 }
                 Spacer(Modifier.height(10.dp))
-                MethodPicker(settleMethod) { settleMethod = it }
+                MethodPicker(bill, settleMethod) { settleMethod = it }
                 Spacer(Modifier.height(10.dp))
                 Btn("Record payment", {
-                    val amount = Money.parse(settle) ?: 0L
-                    if (amount <= 0 || amount > due) store.toast("Enter an amount up to ${inr(due)}")
+                    val amount = Money.parse(settle, currency = bill.currency) ?: 0L
+                    if (amount <= 0 || amount > due) store.toast("Enter an amount up to ${inr(due, false, bill.currency)}")
                     else {
                         store.settleBill(bill.no, amount, settleMethod)
                         store.closeSheet()
@@ -533,7 +547,7 @@ fun BillRowSheet(store: AppStore, no: String) {
                 }, full = true, enabled = settle.isNotBlank())
                 Spacer(Modifier.height(6.dp))
                 Btn(
-                    "Mark full ${inr(due)} as paid",
+                    tr("Mark as paid") + " · " + inr(due, false, bill.currency),
                     { store.openDialog(DialogRoute.MarkPaid(bill.no, settleMethod.key)) },
                     full = true,
                     variant = BtnVariant.OUTLINE,
@@ -545,27 +559,27 @@ fun BillRowSheet(store: AppStore, no: String) {
             Spacer(Modifier.height(12.dp))
             CardBox {
                 Text(tr("Record a refund"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-                Text("Collected ${inr(bill.paid)} · refund up to that amount", fontSize = 12.sp, color = U.ink3)
+                Text(tr("Collected") + " " + inr(bill.paid, false, bill.currency), fontSize = 12.sp, color = U.ink3)
                 Spacer(Modifier.height(8.dp))
                 Field(
                     "Amount returned",
                     refund,
                     { refund = filterNumber(it) },
-                    prefix = "₹",
-                    placeholder = Money.text(bill.paid),
+                    prefix = bill.currency.symbol,
+                    placeholder = Moneys.text(bill.paid, bill.currency),
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceChip("Full ${inr(bill.paid)}") { refund = Money.text(bill.paid) }
-                    ChoiceChip("Half") { refund = Money.text((bill.paid + 1) / 2) }
+                    ChoiceChip(tr("Full") + " ${inr(bill.paid, false, bill.currency)}") { refund = Moneys.text(bill.paid, bill.currency) }
+                    ChoiceChip(tr("Half")) { refund = Moneys.text((bill.paid + 1) / 2, bill.currency) }
                 }
                 Spacer(Modifier.height(10.dp))
-                MethodPicker(refundMethod) { refundMethod = it }
+                MethodPicker(bill, refundMethod) { refundMethod = it }
                 Spacer(Modifier.height(10.dp))
                 Btn("Refund", {
-                    val amount = Money.parse(refund) ?: 0L
-                    if (amount <= 0 || amount > bill.paid) store.toast("Enter an amount up to ${inr(bill.paid)}")
+                    val amount = Money.parse(refund, currency = bill.currency) ?: 0L
+                    if (amount <= 0 || amount > bill.paid) store.toast("Enter an amount up to ${inr(bill.paid, false, bill.currency)}")
                     else store.openDialog(DialogRoute.Refund(bill.no, amount, refundMethod.key))
                 }, full = true, variant = BtnVariant.DANGER_TONAL, icon = Icons.AutoMirrored.Filled.Undo, enabled = refund.isNotBlank())
             }
@@ -607,14 +621,14 @@ private fun PaymentMethodSheet(store: AppStore, bill: Bill, onBack: () -> Unit) 
                 RadioRow(
                     on = entry.id == selected,
                     onClick = { selected = entry.id; method = effectiveMethod(entry, bill.payments) },
-                    label = "${inr(entry.amountPaise)} · ${effectiveMethod(entry, bill.payments).label}",
+                    label = "${inr(entry.amountPaise, false, bill.currency)} · ${effectiveMethod(entry, bill.payments).label}",
                     sub = stampLabel(entry.atEpochMs)
                 )
             }
         }
         Spacer(Modifier.height(12.dp))
         SectionLabel("Corrected method")
-        MethodPicker(method) { method = it }
+        MethodPicker(bill, method) { method = it }
         Spacer(Modifier.height(12.dp))
         Btn(
             "Record correction",
@@ -643,7 +657,7 @@ fun ArchivedScreen(store: AppStore) {
     val list = s.bills.filter { it.archived }
     var search by rememberSaveable { mutableStateOf("") }
     val shown = list.filter { search.isBlank() || it.no.contains(search, true) || (it.customer?.contains(search, true) == true) }
-    ScreenScaffold(title = "Archived Bills", sub = "${list.size} bills · ${inr(list.filter { it.liveSale }.sumOf { it.netSale })}", onBack = store::pop) {
+    ScreenScaffold(title = "Archived Bills", sub = "${list.size} bills · ${inr(list.filter { it.liveSale && it.currency == s.currency }.sumOf { it.netSale })}", onBack = store::pop) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             SearchField(search, { search = it }, "Search archived bills")
             Spacer(Modifier.height(8.dp))
@@ -704,7 +718,7 @@ fun BillVoidDialog(store: AppStore, no: String) {
     UrbDialog(
         title = "Cancel $no?",
         body = "The bill stays in History and its payment history is kept." +
-            (if (paid > 0) " Confirm that " + inr(paid) + " was returned to the customer. The app records the refund but moves no money." else "") +
+            (if (paid > 0) " Confirm that " + inr(paid, false, bill?.currency ?: Money.active) + " was returned to the customer. The app records the refund but moves no money." else "") +
             (if (hasStock) " Stock returns only when the box below is ticked." else ""),
         icon = Icons.Filled.Warning,
         tone = "danger",
@@ -726,10 +740,12 @@ fun BillVoidDialog(store: AppStore, no: String) {
 @Composable
 fun MarkPaidDialog(store: AppStore, no: String, methodKey: String = "cash") {
     val method = PayMethod.of(methodKey) ?: PayMethod.CASH
-    val due = store.state.bills.firstOrNull { it.no == no }?.outstanding ?: 0L
+    val target = store.state.bills.firstOrNull { it.no == no }
+    val due = target?.outstanding ?: 0L
+    val cur = target?.currency ?: Money.active
     UrbDialog(
-        title = "Mark $no as paid?",
-        body = "Record " + inr(due) + " received by " + method.label + ". This does not move money.",
+        title = tr("Mark as paid") + " · $no",
+        body = inr(due, false, cur) + " · " + tr(method.label) + "\n" + tr("Confirm you received the payment. This only records it."),
         icon = Icons.Filled.CheckCircle,
         onDismiss = store::closeDialog,
         actions = {
@@ -742,10 +758,10 @@ fun MarkPaidDialog(store: AppStore, no: String, methodKey: String = "cash") {
 @Composable
 fun RefundDialog(store: AppStore, no: String, amount: Long, methodKey: String) {
     val method = PayMethod.of(methodKey) ?: PayMethod.CASH
+    val cur = store.state.bills.firstOrNull { it.no == no }?.currency ?: Money.active
     UrbDialog(
-        title = "Refund ${inr(amount)} for $no?",
-        body = "Confirm you returned " + inr(amount) + " to the customer by " + method.label +
-            ". This records the refund; the app does not move money.",
+        title = tr("Refund") + " · $no",
+        body = inr(amount, false, cur) + " · " + tr(method.label) + "\n" + tr("Confirm you returned the money. This only records it."),
         icon = Icons.AutoMirrored.Filled.Undo,
         tone = "danger",
         onDismiss = store::closeDialog,

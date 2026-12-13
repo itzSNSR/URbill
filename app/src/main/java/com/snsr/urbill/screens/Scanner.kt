@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
+import android.app.NotificationManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -112,13 +114,44 @@ fun ScannerScreen(store: AppStore, mode: String) {
         }
     }
 
-    val tone = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 45) }
-    DisposableEffect(Unit) { onDispose { tone.release() } }
+    /*
+     * Scanner feedback.
+     *
+     * The old tone was a 70 ms beep at 45% of the music stream, which is inaudible over a shop
+     * counter. It is now a full-volume, 150 ms beep on the music stream: the phone's own media
+     * volume still scales it, so the phone is never louder than the owner set it to. Silent or
+     * "do not disturb" mode skips the sound and keeps the vibration, and a phone with the media
+     * volume at zero also gets only the vibration.
+     */
+    val audio = remember { context.getSystemService(AudioManager::class.java) }
+    val tone = remember {
+        try {
+            ToneGenerator(AudioManager.STREAM_MUSIC, ToneGenerator.MAX_VOLUME)
+        } catch (_: Exception) {
+            null
+        }
+    }
+    DisposableEffect(Unit) { onDispose { try { tone?.release() } catch (_: Exception) {} } }
+
+    fun soundAllowed(): Boolean {
+        val manager = audio ?: return true
+        return try {
+            if (manager.ringerMode == AudioManager.RINGER_MODE_SILENT) return false
+            if (manager.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0) return false
+            // "Total silence" (do not disturb) mutes media too. Reading the current interruption
+            // filter needs no permission, unlike getNotificationPolicy().
+            val filter = NotificationManagerCompat.from(context).currentInterruptionFilter
+            if (filter == NotificationManager.INTERRUPTION_FILTER_NONE) return false
+            true
+        } catch (_: Exception) {
+            true
+        }
+    }
 
     fun feedback(ok: Boolean) {
-        if (s.barcode.sound) {
+        if (s.barcode.sound && soundAllowed()) {
             try {
-                tone.startTone(if (ok) ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_NACK, 70)
+                tone?.startTone(if (ok) ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_NACK, 150)
             } catch (_: Exception) {
             }
         }
@@ -151,6 +184,11 @@ fun ScannerScreen(store: AppStore, mode: String) {
             unknown = code
             return
         }
+        if (product.currency != s.currency) {
+            feedback(false)
+            store.toast("${product.name} · ${product.currency.code} ≠ ${s.currency.code}")
+            return
+        }
         if (isWeighted(product.unit)) {
             val line = s.linesOf(product.id).firstOrNull()
             feedback(true)
@@ -165,6 +203,8 @@ fun ScannerScreen(store: AppStore, mode: String) {
     }
 
     fun handleRead(read: BarcodeRead) {
+        // A dialog is open: hold the scan until the owner answers, never queue a second code.
+        if (scanPaused(unknown, linkCode)) return
         val code = normBarcode(read.text)
         if (code.isBlank()) return
         if (!debounce.accept(code, SystemClock.elapsedRealtime())) return
@@ -219,7 +259,9 @@ fun ScannerScreen(store: AppStore, mode: String) {
                         torchOn = torch,
                         onTorchAvailable = { hasFlash = it },
                         onBarcode = { handleRead(it) },
-                        onCameraError = { cameraError = it }
+                        onCameraError = { cameraError = it },
+                        // Hold the camera while a correction dialog is open, then resume.
+                        paused = scanPaused(unknown, linkCode)
                     )
                     Canvas(Modifier.fillMaxSize()) {
                         val inset = size.width * 0.12f
@@ -473,22 +515,25 @@ fun ScannerScreen(store: AppStore, mode: String) {
             tone = "warn",
             onDismiss = { unknown = null },
             actions = {
-                Btn("Cancel", { unknown = null }, variant = BtnVariant.TEXT)
-                Btn("Link existing", {
-                    unknown = null
-                    linkCode = code
-                }, variant = BtnVariant.OUTLINE)
-                Btn("Create product", {
-                    unknown = null
-                    store.pendingBarcode = code
-                    store.push(Route.Editor(name = ""))
-                })
+                // Three long labels never fit one line on a narrow phone, so they stack full width.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Create product", {
+                        unknown = null
+                        store.pendingBarcode = code
+                        store.push(Route.Editor(name = ""))
+                    }, size = BtnSize.MD, full = true)
+                    Btn("Link existing", {
+                        unknown = null
+                        linkCode = code
+                    }, variant = BtnVariant.OUTLINE, size = BtnSize.MD, full = true)
+                    Btn("Cancel", { unknown = null }, variant = BtnVariant.TEXT, size = BtnSize.MD, full = true)
+                }
             }
         )
     }
 
     linkCode?.let { code ->
-        val products = store.state.products.filter { !it.archived }
+        val products = store.state.products.filter { !it.archived && it.currency == store.state.currency }
         UrbDialog(
             title = "Link $code",
             body = "Choose the product that owns this barcode. One barcode maps to one product.",
@@ -629,3 +674,5 @@ private fun ScanLineRow(store: AppStore, line: CartLine, stepFor: () -> Long) {
         }
     }
 }
+
+internal fun scanPaused(unknown: String?, linking: String?) = unknown != null || linking != null

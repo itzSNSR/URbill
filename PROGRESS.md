@@ -1,4 +1,14 @@
-# Production data integration
+# URbill progress
+
+## Section 8 · v1.5 (7) ready for owner review · 13 December 2026
+
+[Testing APK](Builds/URbill_v1.5_Testing_DebugSigned.apk) · [Verification and test results](Builds/URbill_v1.5_Testing_Verification.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)
+
+**112 passed, 10 skipped, 0 failures, 0 errors.** Codespace stopped. Owner-approved Vivo V2437 upgrade to 1.5 (7) passed. Remaining device checks are **NOT RUN**. Distribution still requires approval.
+
+See **Section 8 final continuation** below for the completed work. Earlier version reports and handover instructions are historical.
+
+## Production data integration
 
 12 December 2026 · local working tree on main · 1.3 (4)
 
@@ -323,3 +333,104 @@ Arabic RTL clipping and every screen size are **NOT VIEWED**.
   production APK and restore. This migration file is not a production artifact.
 - No install, uninstall, data change, commit, push or publication was made. Device checks are
   **NOT RUN**; use `DEVICE_TEST_CHECKLIST.md`.
+
+## Section 8 original handover · superseded by final continuation
+
+**At the original handover** Section 8A-8D code is written and the main source set
+compiles cleanly on the Codespace; the test suite has not yet been brought back to green after the
+8D currency work. No release APK was built, nothing was committed, pushed, installed or released.
+`HEAD` is still `b013947`.
+
+What is in the working tree (uncommitted):
+
+- **8A** signature upload replaces the drawing canvas (gallery pick, crop, preview, replace,
+  remove, PNG alpha preserved, saved signatures and paid-only visibility kept), and the PDF was
+  reworked to match the in-app preview: per-page left margin instead of a near-zero one, a capped
+  RATE column that prints the real per-unit rate and unit, a dedicated amount paint, and thermal
+  row heights. `data/ReceiptPdf.kt`, `screens/Receipts.kt`, `data/Media.kt`.
+- **8B** "Temporary Item": full-width action above the product grid, identical in Grid and List and
+  in empty categories, an (i) explanation, a `TemporaryItemSheet` with name/quantity/unit/rate and
+  an optional total, immutable snapshots that survive receipts, History, refunds, backup and
+  exports, and **no** catalogue product, stock movement or invented profit.
+- **8C** scanner dialog rebuilt as stacked full-width buttons with the analyzer paused while it is
+  open; a real back arrow beside the Settings title; a system splash that matches the Compose intro
+  (`values-v31/themes.xml`); tutorials that open the screen a step lives on and only advance after
+  the action is observed, with an isolated in-memory practice state.
+- **8D** currency foundation: `model/Currency.kt` (bundled ISO currencies and countries, minor-unit
+  scaling, parsing, phone normalisation), `Money.active`, per-bill `currencyCode` snapshots with
+  Room **schema 3 → 4** and `MIGRATION_3_4`, a first-run region step and a Settings region page,
+  international customer numbers, UPI hidden for non-rupee totals, and same-currency-only totals in
+  History and Statistics.
+
+Remote verification rounds (Codespace `urbill-build-pjv7r6jg5v45f64vq`, unsigned):
+
+| Log | Task | Result |
+| --- | --- | --- |
+| `.tmp/cs-8d-verify.log` | compile + tests | BUILD FAILED 1m 10s, 16 `e:` |
+| `.tmp/cs-8d-verify2.log` | compile + tests | BUILD FAILED 45s, 7 `e:` |
+| `.tmp/cs-8d-verify3.log` | compile + tests | **compile clean**, 96 tests, 3 failed, 10 skipped |
+| `.tmp/cs-8d-verify4.log` | compile + tests | BUILD FAILED 35s, 21 `e:`, all in test sources |
+
+Last green baseline before 8D: **96 tests, 10 skipped, 0 failures, 0 errors** (`.tmp/remote-test-results`).
+The 8D round adds `CurrencyTest` (13 tests), so the suite should collect **109**.
+
+Three regressions from round 3 and the fixes applied (none of them re-run yet):
+
+1. `Money.parse` rejected amounts with more fraction digits than the currency instead of rounding
+   them; restored explicit HALF_UP rounding to the currency scale.
+2. `ReceiptPdfRenderTest` still expected the pre-8D bare customer number; updated to the
+   international `+91` form that WhatsApp and the PDF now print.
+3. `RepositoryTest.exportedSchemasUpgradeWithExistingBills` only walked schemas 1–2 while the
+   database is now version 4; it now walks 1–3, registers `MIGRATION_3_4` and asserts the migrated
+   bill reads back `currencyCode == "INR"`.
+
+Round 4 then failed only on the two test files (`Money.text` vs `Moneys.text` in `CurrencyTest`,
+and a `SaleDetails(dial = …)` construction that does not exist). Both were corrected, but the round
+was not re-run, so the tree is **unverified** at hand-off.
+
+Still open: `app/schemas/…/4.json` is not on disk (only 1–3), a custom non-ISO currency cannot be
+entered from the UI, drafts priced in the previous currency are not yet blocked or repriced on a
+switch, several localized money strings still read as rupees, and no 8A/8B/8E test coverage or
+instrumentation exists yet. Version bump to 1.5 / versionCode 7, the signed testing APK, zipalign and
+signer verification, and the manual device checklist are all **NOT RUN**.
+
+Verification: automated only. Nothing on a device, and no release artifact. See `WORK_STATE.md`
+for the original command.
+
+## Section 8 final continuation · 13 December 2026
+
+- 22:13 Step 1 passed. Codespace -PurbillUnsigned :app:kspDebugKotlin --rerun :app:testDebugUnitTest (.tmp/cs-8d-verify6.log and -xml) generated 4.json, retrieved locally. 110 collected, 100 passed including all 14 CurrencyTest and all three former regressions, 10 platform skips, 0 failures/errors. Device checks NOT RUN.
+- 22:21 8D persistence and UI milestone. .tmp/cs-8d-io.log and -xml confirm 110 collected, 100 passed, 10 skipped, zero failures/errors after Room 4, region, export and routing changes. Original prices and fixed charges retain separate contexts. Extra regressions pending.
+- 22:26 8D and automated 8E milestone. .tmp/cs-8e-locale.log and -xml show 120 collected, 110 passed, 10 Android-specific skips, 0 failures/errors. Includes 16 currency tests, 14 backup tests, all eight practice route flows, transparent crop, scanner debounce, nested Back and locale/RTL checks. No physical-device claims.
+- 22:33 Codespace acceptance succeeded in 3m 30s. -PurbillUnsigned :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease including lintVitalRelease. .tmp/cs-8e-acceptance-xml confirms 122 collected, 112 passed, all 16 CurrencyTest and all three previous regressions passed. Six native PDF and four share checks skipped, zero failures or errors. Physical tests NOT RUN.
+- 22:34 Verified final Builds/URbill_v1.5_Testing_DebugSigned.apk using Android build-tools 35.0.0. URbill com.snsr.urbill 1.5 (7), min 26 target 35, non-debuggable, v2/v3 valid, zipalign -c -P 16 -v 4 passed. One v1.4.1 testing signer SHA-256 3aaf2b8094cf222cabdd68060b7cc5d5abdf1786b79fdac8c644b880cde104ed. APK 15,967,564 bytes, SHA-256 bbd037ebbe8bcb24eeeea3bb3882c69003533debee28be026abcf30a04012e7a.
+- 22:35 Stopped existing urbill-build-pjv7r6jg5v45f64vq after artifact retrieval. GitHub API verified Shutdown. All heavy tasks ran there. Local signing and verification finished while the shutdown was pending.
+- 22:36 Created Builds/URbill_v1.5_Testing_Verification.md from the verified final hash, exact Gradle commands and 11 XML reports. Listed the 10 skipped methods by name. The owner checklist remains NOT RUN.
+
+### Changes in the Section 8 working tree
+
+All paths under the main Kotlin root refer to `app/src/main/java/com/snsr/urbill/`. This includes the inherited 8A–8C work. The original handover above describes those changes.
+
+| Area | Files |
+| --- | --- |
+| Build and storage | `app/build.gradle.kts`, `app/schemas/com.snsr.urbill.data.UrbillDatabase/4.json`, `data/Db.kt`, `data/Mappers.kt`, `data/Repository.kt`, `data/Backup.kt` |
+| Model and app state | `model/Currency.kt`, `model/Domain.kt`, `model/Money.kt`, `state/AppStore.kt`, `MainActivity.kt` |
+| Documents and transfers | `data/Media.kt`, `data/ReceiptPdf.kt`, `data/ReportPdf.kt`, `data/Transfers.kt` |
+| Checkout and stock | `screens/Billing.kt`, `screens/Checkout.kt`, `screens/Items.kt`, `screens/Receipts.kt`, `screens/Scanner.kt`, `screens/ScannerCamera.kt` |
+| Setup, history and practice | `screens/Onboarding.kt`, `screens/Settings.kt`, `screens/History.kt`, `screens/Stats.kt`, `screens/TransferScreens.kt`, `screens/Tutorials.kt`, `screens/Host.kt`, `screens/Util.kt` |
+| Shared UI | `ui/Kit.kt`, `ui/LocalizedStrings.kt`, `ui/TutorialAnchors.kt`, `app/src/main/res/values-v31/themes.xml` |
+| Monetary and setup labels | `section8.xml` in `app/src/main/res/values` and its ar, es, fr, hi, ml, ta and te variants |
+| Tests under `app/src/test/java/com/snsr/urbill/` | `CurrencyTest.kt`, `BackupTest.kt`, `BrandingBehaviourTest.kt`, `LocalizationTest.kt`, `ReceiptPdfRenderTest.kt`, `RepositoryTest.kt` |
+| Handover | `AGENTS.md`, `DEVICE_TEST_CHECKLIST.md`, `WORK_STATE.md`, `PROGRESS.md`, local verification file in Builds |
+
+### Behavior and remaining checks
+
+- Setup and Settings support an offline country search, manual country name, calling code and currency override. A custom currency uses a three-letter identifier, symbol and 0–3 decimal places. Calling code and length validation cannot establish whether a number is assigned.
+- Priced drafts block currency changes. Catalogue prices, price rules, cost, MRP and stock valuation retain their currency. Only compatible products and fixed charges enter a new bill. There is no exchange rate or automatic conversion.
+- Room 4 retains old INR data at two places. Bills preserve the context used to parse payments and refunds. Reports and portable records keep currencies separate. UPI is limited to INR. Receipts and stable exchange headers retain English text.
+- Format 2 backups retain totals by currency. The app reads versions 1 and 2. Keep a verified older backup for v1.4.1 because older app versions cannot restore format 2.
+- The three previously failing tests, legacy and international receipt numbers, all 16 currency tests and the automated Section 8 regression cases passed. The final Gradle run includes debug and unsigned release assembly. See the [verification report](Builds/URbill_v1.5_Testing_Verification.md) for exact commands, counts and checksums.
+- Device install and upgrade, six native PDF checks, four file and share checks, physical backup and restore, printing, camera, walkthrough visuals and real Android language and layout checks are **NOT RUN**. See the [manual checklist](DEVICE_TEST_CHECKLIST.md).
+- No commit, push, publication, installation, uninstall or live metadata change. Git HEAD remained `b013947`. The owner decides whether to approve device testing.
+- 22:37 Section 8 handover complete. git diff --check passed, HEAD b013947, no staged files or changes to live metadata. APK hash and all handover links rechecked. Next action is owner review of Builds/URbill_v1.5_Testing_DebugSigned.apk and DEVICE_TEST_CHECKLIST.md. No installation, release, push or other distribution authorized. Device tests NOT RUN.
+- 22:40 Owner-approved Vivo V2437 in-place adb install -r succeeded. Verified 1.5 (7), same first install time and data directory inode, installed APK SHA-256 matches Builds. No uninstall or clearing. App launch and business data checks NOT RUN.

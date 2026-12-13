@@ -1,6 +1,14 @@
 package com.snsr.urbill
 
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import org.robolectric.Robolectric
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -33,7 +41,34 @@ class LocalizationTest {
             }
             val localized = base.createConfigurationContext(configuration)
             assertEquals("t_billing for $language", billing, localized.getString(R.string.t_billing))
+            val temporary = localized.getString(R.string.s8_temporary)
+            val currency = localized.getString(R.string.s8_billing_currency)
+            assertEquals(language == "en", temporary == "Temporary Item")
+            assertEquals(language == "en", currency == "Billing currency")
+            assertEquals(language == "ar", localized.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
             assertEquals("t_settings for $language", null != localized.getString(R.string.t_settings), true)
+        }
+    }
+
+    @Test fun wrappedArabicContentKeepsActivityResultOwnerAndRtl() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            var registered = false
+            activity.setContent {
+                LocalizedApp("ar") {
+                    assertEquals(activity, LocalActivityResultRegistryOwner.current)
+                    assertEquals(LayoutDirection.Rtl, LocalLayoutDirection.current)
+                    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { }
+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                    androidx.compose.runtime.SideEffect { registered = true }
+                }
+            }
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(250, java.util.concurrent.TimeUnit.MILLISECONDS)
+            assertEquals(true, registered)
+        } finally {
+            controller.pause().stop().destroy()
         }
     }
 }

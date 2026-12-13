@@ -139,7 +139,7 @@ class LocalizedContext(base: Context, locale: Locale) : ContextWrapper(
 }
 
 @Composable
-private fun LocalizedApp(language: String, content: @Composable () -> Unit) {
+internal fun LocalizedApp(language: String, content: @Composable () -> Unit) {
     val base = LocalContext.current
     val rtl = language == "ar"
     val localized = remember(language, base) {

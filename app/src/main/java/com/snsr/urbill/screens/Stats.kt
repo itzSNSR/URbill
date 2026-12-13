@@ -67,7 +67,13 @@ fun SalesTab(store: AppStore) {
     val range = RANGES.firstOrNull { it.key == s.salesRange } ?: RANGES[2]
 
     val sales = s.sales
-    val bills = sales.filter { inRange(it, range.key) }
+    // Statistics add up money, so they only count saved bills whose currency snapshot matches the
+    // shop currency being shown. Bills saved in another currency stay visible in History and in
+    // each bill's own detail, where they are printed with their original symbol and precision —
+    // a rupee bill and a dollar bill are never added together.
+    val cur = s.currency
+    val same = sales.filter { it.currency == cur }
+    val bills = same.filter { inRange(it, range.key) }
     val gross = bills.sumOf { it.netSale }
     val discount = bills.sumOf { it.discountPaise }
     val outstanding = bills.sumOf { it.outstanding }
@@ -75,11 +81,12 @@ fun SalesTab(store: AppStore) {
     val avg = if (count == 0) 0L else (gross + count / 2) / count
     // Sale-date sales and record-date money are kept apart, so settling a credit bill is never
     // counted twice: net sales use the sale date, collections and refunds use the ledger date.
-    val events = sales.flatMap { bill -> bill.payments.filter { inEventRange(it, range.key) } }
+    val events = same
+        .flatMap { bill -> bill.payments.filter { inEventRange(it, range.key) } }
     val collected = netCollected(events)
     val refunded = events.filter { it.kind == LedgerKind.REFUND }.sumOf { it.amountPaise }
-    val thisWeek = sales.filter { inRange(it, "week") }.sumOf { it.netSale }
-    val lastWeek = sales.filter { dayIndex(it) in 7..13 }.sumOf { it.netSale }
+    val thisWeek = same.filter { inRange(it, "week") }.sumOf { it.netSale }
+    val lastWeek = same.filter { dayIndex(it) in 7..13 }.sumOf { it.netSale }
     val trend = if (lastWeek <= 0) 0.0 else ((thisWeek - lastWeek) / lastWeek.toDouble()) * 100
 
     val demoPresent = s.bills.any { it.demo || it.details?.uncertainDemo == true }
@@ -89,7 +96,7 @@ fun SalesTab(store: AppStore) {
             Spacer(Modifier.height(8.dp))
             TopBar(
                 title = "Statistics",
-                sub = "From your saved bills",
+                sub = tr("From your saved bills") + " · " + cur.code,
                 actions = {
                     IconBtn(Icons.Filled.Download, "Export report", {
                         store.push(Route.HistExport("pdf"))
@@ -143,20 +150,20 @@ fun SalesTab(store: AppStore) {
                                 Spacer(Modifier.width(6.dp))
                                 Text(tr("vs last week"), fontFamily = Inter, fontSize = 11.5.sp, color = c.onPrimary.copy(alpha = 0.7f))
                             } else {
-                                Text("$count bills · avg ${inr(avg)}", fontFamily = Inter, fontSize = 11.5.sp, color = c.onPrimary.copy(alpha = 0.7f))
+                                Text("$count ${tr("Bills")} · ${tr("Average bill")} ${inr(avg)}", fontFamily = Inter, fontSize = 11.5.sp, color = c.onPrimary.copy(alpha = 0.7f))
                             }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatCard("Collected · recorded", inr(collected), "green", Modifier.weight(1f))
-                        StatCard("Refunded · recorded", inr(refunded), if (refunded > 0) "amber" else "neutral", Modifier.weight(1f))
+                        StatCard("Collected", inr(collected), "green", Modifier.weight(1f))
+                        StatCard("Refunded", inr(refunded), if (refunded > 0) "amber" else "neutral", Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         StatCard("Bills · sold", "$count", "neutral", Modifier.weight(1f))
-                        StatCard("Outstanding · on sales", inr(outstanding), if (outstanding > 0) "amber" else "neutral", Modifier.weight(1f))
+                        StatCard("Outstanding", inr(outstanding), if (outstanding > 0) "amber" else "neutral", Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -176,7 +183,7 @@ fun SalesTab(store: AppStore) {
                         Spacer(Modifier.height(18.dp))
                         SectionLabel("Last 7 days")
                         CardBox {
-                            WeekChart(sales)
+                            WeekChart(same)
                             Spacer(Modifier.height(6.dp))
                             Text(tr("Net sales by sale date · archived bills included"),
                                 fontFamily = Inter,
@@ -188,7 +195,7 @@ fun SalesTab(store: AppStore) {
                         Spacer(Modifier.height(18.dp))
                         SectionLabel("Collected by method · recorded in range")
                         CardBox {
-                            val methods = netByMethod(sales) { inEventRange(it, range.key) }.sortedByDescending { it.second }
+                            val methods = netByMethod(same) { inEventRange(it, range.key) }.sortedByDescending { it.second }
                             if (methods.isEmpty()) {
                                 Text(tr("No money recorded in this range."),
                                     fontFamily = Inter,
@@ -260,7 +267,7 @@ fun SalesTab(store: AppStore) {
                                 }
                                 if (index != top.lastIndex) HorizontalDivider(c.line.copy(alpha = 0.7f), startInset = 14.dp)
                             }
-                            if (s.products.none { it.cost != null }) {
+                            if (s.products.none { it.currency == cur && it.costPaise != null }) {
                                 Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                                     Text(tr("Add a cost price in Items to see profit. URbill does not guess it."),
                                         fontFamily = Inter,
@@ -292,7 +299,7 @@ private fun StatCard(label: String, value: String, tone: String, modifier: Modif
             .background(c.surface)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Text(label, fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3)
+        Text(tr(label), fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3)
         Spacer(Modifier.height(2.dp))
         Text(
             value,

@@ -4,6 +4,8 @@ import com.snsr.urbill.model.Bill
 import com.snsr.urbill.model.BillCharge
 import com.snsr.urbill.model.BillStatus
 import com.snsr.urbill.model.CartLine
+import com.snsr.urbill.model.Currencies
+import com.snsr.urbill.model.Currency
 import com.snsr.urbill.model.Category
 import com.snsr.urbill.model.Charge
 import com.snsr.urbill.model.LedgerEntry
@@ -59,7 +61,8 @@ fun ProductEntity.toDomain(): Product = Product(
     archived = archived,
     trackStock = trackStock,
     stockMilli = stockMilli,
-    lowStockMilli = lowStockMilli
+    lowStockMilli = lowStockMilli,
+    currency = currencyJson?.let { decode<Currency>(it) } ?: Currencies.INR
 )
 
 fun Product.toEntity(index: Int): ProductEntity = ProductEntity(
@@ -81,7 +84,8 @@ fun Product.toEntity(index: Int): ProductEntity = ProductEntity(
     trackStock = trackStock,
     stockMilli = stockMilli,
     lowStockMilli = lowStockMilli,
-    sortIndex = index
+    sortIndex = index,
+    currencyJson = encode(currency)
 )
 
 fun CategoryEntity.toDomain(): Category = Category(id, name)
@@ -110,7 +114,9 @@ fun BillEntity.toDomain(): Bill = Bill(
     cancelReason = cancelReason,
     demo = demo,
     note = note,
-    archived = archived
+    archived = archived,
+    currencyCode = currencyCode,
+    currencySnapshot = currencyJson?.let { decode<Currency>(it) }
 )
 
 fun Bill.toEntity(): BillEntity = BillEntity(
@@ -135,7 +141,9 @@ fun Bill.toEntity(): BillEntity = BillEntity(
     cancelReason = cancelReason,
     demo = demo,
     note = note,
-    archived = archived
+    archived = archived,
+    currencyCode = currencyCode,
+    currencyJson = currencySnapshot?.let { encode(it) }
 )
 
 fun LedgerEntity.toDomain(): LedgerEntry = LedgerEntry(
@@ -174,7 +182,8 @@ fun ChargeEntity.toDomain(): Charge = Charge(
     enabled = enabled,
     regName = regName,
     regNumber = regNumber,
-    showRegOnReceipt = showRegOnReceipt
+    showRegOnReceipt = showRegOnReceipt,
+    currency = currencyJson?.let { decode<Currency>(it) } ?: Currencies.INR
 )
 
 fun Charge.toEntity(index: Int): ChargeEntity = ChargeEntity(
@@ -187,7 +196,8 @@ fun Charge.toEntity(index: Int): ChargeEntity = ChargeEntity(
     regName = regName,
     regNumber = regNumber,
     showRegOnReceipt = showRegOnReceipt,
-    sortIndex = index
+    sortIndex = index,
+    currencyJson = encode(currency)
 )
 
 /** A permanently deleted bill. Kept forever so a bill number is never silently reused. */

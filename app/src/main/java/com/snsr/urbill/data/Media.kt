@@ -75,6 +75,43 @@ fun saveBrandImage(context: Context, uri: Uri, logo: Boolean): String? = try {
     null
 }
 
+/**
+ * Signature copy of a stored picture.
+ *
+ * A signature is wide, so this crops a 2.6:1 letterbox rather than the square used for product
+ * photos. [centreX]/[centreY] place the window as fractions of the picture and [widthFraction] is
+ * how wide the window is (1 = the whole picture). The copy is a PNG, so a signature drawn on a
+ * transparent background keeps its transparency; a JPEG would flood it with black or white.
+ */
+fun saveSignatureImage(
+    context: Context,
+    source: String?,
+    centreX: Float,
+    centreY: Float,
+    widthFraction: Float,
+    maxPx: Int = 1200
+): String? = try {
+    val bitmap = loadStoredImage(context, source, 2400) ?: throw IllegalArgumentException("missing")
+    val ratio = 2.6f
+    // coerceAtLeast then coerceAtMost: coerceIn throws on a one-pixel picture, these never do.
+    val width = (bitmap.width * widthFraction.coerceIn(0.04f, 1f)).toInt()
+        .coerceAtLeast(1).coerceAtMost(bitmap.width)
+    val height = (width / ratio).toInt()
+        .coerceAtLeast(1).coerceAtMost(bitmap.height)
+    // Keep the window fully inside the picture: a drag near an edge slides it back in.
+    val left = ((bitmap.width * centreX.coerceIn(0f, 1f)) - width / 2f).toInt().coerceIn(0, bitmap.width - width)
+    val top = ((bitmap.height * centreY.coerceIn(0f, 1f)) - height / 2f).toInt().coerceIn(0, bitmap.height - height)
+    val cropped = Bitmap.createBitmap(bitmap, left, top, width, height)
+    val scaled = if (width > maxPx) {
+        Bitmap.createScaledBitmap(cropped, maxPx, (maxPx / ratio).toInt().coerceAtLeast(8), true)
+    } else {
+        cropped
+    }
+    writePrivate(context, "signature-", scaled, png = true)
+} catch (_: Exception) {
+    null
+}
+
 /** Local product picture as picked by the owner, already downsampled. */
 fun importProductImage(context: Context, uri: Uri): String? = try {
     val source = decodePicked(context, uri, 1600) ?: throw IllegalArgumentException("unreadable")

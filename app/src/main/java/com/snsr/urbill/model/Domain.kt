@@ -65,7 +65,14 @@ fun fmtQty(milli: Long, unit: SellUnit, customUnit: String? = null): String = wh
 /* Money display                                                      */
 /* ------------------------------------------------------------------ */
 
-fun inr(paise: Long, exact: Boolean = false): String = Money.inr(paise, exact)
+/**
+ * Render whole minor units as money text.
+ *
+ * [currency] defaults to the active shop currency. A screen that shows a *saved* bill passes that
+ * bill's own snapshot (`bill.currency`) so history keeps its original symbol and precision.
+ */
+fun inr(paise: Long, exact: Boolean = false, currency: Currency = Money.active): String =
+    Money.inr(paise, exact, currency)
 
 /* ------------------------------------------------------------------ */
 /* Products                                                           */
@@ -99,7 +106,8 @@ data class Product(
     /** Stock tracking is off by default and never blocks billing. */
     val trackStock: Boolean = false,
     val stockMilli: Long = 0L,
-    val lowStockMilli: Long? = null
+    val lowStockMilli: Long? = null,
+    val currency: Currency = Currencies.INR
 )
 
 @Serializable
@@ -122,8 +130,20 @@ data class CartLine(
     val overridePaise: Long? = null,
     val costPaise: Long? = null,
     val originalRatePaise: Long? = null,
-    val stockDeducted: Boolean = false
-)
+    val stockDeducted: Boolean = false,
+    /**
+     * True for a Temporary Item: a one-off line the owner typed at billing time. It has no
+     * catalogue product, so it never changes stock, never appears in Items, and its cost is
+     * unknown rather than guessed.
+     */
+    val temporary: Boolean = false
+) {
+    /** A temporary line has no catalogue product behind it. */
+    val isTemporary: Boolean get() = temporary || productId.startsWith(TEMP_PREFIX)
+}
+
+/** Prefix of the synthetic product id a Temporary Item carries while it sits in the cart. */
+const val TEMP_PREFIX = "temp-item-"
 
 @Serializable
 enum class PayMethod(val key: String) {
@@ -195,7 +215,13 @@ data class SaleDetails(
     val signature: List<List<Float>> = emptyList(),
     val signatureImage: String? = null,
     val showSignature: Boolean = false,
-    val signaturePaidOnly: Boolean = true
+    val signaturePaidOnly: Boolean = true,
+    /**
+     * Calling code the customer's number was entered under, digits only ("91", "1", "971").
+     * Snapshotted so a later country change never rewrites how an old bill's number reads.
+     * NULL means the number predates international entry and is Indian.
+     */
+    val dial: String? = null
 )
 
 @Serializable
@@ -242,8 +268,28 @@ data class Bill(
     /** Hidden from the live history list; the ledger and stock are untouched. */
     val archived: Boolean = false,
     val details: SaleDetails? = null,
-    val payments: List<LedgerEntry> = emptyList()
+    val payments: List<LedgerEntry> = emptyList(),
+    /**
+     * The currency this bill was priced in, copied at the moment of sale.
+     *
+     * Null on bills saved before currency support existed, which were all in rupees. Every
+     * display path reads this snapshot rather than the shop's current setting, so changing the
+     * shop currency never relabels an old bill and never converts its amounts.
+     */
+    val currencyCode: String? = null,
+    val currencySnapshot: Currency? = null
 ) {
+    /** The currency this bill must be printed and totalled in. */
+    val currency: Currency
+        get() = Currencies.resolve(currencyCode, currencySnapshot)
+
+    /** Calling code this bill's customer number belongs to. Pre-8D bills are Indian. */
+    val dial: String
+        get() = details?.dial?.takeIf { it.isNotBlank() } ?: Countries.INDIA.dial
+
+    /** Customer number with its country code, ready to paste into WhatsApp. */
+    fun fullPhone(): String? = phone?.let { Moneys.phoneParts(dial, it) }
+
     val method get() = details?.method ?: payments.firstOrNull { it.kind == LedgerKind.PAYMENT }?.method ?: PayMethod.CREDIT
     val methodName get() = details?.methodName ?: payments.firstOrNull { it.kind == LedgerKind.PAYMENT }?.methodName
     /** How the first recorded payment was actually made, after any correction. */
@@ -370,8 +416,10 @@ data class Charge(
     /** Optional registration details shown on the receipt when filled in. */
     val regName: String = "",
     val regNumber: String = "",
-    val showRegOnReceipt: Boolean = false
+    val showRegOnReceipt: Boolean = false,
+    val currency: Currency = Currencies.INR
 ) {
+    fun appliesTo(shop: Currency) = method != "fixed" || currency == shop
     val isManual: Boolean get() = method == "manual"
 }
 
@@ -480,6 +528,37 @@ fun lineFrom(product: Product, qtyMilli: Long, ratePaise: Long = product.pricePa
         overridePaise = override
     )
 
+/**
+ * A Temporary Item: a one-off line typed at billing time with no catalogue product behind it.
+ *
+ * It is bill-only. Nothing is created in Items, no stock moves, and [CartLine.costPaise] stays
+ * null because the shop has not told us a cost, so profit is reported as unknown instead of
+ * guessed.
+ */
+fun temporaryLine(
+    name: String,
+    qtyMilli: Long,
+    unit: SellUnit,
+    customUnit: String?,
+    ratePaise: Long,
+    override: Long? = null,
+    unitLabel: String? = null
+): CartLine = CartLine(
+    id = newId("line"),
+    productId = newId(TEMP_PREFIX),
+    name = name.trim(),
+    visual = Visual("none", ""),
+    color = "neutral",
+    unit = unit,
+    customUnit = unitLabel?.trim()?.takeIf { it.isNotEmpty() } ?: customUnit,
+    qtyMilli = qtyMilli,
+    ratePaise = ratePaise,
+    overridePaise = override,
+    costPaise = null,
+    originalRatePaise = null,
+    temporary = true
+)
+
 /* ------------------------------------------------------------------ */
 /* Shop profile                                                       */
 /* ------------------------------------------------------------------ */
@@ -499,7 +578,18 @@ data class Store(
 )
 
 @Serializable
-data class Customer(val name: String = "", val phone: String = "", val sameWhatsapp: Boolean = true)
+data class Customer(
+    val name: String = "",
+    val phone: String = "",
+    val sameWhatsapp: Boolean = true,
+    /**
+     * Calling code the number was typed under, digits only.
+     *
+     * NULL means the number was entered before international support and is Indian. Kept with the
+     * customer so switching shop country later never silently reinterprets an old number.
+     */
+    val dial: String? = null
+)
 
 /** The discount the owner asked for: basis points when [kind] is "pct", paise when "fixed". */
 @Serializable

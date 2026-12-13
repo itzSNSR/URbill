@@ -29,10 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
@@ -376,20 +379,13 @@ fun UrbSheet(
     onClose: () -> Unit,
     footer: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
+    inTour: Boolean = false,
     lead: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = U
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * (if (tall) 0.92f else 0.86f)).dp
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = state,
-        containerColor = c.surface,
-        scrimColor = Color.Black.copy(alpha = 0.42f),
-        dragHandle = null,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    ) {
+    val sheetBody: @Composable () -> Unit = {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -449,6 +445,27 @@ fun UrbSheet(
             } else {
                 Spacer(Modifier.height(16.dp))
             }
+        }
+    }
+    // A platform modal is above the coach marks. During the quantity tour only, keep the
+    // same controls in the root window so their bounds and the tutorial share coordinates.
+    if (inTour) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)).clickable { onClose() },
+            contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(c.surface).clickable(enabled = false) {}) { sheetBody() }
+        }
+    } else {
+        val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = onClose,
+            sheetState = state,
+            containerColor = c.surface,
+            scrimColor = Color.Black.copy(alpha = 0.42f),
+            dragHandle = null,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            sheetBody()
         }
     }
 }
@@ -541,10 +558,10 @@ fun Field(
     Column(modifier.fillMaxWidth()) {
         if (label != null) {
             Row(Modifier.padding(start = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+                Text(tr(label), fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
                 if (optional) {
                     Spacer(Modifier.width(6.dp))
-                    Text("Optional", fontFamily = Inter, fontSize = 11.sp, color = c.ink3)
+                    Text(tr("Optional"), fontFamily = Inter, fontSize = 11.sp, color = c.ink3)
                 }
             }
         }
@@ -588,7 +605,7 @@ fun Field(
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) {
                             Text(
-                                placeholder,
+                                tr(placeholder),
                                 fontFamily = Inter,
                                 fontSize = if (big) 23.sp else 15.sp,
                                 color = c.ink3,
@@ -607,7 +624,7 @@ fun Field(
         }
         if (error != null || hint != null) {
             Text(
-                error ?: hint!!,
+                tr(error ?: hint!!),
                 fontFamily = Inter,
                 fontSize = 11.5.sp,
                 color = if (error != null) c.danger else c.ink3,
@@ -768,6 +785,29 @@ fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
     ChoiceChip(text, active, onClick)
 }
 
+/**
+ * Choice chips that wrap onto the next line instead of scrolling out of sight.
+ *
+ * Use it for short option lists the owner must be able to read at a glance: selling units,
+ * categories, photo actions. A horizontal scroll hides options on a narrow phone.
+ *
+ * Callers do not need the experimental opt-in: it is applied here, once, and this signature
+ * takes plain composables rather than a `FlowRowScope` receiver.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipFlow(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 6.dp,
+    content: @Composable () -> Unit
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalArrangement = Arrangement.spacedBy(spacing)
+    ) { content() }
+}
+
 /** Compact segmented control. Use it instead of long rows of pills. */
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
@@ -792,7 +832,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    label,
+                    tr(label),
                     fontFamily = Inter,
                     fontSize = 12.5.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
@@ -850,10 +890,11 @@ fun RowItem(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     danger: Boolean = false,
-    showDivider: Boolean = false
+    showDivider: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val c = U
-    Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
+    Column(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -912,6 +953,208 @@ fun RowItem(
 fun HorizontalDivider(color: Color = U.line, startInset: Dp = 0.dp) {
     Row(Modifier.fillMaxWidth().height(1.dp).padding(start = startInset)) {
         Box(Modifier.fillMaxSize().background(color))
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Country, calling code and currency pickers                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Searchable list of countries with their calling code and usual currency.
+ *
+ * The list is bundled, so it works with no network and needs no location permission. Rows are
+ * revealed in pages rather than in a lazy list because the sheet body already scrolls.
+ */
+@Composable
+fun CountryPickerSheet(
+    title: String = "Country",
+    onPick: (Country) -> Unit,
+    onClose: () -> Unit
+) {
+    val c = U
+    var query by remember { mutableStateOf("") }
+    var shown by remember { mutableStateOf(PAGE) }
+    val rows = remember(query) {
+        val q = query.trim().lowercase().trimStart('+')
+        if (q.isEmpty()) Countries.all else Countries.all.filter {
+            it.name.lowercase().contains(q) || it.iso.lowercase() == q ||
+                it.dial.startsWith(q) || it.currencyCode.lowercase().contains(q)
+        }
+    }
+    UrbSheet(title = title, sub = tr("Offline") + " · " + Countries.all.size, onClose = onClose) {
+        SearchField(query, { query = it; shown = PAGE }, placeholder = "Search country or code")
+        Spacer(Modifier.height(10.dp))
+        if (rows.isEmpty()) {
+            NoteBox("No matches")
+        } else {
+            val visible = rows.take(shown)
+            CardBox(pad = 0.dp) {
+                visible.forEachIndexed { index, row ->
+                    RowItem(
+                        title = row.name,
+                        sub = "+${row.dial} · ${row.currencyCode}",
+                        showDivider = index != visible.lastIndex,
+                        onClick = { onPick(row) }
+                    )
+                }
+            }
+            if (rows.size > visible.size) {
+                Spacer(Modifier.height(8.dp))
+                Btn(
+                    tr("Show more") + " (${rows.size - visible.size})",
+                    { shown += PAGE },
+                    variant = BtnVariant.OUTLINE, full = true
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            tr("Offline"),
+            fontSize = 11.5.sp, color = c.ink3, lineHeight = 16.sp
+        )
+    }
+}
+
+private const val PAGE = 30
+
+/** Searchable list of currencies, for a shop that bills in something unusual. */
+@Composable
+fun CurrencyPickerSheet(
+    selected: String,
+    onPick: (Currency) -> Unit,
+    onClose: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var shown by remember { mutableStateOf(PAGE) }
+    val rows = remember(query) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) Currencies.all else Currencies.all.filter {
+            it.code.lowercase().contains(q) || it.name.lowercase().contains(q) || it.symbol == q
+        }
+    }
+    UrbSheet(title = "Currency", sub = tr("Offline") + " · " + Currencies.all.size, onClose = onClose) {        SearchField(query, { query = it; shown = PAGE }, placeholder = "Search currency or code")
+        Spacer(Modifier.height(10.dp))
+        if (rows.isEmpty()) {
+            NoteBox("No matches")
+        } else {
+            val visible = rows.take(shown)
+            CardBox(pad = 0.dp) {
+                visible.forEachIndexed { index, row ->
+                    RowItem(
+                        title = "${row.code} · ${row.symbol}",
+                        sub = row.name + " · " + tr("Decimal places") + " " + row.decimals,
+                        trailing = if (row.code == selected) {
+                            {
+                                Icon(
+                                    Icons.Filled.CheckCircle,
+                                    contentDescription = "Selected",
+                                    tint = U.primary,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        } else null,
+                        showDivider = index != visible.lastIndex,
+                        onClick = { onPick(row) }
+                    )
+                }
+            }
+            if (rows.size > visible.size) {
+                Spacer(Modifier.height(8.dp))
+                Btn(
+                    tr("Show more") + " (${rows.size - visible.size})",
+                    { shown += PAGE },
+                    variant = BtnVariant.OUTLINE, full = true
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        NoteBox(
+            "Only matching products and fixed charges apply. Prices and saved bills stay in their original currency.",
+            icon = Icons.Filled.Info
+        )
+    }
+}
+
+/**
+ * Symbol shown inside a money field.
+ *
+ * Centralised so a zero-decimal currency does not show a stray decimal point hint and so no field
+ * keeps a hardcoded rupee sign after the shop switches currency.
+ */
+fun currencyPrefix(currency: Currency): String = currency.symbol
+
+private fun decimalsLabel(decimals: Int) = when (decimals) {    0 -> "no decimals"
+    1 -> "1 decimal"
+    else -> "$decimals decimals"
+}
+
+/**
+ * Customer number entry with an explicit country code.
+ *
+ * The country code is a separate chip so a number from any country can be typed, pasted or edited
+ * without a single global length rule. The digits are kept exactly as typed (leading zeros and all).
+ */
+@Composable
+fun CountryDialField(
+    phone: String,
+    onPhone: (String) -> Unit,
+    dial: String,
+    onDial: (String) -> Unit,
+    countryHint: String? = null
+) {
+    val c = U
+    var picking by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Customer number"), fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+            Spacer(Modifier.width(6.dp))
+            Text(tr("Optional"), fontFamily = Inter, fontSize = 11.sp, color = c.ink3)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .heightIn(min = 50.dp)
+                    .clip(RoundedCornerShape(R_FIELD))
+                    .background(c.surface2)
+                    .border(1.dp, c.line, RoundedCornerShape(R_FIELD))
+                    .clickable { picking = true }
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("+$dial", fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.ink)
+                Spacer(Modifier.width(3.dp))
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = "Change country code", tint = c.ink3, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Field(
+                value = phone,
+                onChange = onPhone,
+                placeholder = "National number",
+                keyboardType = KeyboardType.Phone,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        var manualCode by remember { mutableStateOf(false) }
+        CheckRow(manualCode, { manualCode = it }, "Enter calling code")
+        if (manualCode) Field("Calling code", dial, { onDial(it.removePrefix("+").take(5)) },
+            prefix = "+", keyboardType = KeyboardType.Phone)
+        else if (countryHint != null) {
+            Text(
+                countryHint,
+                fontSize = 11.5.sp, color = c.ink3, modifier = Modifier.padding(start = 2.dp, top = 5.dp)
+            )
+        }
+    }
+    if (picking) {
+        CountryPickerSheet(
+            title = "Calling code",
+            onPick = { country ->
+                onDial(country.dial)
+                picking = false
+            },
+            onClose = { picking = false }
+        )
     }
 }
 
@@ -1149,7 +1392,7 @@ fun ProductTile(
                 }
                 Spacer(Modifier.height(1.dp))
                 Text(
-                    if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise)}$unitText",
+                    if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise, currency = product.currency)}$unitText",
                     fontFamily = Inter,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Normal,
@@ -1201,7 +1444,7 @@ fun ProductTile(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise)}$unitText",
+                if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise, currency = product.currency)}$unitText",
                 fontFamily = Inter,
                 fontSize = 12.sp,
                 color = ink.copy(alpha = 0.72f),
@@ -1255,7 +1498,7 @@ fun ProductPill(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${inr(product.pricePaise)}${unitSuffix(product.unit, product.customUnit)}",
+                "${inr(product.pricePaise, currency = product.currency)}${unitSuffix(product.unit, product.customUnit)}",
                 fontFamily = Inter,
                 fontSize = 12.sp,
                 color = ink.copy(alpha = 0.72f)

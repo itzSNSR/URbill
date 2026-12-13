@@ -22,6 +22,7 @@ fun SheetAndDialogHost(store: AppStore) {
             is SheetRoute.CatCreate -> CatCreateSheet(store)
             is SheetRoute.Overflow -> OverflowSheet(store)
             is SheetRoute.Discount -> DiscountSheet(store)
+            is SheetRoute.TempItem -> TemporaryItemSheet(store, sheet)
             is SheetRoute.Customer -> CustomerSheet(store)
             is SheetRoute.Share -> {
                 val bill = store.state.bills.firstOrNull { it.no == sheet.no } ?: store.state.bills.firstOrNull()

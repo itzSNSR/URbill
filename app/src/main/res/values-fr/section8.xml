@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">Pays et devise</string>
+    <string name="s8_country" formatted="false">Pays ou région</string>
+    <string name="s8_choose_country" formatted="false">Choisir le pays</string>
+    <string name="s8_manual_country" formatted="false">Saisir le pays</string>
+    <string name="s8_dial" formatted="false">Indicatif</string>
+    <string name="s8_choose_code" formatted="false">Choisir</string>
+    <string name="s8_manual_dial" formatted="false">Saisir l’indicatif</string>
+    <string name="s8_currency" formatted="false">Devise</string>
+    <string name="s8_billing_currency" formatted="false">Devise de facturation</string>
+    <string name="s8_code" formatted="false">Code de devise</string>
+    <string name="s8_symbol" formatted="false">Symbole monétaire</string>
+    <string name="s8_precision" formatted="false">Décimales</string>
+    <string name="s8_custom" formatted="false">Devise personnalisée</string>
+    <string name="s8_country_search" formatted="false">Chercher un pays ou un code</string>
+    <string name="s8_money_search" formatted="false">Chercher une devise ou un code</string>
+    <string name="s8_code_hint" formatted="false">Saisissez trois lettres. Pour un nouveau code, précisez le symbole et les décimales.</string>
+    <string name="s8_symbol_hint" formatted="false">Utilisez des lettres ou un symbole monétaire.</string>
+    <string name="s8_policy" formatted="false">Seuls les articles et frais fixes dans cette devise s’appliquent. Les prix et factures restent dans leur devise d’origine.</string>
+    <string name="s8_bad_dial" formatted="false">Saisissez l’indicatif sans zéro initial.</string>
+    <string name="s8_bad_money" formatted="false">Vérifiez le code et le symbole.</string>
+    <string name="s8_bad_country" formatted="false">Saisissez le nom du pays.</string>
+    <string name="s8_draft" formatted="false">Terminez ou videz la facture en cours.</string>
+    <string name="s8_bad_number" formatted="false">Vérifiez l’indicatif et le numéro.</string>
+    <string name="s8_national" formatted="false">Numéro national</string>
+    <string name="s8_more" formatted="false">Voir plus</string>
+    <string name="s8_no_matches" formatted="false">Aucun résultat</string>
+    <string name="s8_temporary" formatted="false">Article temporaire</string>
+    <string name="s8_edit_temp" formatted="false">Modifier l’article temporaire</string>
+    <string name="s8_temp_hint" formatted="false">Pour cette facture uniquement. Le stock reste inchangé. Sans coût, le bénéfice est inconnu.</string>
+    <string name="s8_rate" formatted="false">Prix unitaire</string>
+    <string name="s8_custom_total" formatted="false">Total personnalisé</string>
+    <string name="s8_line" formatted="false">Ligne de facture</string>
+    <string name="s8_amount" formatted="false">Montant</string>
+    <string name="s8_fee" formatted="false">Frais supplémentaires</string>
+    <string name="s8_tax" formatted="false">Taxe</string>
+    <string name="s8_fixed" formatted="false">Fixe</string>
+    <string name="s8_apply" formatted="false">Appliquer</string>
+    <string name="s8_include" formatted="false">Inclure</string>
+    <string name="s8_excluded" formatted="false">Exclu</string>
+    <string name="s8_due" formatted="false">Reste à payer</string>
+    <string name="s8_refund" formatted="false">Rembourser</string>
+    <string name="s8_record_refund" formatted="false">Enregistrer le remboursement</string>
+    <string name="s8_returned" formatted="false">Montant remboursé</string>
+    <string name="s8_full" formatted="false">Total</string>
+    <string name="s8_half" formatted="false">Moitié</string>
+    <string name="s8_card" formatted="false">Carte</string>
+    <string name="s8_cash" formatted="false">Confirmer les espèces</string>
+    <string name="s8_upload" formatted="false">Importer la signature</string>
+    <string name="s8_replace" formatted="false">Remplacer la signature</string>
+    <string name="s8_remove" formatted="false">Supprimer la signature</string>
+    <string name="s8_crop" formatted="false">Recadrer la signature</string>
+    <string name="s8_use_crop" formatted="false">Utiliser ce cadrage</string>
+    <string name="s8_saved" formatted="false">Signature enregistrée</string>
+    <string name="s8_no_sign" formatted="false">Aucune signature</string>
+    <string name="s8_pay_note" formatted="false">Confirmez la réception du paiement. Seul un enregistrement sera effectué.</string>
+    <string name="s8_refund_note" formatted="false">Confirmez le remboursement. Seul un enregistrement sera effectué.</string>
+    <string name="s8_discount_note" formatted="false">La remise s’applique avant la taxe.</string>
+</resources>

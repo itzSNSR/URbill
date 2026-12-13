@@ -48,7 +48,8 @@ data class ProductEntity(
     @ColumnInfo(name = "track_stock") val trackStock: Boolean,
     @ColumnInfo(name = "stock_milli") val stockMilli: Long,
     @ColumnInfo(name = "low_stock_milli") val lowStockMilli: Long?,
-    @ColumnInfo(name = "sort_index") val sortIndex: Int
+    @ColumnInfo(name = "sort_index") val sortIndex: Int,
+    @ColumnInfo(name = "currency_json") val currencyJson: String? = null
 )
 
 @Entity(tableName = "categories")
@@ -83,7 +84,13 @@ data class BillEntity(
     val note: String?,
     /** Hidden from the live history list. Archiving never touches stock or the ledger. */
     @ColumnInfo(name = "details_json") val detailsJson: String? = null,
-    val archived: Boolean = false
+    val archived: Boolean = false,
+    /**
+     * ISO 4217 code this bill was priced in. NULL means a bill saved before currency support,
+     * which can only have been in rupees: readers treat NULL as INR and never convert.
+     */
+    @ColumnInfo(name = "currency_code") val currencyCode: String? = null,
+    @ColumnInfo(name = "currency_json") val currencyJson: String? = null
 )
 
 /**
@@ -135,7 +142,8 @@ data class ChargeEntity(
     @ColumnInfo(name = "reg_name") val regName: String,
     @ColumnInfo(name = "reg_number") val regNumber: String,
     @ColumnInfo(name = "show_reg") val showRegOnReceipt: Boolean,
-    @ColumnInfo(name = "sort_index") val sortIndex: Int
+    @ColumnInfo(name = "sort_index") val sortIndex: Int,
+    @ColumnInfo(name = "currency_json") val currencyJson: String? = null
 )
 
 /** Small key/value store for counters and one-time migration claims. */
@@ -315,7 +323,7 @@ interface UrbillDao {
         MetaEntity::class,
         TombstoneEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class UrbillDatabase : RoomDatabase() {
@@ -356,12 +364,29 @@ abstract class UrbillDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v3 -> v4: adds `bills.currency_code`.
+         *
+         * Every existing bill was priced in rupees, so the column is filled with 'INR' rather than
+         * left NULL. Readers treat NULL as INR too, so even a bill whose backfill was interrupted
+         * still prints its original money. Nothing is converted and no amount column changes.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE bills ADD COLUMN currency_code TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN currency_json TEXT")
+                db.execSQL("ALTER TABLE products ADD COLUMN currency_json TEXT")
+                db.execSQL("ALTER TABLE charges ADD COLUMN currency_json TEXT")
+                db.execSQL("UPDATE bills SET currency_code = 'INR' WHERE currency_code IS NULL")
+            }
+        }
+
         @Volatile private var instance: UrbillDatabase? = null
 
         fun get(context: Context): UrbillDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, UrbillDatabase::class.java, NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     // No destructive fallback: user records are never silently dropped.
                     .build()
                     .also { instance = it }

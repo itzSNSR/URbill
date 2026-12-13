@@ -15,11 +15,12 @@ import com.snsr.urbill.model.PaperSize
 import com.snsr.urbill.model.PayMethod
 import com.snsr.urbill.model.ReceiptTemplate
 import com.snsr.urbill.model.fmtQty
-import com.snsr.urbill.model.inr
+import com.snsr.urbill.model.CartLine
 import com.snsr.urbill.model.label
 import com.snsr.urbill.model.lineAmount
 import com.snsr.urbill.model.registrationLines
 import com.snsr.urbill.model.tone
+import com.snsr.urbill.model.unitSuffix
 import com.snsr.urbill.state.AppState
 import com.snsr.urbill.state.Stroke
 import java.io.File
@@ -54,6 +55,9 @@ private const val FAINT = 0xFF9AA096.toInt()
  * paper is paginated per page size.
  */
 object ReceiptPdf {
+    fun rateLabel(bill: Bill, line: CartLine): String =
+        Money.inr(line.ratePaise, currency = bill.currency) + unitSuffix(line.unit, line.customUnit)
+
     /** PostScript points per millimetre: PDF page sizes are in 1/72 inch. */
     private const val MM = 72f / 25.4f
 
@@ -116,6 +120,7 @@ object ReceiptPdf {
 
     /** Builds the PDF and returns the written file. Throws only if the file cannot be written. */
     fun build(context: Context, state: AppState, bill: Bill): File {
+        fun inr(amount: Long, exact: Boolean = false) = Money.inr(amount, exact, bill.currency)
         val template = bill.details?.template ?: state.receiptTemplate
         val paper = bill.details?.paper ?: state.paper
         val shop = bill.details?.store ?: state.store
@@ -217,22 +222,30 @@ object ReceiptPdf {
                 body += column.textLine("Customer: ${bill.customer}", 10f * scale, MUTED, thermal)
             }
             if (!bill.phone.isNullOrBlank()) {
-                body += column.textLine("Customer number: ${bill.phone}", 10f * scale, MUTED, thermal)
+                body += column.textLine("Customer number: ${bill.fullPhone() ?: bill.phone}", 10f * scale, MUTED, thermal)
             }
             body += Block(8f * scale) { _, _ -> }
         }
 
         // --- Items -------------------------------------------------------
-        body += column.tableHeader(scale)
+        // The rate cell carries the price that was actually saved on the bill line plus the
+        // unit it was saved against, so a custom unit or an owner-entered price still prints.
+        val rateLabels = bill.items.map { line ->
+            if (thermal) null
+            else rateLabel(bill, line)
+        }
+        val rateWidth = column.rateColumnWidth(rateLabels.filterNotNull(), scale)
+        body += column.tableHeader(scale, rateWidth)
         body += column.rule(LINE)
         body += Block(5f * scale) { _, _ -> }
-        bill.items.forEach { line ->
+        bill.items.forEachIndexed { index, line ->
             body += column.itemRow(
                 name = line.name,
                 qty = fmtQty(line.qtyMilli, line.unit, line.customUnit).replace("× ", ""),
-                rate = if (thermal) null else inr(line.ratePaise),
+                rate = rateLabels[index],
                 amount = inr(lineAmount(line)),
-                scale = scale
+                scale = scale,
+                rateWidth = rateWidth
             )
         }
         body += Block(6f * scale) { _, _ -> }
@@ -245,7 +258,7 @@ object ReceiptPdf {
         if (bill.discountPaise > 0) body += column.totalRow("Discount", "− ${inr(bill.discountPaise, true)}", scale)
         bill.charges.forEach { charge ->
             if (charge.amountPaise != 0L) {
-                val label = if (charge.method == "pct") "${charge.name} ${Money.text(charge.value)}%" else charge.name
+                val label = if (charge.method == "pct") "${charge.name} ${Money.bpText(charge.value.toInt())}%" else charge.name
                 body += column.totalRow(label, inr(charge.amountPaise, true), scale)
             }
         }
@@ -316,9 +329,14 @@ object ReceiptPdf {
                         pageWidth.toInt(), height.toInt(), 1
                     ).create()
                 )
+                // Every block is laid out from x = 0 of the content column, so the column is
+                // translated by the margin. Without this the receipt starts on the paper edge.
+                page.canvas.save()
+                page.canvas.translate(margin, 0f)
                 var y = margin
                 header.forEach { it.draw(page.canvas, y); y += it.height }
                 body.forEach { it.draw(page.canvas, y); y += it.height }
+                page.canvas.restore()
                 document.finishPage(page)
             } else {
                 var index = 0
@@ -330,6 +348,8 @@ object ReceiptPdf {
                             pageWidth.toInt(), sheet.heightPt.toInt(), pageNo
                         ).create()
                     )
+                    page.canvas.save()
+                    page.canvas.translate(margin, 0f)
                     var y = margin
                     header.forEach { it.draw(page.canvas, y); y += it.height }
                     var guard = 0
@@ -339,6 +359,7 @@ object ReceiptPdf {
                         index++
                         guard++
                     }
+                    page.canvas.restore()
                     document.finishPage(page)
                     pageNo++
                     if (pageNo > 60) break
@@ -365,6 +386,7 @@ object ReceiptPdf {
 
     /** Plain-text receipt used by the text share, with the same wording as the PDF. */
     fun plainText(state: AppState, bill: Bill): String {
+        fun inr(amount: Long, exact: Boolean = false) = Money.inr(amount, exact, bill.currency)
         val shop = bill.details?.store ?: state.store
         val footer = bill.details?.footer ?: state.thanks.takeIf { state.showReceiptFooter }.orEmpty()
         val thermal = (bill.details?.template ?: state.receiptTemplate) == ReceiptTemplate.THERMAL
@@ -375,7 +397,7 @@ object ReceiptPdf {
         out.appendLine("Bill ${bill.no} · ${bill.date} ${bill.time}")
         out.appendLine("Status: ${statusLabel(bill.status)}")
         if (!bill.customer.isNullOrBlank()) out.appendLine("Customer: ${bill.customer}")
-        if (!bill.phone.isNullOrBlank()) out.appendLine("Customer number: ${bill.phone}")
+        if (!bill.phone.isNullOrBlank()) out.appendLine("Customer number: ${bill.fullPhone() ?: bill.phone}")
         out.appendLine("-".repeat(if (thermal) 32 else 40))
         bill.items.forEach { line ->
             out.appendLine(
@@ -387,7 +409,7 @@ object ReceiptPdf {
         out.appendLine("Subtotal ${inr(subtotal, true)}")
         if (bill.discountPaise > 0) out.appendLine("Discount - ${inr(bill.discountPaise, true)}")
         bill.charges.filter { it.amountPaise != 0L }.forEach { charge ->
-            val label = if (charge.method == "pct") "${charge.name} ${Money.text(charge.value)}%" else charge.name
+            val label = if (charge.method == "pct") "${charge.name} ${Money.bpText(charge.value.toInt())}%" else charge.name
             out.appendLine("$label ${inr(charge.amountPaise, true)}")
         }
         out.appendLine("TOTAL ${inr(bill.totalPaise, true)}")
@@ -674,40 +696,70 @@ private class Column(private val width: Float, private val thermal: Boolean) {
 
     /* Column widths as fractions of the preview's 300 dp content width. */
     private fun amountWidth() = width * 64f / 300f
-    private fun rateWidth() = width * 54f / 300f
+    private fun rateFloor() = width * 54f / 300f
     private fun qtyWidth() = width * 52f / 300f
 
-    fun tableHeader(scale: Float): Block {
+    /**
+     * RATE cell width. The preview reserves 54 dp, which is enough for a bare amount, but the
+     * PDF also prints the unit ("₹1/kg", "₹100/piece"), so the column grows to fit its widest
+     * value and never eats more than 30% of the row.
+     */
+    fun rateColumnWidth(rates: List<String>, scale: Float): Float {
+        if (thermal) return 0f
+        val p = paint(10f * scale, false, MUTED, false)
+        val widest = rates.maxOfOrNull { p.measureText(it) } ?: 0f
+        return max(rateFloor(), widest + 3f * scale).coerceAtMost(width * 0.34f)
+    }
+
+    fun tableHeader(scale: Float, rateWidth: Float): Block {
         val size = 8.5f * scale
         val p = paint(size, true, MUTED, false).apply { letterSpacing = 0.06f }
         val amountW = amountWidth()
-        val rateW = rateWidth()
+        val showRate = !thermal
         return Block(size * 1.7f) { canvas, y ->
             canvas.drawText("ITEM", 0f, y + size, p)
-            canvas.drawText("QTY", width - amountW - rateW - p.measureText("QTY"), y + size, p)
-            canvas.drawText("RATE", width - amountW - p.measureText("RATE"), y + size, p)
+            canvas.drawText(
+                "QTY",
+                width - amountW - (if (showRate) rateWidth else 0f) - p.measureText("QTY"),
+                y + size, p
+            )
+            if (showRate) {
+                canvas.drawText("RATE", width - amountW - p.measureText("RATE"), y + size, p)
+            }
             canvas.drawText("AMOUNT", width - p.measureText("AMOUNT"), y + size, p)
         }
     }
 
-    fun itemRow(name: String, qty: String, rate: String?, amount: String, scale: Float): Block {
-        val size = 10f * scale
+    fun itemRow(
+        name: String,
+        qty: String,
+        rate: String?,
+        amount: String,
+        scale: Float,
+        rateWidth: Float
+    ): Block {
+        val size = (if (thermal) 9.5f else 10f) * scale
         val namePaint = paint(size, false, INK, thermal)
         val muted = paint(size, false, MUTED, thermal)
+        val amountPaint = paint(size, thermal, INK, thermal)
         val amountW = amountWidth()
-        val rateW = rateWidth()
+        val shownRateW = if (rate != null) rateWidth else 0f
         val qtyW = qtyWidth()
-        val nameWidth = width - amountW - rateW - qtyW
-        val lines = fitLines(name, namePaint, nameWidth - 3f, 2)
+        val nameWidth = width - amountW - shownRateW - qtyW
+        val lines = fitLines(name, namePaint, nameWidth - 3f * scale, 2)
         val lineHeight = size * 1.4f
         return Block(lines.size * lineHeight + 2f * scale) { canvas, y ->
             lines.forEachIndexed { i, line ->
                 canvas.drawText(line, 0f, y + size + i * lineHeight, namePaint)
             }
             val baseline = y + size
-            canvas.drawText(qty, width - amountW - rateW - muted.measureText(qty), baseline, muted)
-            if (rate != null) canvas.drawText(rate, width - amountW - muted.measureText(rate), baseline, muted)
-            canvas.drawText(amount, width - namePaint.measureText(amount), baseline, namePaint)
+            canvas.drawText(
+                qty, width - amountW - shownRateW - muted.measureText(qty), baseline, muted
+            )
+            if (rate != null && shownRateW > 0f) {
+                canvas.drawText(rate, width - amountW - muted.measureText(rate), baseline, muted)
+            }
+            canvas.drawText(amount, width - amountPaint.measureText(amount), baseline, amountPaint)
         }
     }
 

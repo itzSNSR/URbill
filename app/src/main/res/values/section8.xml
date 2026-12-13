@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">Country &amp; currency</string>
+    <string name="s8_country" formatted="false">Country or region</string>
+    <string name="s8_choose_country" formatted="false">Choose country</string>
+    <string name="s8_manual_country" formatted="false">Enter country manually</string>
+    <string name="s8_dial" formatted="false">Calling code</string>
+    <string name="s8_choose_code" formatted="false">Choose code</string>
+    <string name="s8_manual_dial" formatted="false">Enter calling code</string>
+    <string name="s8_currency" formatted="false">Currency</string>
+    <string name="s8_billing_currency" formatted="false">Billing currency</string>
+    <string name="s8_code" formatted="false">Currency code</string>
+    <string name="s8_symbol" formatted="false">Currency symbol</string>
+    <string name="s8_precision" formatted="false">Decimal places</string>
+    <string name="s8_custom" formatted="false">Custom currency</string>
+    <string name="s8_country_search" formatted="false">Search country or code</string>
+    <string name="s8_money_search" formatted="false">Search currency or code</string>
+    <string name="s8_code_hint" formatted="false">Use three letters. For a new code, set a symbol and decimals.</string>
+    <string name="s8_symbol_hint" formatted="false">Use letters or a currency sign.</string>
+    <string name="s8_policy" formatted="false">Only matching products and fixed charges apply. Prices and saved bills stay in their original currency.</string>
+    <string name="s8_bad_dial" formatted="false">Enter a calling code without a leading zero.</string>
+    <string name="s8_bad_money" formatted="false">Check currency code and symbol.</string>
+    <string name="s8_bad_country" formatted="false">Enter a country name.</string>
+    <string name="s8_draft" formatted="false">Finish or clear the open bill first.</string>
+    <string name="s8_bad_number" formatted="false">Check calling code and number.</string>
+    <string name="s8_national" formatted="false">National number</string>
+    <string name="s8_more" formatted="false">Show more</string>
+    <string name="s8_no_matches" formatted="false">No matches</string>
+    <string name="s8_temporary" formatted="false">Temporary Item</string>
+    <string name="s8_edit_temp" formatted="false">Edit Temporary Item</string>
+    <string name="s8_temp_hint" formatted="false">This bill only. Stock stays unchanged. Profit is unknown without a cost price.</string>
+    <string name="s8_rate" formatted="false">Rate</string>
+    <string name="s8_custom_total" formatted="false">Custom total</string>
+    <string name="s8_line" formatted="false">Bill line</string>
+    <string name="s8_amount" formatted="false">Amount</string>
+    <string name="s8_fee" formatted="false">Additional charge</string>
+    <string name="s8_tax" formatted="false">Tax</string>
+    <string name="s8_fixed" formatted="false">Fixed</string>
+    <string name="s8_apply" formatted="false">Apply</string>
+    <string name="s8_include" formatted="false">Include</string>
+    <string name="s8_excluded" formatted="false">Excluded</string>
+    <string name="s8_due" formatted="false">Due</string>
+    <string name="s8_refund" formatted="false">Refund</string>
+    <string name="s8_record_refund" formatted="false">Record refund</string>
+    <string name="s8_returned" formatted="false">Amount returned</string>
+    <string name="s8_full" formatted="false">Full</string>
+    <string name="s8_half" formatted="false">Half</string>
+    <string name="s8_card" formatted="false">Card</string>
+    <string name="s8_cash" formatted="false">Confirm cash</string>
+    <string name="s8_upload" formatted="false">Upload signature</string>
+    <string name="s8_replace" formatted="false">Replace signature</string>
+    <string name="s8_remove" formatted="false">Remove signature</string>
+    <string name="s8_crop" formatted="false">Crop the signature</string>
+    <string name="s8_use_crop" formatted="false">Use this crop</string>
+    <string name="s8_saved" formatted="false">Saved signature</string>
+    <string name="s8_no_sign" formatted="false">No signature yet</string>
+    <string name="s8_pay_note" formatted="false">Confirm you received the payment. This only records it.</string>
+    <string name="s8_refund_note" formatted="false">Confirm you returned the money. This only records it.</string>
+    <string name="s8_discount_note" formatted="false">Discount applies before tax.</string>
+</resources>

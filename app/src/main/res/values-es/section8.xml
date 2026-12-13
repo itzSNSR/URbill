@@ -1,0 +1,59 @@
+<resources>
+    <string name="s8_region" formatted="false">País y moneda</string>
+    <string name="s8_country" formatted="false">País o región</string>
+    <string name="s8_choose_country" formatted="false">Elegir país</string>
+    <string name="s8_manual_country" formatted="false">Escribir el país</string>
+    <string name="s8_dial" formatted="false">Prefijo telefónico</string>
+    <string name="s8_choose_code" formatted="false">Elegir prefijo</string>
+    <string name="s8_manual_dial" formatted="false">Escribir prefijo</string>
+    <string name="s8_currency" formatted="false">Moneda</string>
+    <string name="s8_billing_currency" formatted="false">Moneda de facturación</string>
+    <string name="s8_code" formatted="false">Código de moneda</string>
+    <string name="s8_symbol" formatted="false">Símbolo de moneda</string>
+    <string name="s8_precision" formatted="false">Decimales</string>
+    <string name="s8_custom" formatted="false">Moneda personalizada</string>
+    <string name="s8_country_search" formatted="false">Buscar país o código</string>
+    <string name="s8_money_search" formatted="false">Buscar moneda o código</string>
+    <string name="s8_code_hint" formatted="false">Usa tres letras. Para un código nuevo, define el símbolo y los decimales.</string>
+    <string name="s8_symbol_hint" formatted="false">Usa letras o un signo monetario.</string>
+    <string name="s8_policy" formatted="false">Solo se aplican productos y cargos fijos de esta moneda. Los precios y las facturas guardadas conservan su moneda original.</string>
+    <string name="s8_bad_dial" formatted="false">Escribe el prefijo sin cero inicial.</string>
+    <string name="s8_bad_money" formatted="false">Revisa el código y el símbolo.</string>
+    <string name="s8_bad_country" formatted="false">Escribe un país.</string>
+    <string name="s8_draft" formatted="false">Primero termina o vacía la factura abierta.</string>
+    <string name="s8_bad_number" formatted="false">Revisa el prefijo y el número.</string>
+    <string name="s8_national" formatted="false">Número nacional</string>
+    <string name="s8_more" formatted="false">Mostrar más</string>
+    <string name="s8_no_matches" formatted="false">Sin resultados</string>
+    <string name="s8_temporary" formatted="false">Artículo temporal</string>
+    <string name="s8_edit_temp" formatted="false">Editar artículo temporal</string>
+    <string name="s8_temp_hint" formatted="false">Solo en esta factura. No cambia el inventario. Sin coste no se conoce la ganancia.</string>
+    <string name="s8_rate" formatted="false">Precio unitario</string>
+    <string name="s8_custom_total" formatted="false">Total manual</string>
+    <string name="s8_line" formatted="false">Línea de factura</string>
+    <string name="s8_amount" formatted="false">Importe</string>
+    <string name="s8_fee" formatted="false">Cargo adicional</string>
+    <string name="s8_tax" formatted="false">Impuesto</string>
+    <string name="s8_fixed" formatted="false">Fijo</string>
+    <string name="s8_apply" formatted="false">Aplicar</string>
+    <string name="s8_include" formatted="false">Incluir</string>
+    <string name="s8_excluded" formatted="false">Excluido</string>
+    <string name="s8_due" formatted="false">Pendiente</string>
+    <string name="s8_refund" formatted="false">Reembolso</string>
+    <string name="s8_record_refund" formatted="false">Registrar reembolso</string>
+    <string name="s8_returned" formatted="false">Importe devuelto</string>
+    <string name="s8_full" formatted="false">Todo</string>
+    <string name="s8_half" formatted="false">Mitad</string>
+    <string name="s8_card" formatted="false">Tarjeta</string>
+    <string name="s8_cash" formatted="false">Confirmar efectivo</string>
+    <string name="s8_upload" formatted="false">Subir firma</string>
+    <string name="s8_replace" formatted="false">Reemplazar firma</string>
+    <string name="s8_remove" formatted="false">Eliminar firma</string>
+    <string name="s8_crop" formatted="false">Recortar firma</string>
+    <string name="s8_use_crop" formatted="false">Usar recorte</string>
+    <string name="s8_saved" formatted="false">Firma guardada</string>
+    <string name="s8_no_sign" formatted="false">Sin firma</string>
+    <string name="s8_pay_note" formatted="false">Confirma que recibiste el pago. Solo se registrará.</string>
+    <string name="s8_refund_note" formatted="false">Confirma que devolviste el dinero. Solo se registrará.</string>
+    <string name="s8_discount_note" formatted="false">El descuento se aplica antes del impuesto.</string>
+</resources>

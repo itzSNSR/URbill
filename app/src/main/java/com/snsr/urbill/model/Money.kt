@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * Money rules for URbill (INR only).
+ * Money rules for URbill. Legacy Paise field names hold minor units.
  *
  * All authoritative amounts are **integer paise** (`Long`). Nothing financial is ever stored or
  * calculated with `Double`/`Float`.
@@ -17,6 +17,27 @@ import java.math.RoundingMode
  *  - a bill total is `sum(lines) - discount + sum(charges)` in exact integer arithmetic.
  */
 object Money {
+
+    /**
+     * The currency the shop bills in right now.
+     *
+     * Set once by the store when settings load and whenever the owner changes it. Display helpers
+     * read it, so every screen follows the setting without threading a currency parameter through
+     * hundreds of call sites. A completed bill does **not** read this: it carries its own
+     * snapshot, so an old rupee bill keeps printing in rupees after the shop switches to dollars.
+     */
+    @Volatile
+    var active: Currency = Currencies.INR
+        private set
+
+    /** Only the store calls this, so a screen can never change the shop currency by accident. */
+    var language: String = "en"
+        private set
+
+    fun setActive(currency: Currency, locale: String = "en") {
+        language = locale
+        active = currency
+    }
 
     /** ₹9,99,99,99,999.99 — a hard ceiling that keeps sums far from Long overflow. */
     const val MAX_PAISE: Long = 999_999_999_999L
@@ -50,14 +71,12 @@ object Money {
 
     /** Basis points displayed as a human percentage: 500 -> "5", 425 -> "4.25". */
     fun bpText(bp: Int): String {
-        if (bp % 100 == 0) return (bp / 100).toString()
-        val s = String.format(java.util.Locale.US, "%.2f", bp / 100.0)
-        return s.trimEnd('0').trimEnd('.')
+        return BigDecimal.valueOf(bp.toLong(), 2).stripTrailingZeros().toPlainString()
     }
 
     /** Percentage text -> basis points. Accepts "5", "5.5", "4,25". Null when unusable. */
     fun parseBp(raw: String, max: Int = MAX_BP): Int? {
-        val bp = parse(raw.replace(',', '.'), max.toLong())?.toInt() ?: return null
+        val bp = parse(raw.replace(',', '.'), max.toLong(), Currencies.INR)?.toInt() ?: return null
         return if (bp in 0..max) bp else null
     }
 
@@ -72,13 +91,22 @@ object Money {
         return BigDecimal.valueOf(rupees).multiply(HUNDRED).setScale(0, RoundingMode.HALF_UP).longValueExactOrNull() ?: 0L
     }
 
-    /** Rupee text -> paise. "1,234.5" -> 123450. Null for empty, negative or absurd input. */
-    fun parse(raw: String, max: Long = MAX_PAISE): Long? {
+    /**
+     * Typed amount -> whole minor units. "1,234.5" -> 123450 in a 2-decimal currency.
+     *
+     * [currency] defaults to the active shop currency, so a three-decimal currency keeps its
+     * thousandths and a zero-decimal currency stores whole units. Extra fraction digits are
+     * rounded half-up, never truncated and never held as a `Double`.
+     */
+    fun parse(raw: String, max: Long = MAX_PAISE, currency: Currency = active): Long? {
         val cleaned = cleanNumber(raw) ?: return null
         val dec = cleaned.toBigDecimalOrNull() ?: return null
         if (dec.signum() < 0) return null
-        val paise = dec.multiply(HUNDRED).setScale(0, RoundingMode.HALF_UP).longValueExactOrNull() ?: return null
-        return if (paise in 0..max) paise else null
+        // Rounding is explicit and half-up, so a typed 123.445 in a 2-decimal currency becomes
+        // exactly 12345 minor units instead of a floating-point approximation.
+        val minor = dec.multiply(BigDecimal.valueOf(currency.scale)).setScale(0, RoundingMode.HALF_UP)
+            .longValueExactOrNull() ?: return null
+        return if (minor in 0..max) minor else null
     }
 
     private fun BigDecimal.longValueExactOrNull(): Long? = try {
@@ -97,32 +125,19 @@ object Money {
         }
     }
 
-    fun text(paise: Long): String = BigDecimal.valueOf(paise, 2).stripTrailingZeros().toPlainString()
+    fun text(paise: Long): String = Moneys.text(paise, active)
 
-    /** "1234.5" -> "₹1,234.50"; whole amounts drop the decimals unless [exact]. */
-    fun inr(paise: Long, exact: Boolean = false): String {
-        val negative = paise < 0
-        val abs = if (negative) -paise else paise
-        val rupees = abs / 100
-        val frac = (abs % 100).toInt()
-        val body = if (exact || frac != 0) {
-            "${groupIndian(rupees)}.${frac.toString().padStart(2, '0')}"
-        } else {
-            groupIndian(rupees)
-        }
-        return (if (negative) "-₹" else "₹") + body
-    }
+    /**
+     * "1234.5" -> "₹1,234.50" for a rupee shop, "$1,234.50" for a dollar shop.
+     *
+     * [currency] defaults to the active shop currency. Pass a bill's own snapshot when rendering
+     * history so old bills keep their original money.
+     */
+    fun inr(paise: Long, exact: Boolean = false, currency: Currency = active): String =
+        Moneys.format(paise, currency, exact)
 
-    /** Compact form for stat cards: ₹1.2k / ₹3.4L. */
-    fun inrShort(paise: Long): String {
-        val rupees = paise / 100.0
-        return when {
-            rupees >= 10_000_000 -> "₹" + trimZeros(rupees / 10_000_000) + "Cr"
-            rupees >= 100_000 -> "₹" + trimZeros(rupees / 100_000) + "L"
-            rupees >= 1_000 -> "₹" + trimZeros(rupees / 1_000) + "k"
-            else -> inr(paise)
-        }
-    }
+    /** Compact form for stat cards: ₹1.2L, $3.4k. */
+    fun inrShort(paise: Long, currency: Currency = active): String = Moneys.short(paise, currency)
 
     private fun trimZeros(v: Double): String {
         val s = String.format(java.util.Locale.US, "%.1f", v)

@@ -18,13 +18,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snsr.urbill.model.TUTORIALS
+import com.snsr.urbill.model.TutorialStep
 import com.snsr.urbill.state.AppStore
+import com.snsr.urbill.state.Route
+import com.snsr.urbill.state.SheetRoute
 import com.snsr.urbill.ui.Btn
+import com.snsr.urbill.ui.BtnSize
 import com.snsr.urbill.ui.BtnVariant
 import com.snsr.urbill.ui.TagChip
 import com.snsr.urbill.ui.TutorialAnchors
@@ -35,6 +40,10 @@ import com.snsr.urbill.ui.tr
  * Coach marks over the running app. The scrim does not take input, so the user
  * can operate the real control in the spotlight. Action steps unlock Continue
  * only after the app records the matching action.
+ *
+ * Every step opens the screen its anchor actually lives on, so a tour never points at a control
+ * that is not rendered. Tours run on practice data started by [AppStore.startTutorial], and Back,
+ * Skip or Done return the owner to the screen the tour was launched from.
  */
 @Composable
 fun TutorialOverlay(store: AppStore) {
@@ -48,14 +57,21 @@ fun TutorialOverlay(store: AppStore) {
     var actionBase by remember(id, index) { mutableStateOf(store.tutorialActionMark) }
     val acted = store.tutorialActionMark > actionBase
     val waiting = step.advance == "action" && !acted
+    /** True when a required action has no visible target yet, so the step must stay escapable. */
+    var anchorMissing by remember(id, index) { mutableStateOf(false) }
+    LaunchedEffect(id, index, rect) {
+        if (rect != null) {
+            anchorMissing = false
+        } else {
+            // A control may need a moment (a sheet opening, a list loading) before it reports its
+            // rectangle. Only after that grace period do we treat the target as truly absent.
+            delay(2500)
+            anchorMissing = TutorialAnchors.bounds[step.anchor] == null
+        }
+    }
 
     LaunchedEffect(id, index) {
-        // Move to the tab the step belongs to. Routes such as checkout are
-        // reached by the user's own taps during the tour.
-        when (step.tab) {
-            "history" -> if (store.activeTab != "history" && store.stack.isEmpty()) store.tab("history")
-            "items" -> if (store.activeTab != "items" && store.stack.isEmpty()) store.tab("items")
-        }
+        openStepScreen(store, step)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -105,13 +121,25 @@ fun TutorialOverlay(store: AppStore) {
             Text(tr(step.title), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
             Spacer(Modifier.height(6.dp))
             Text(tr(step.body), fontSize = 14.sp, lineHeight = 20.sp, color = c.ink2)
-            if (waiting) {
-                Spacer(Modifier.height(8.dp))
-                Text(tr("Use the highlighted control on the screen. Continue unlocks after that action."),
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = c.primary
-                )
+            when {
+                waiting && anchorMissing -> {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        tr("This control is not on screen yet. Skip the step to continue."),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = c.primary
+                    )
+                }
+                waiting -> {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        tr("Use the highlighted control on the screen. Continue unlocks after that action."),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = c.primary
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -127,23 +155,87 @@ fun TutorialOverlay(store: AppStore) {
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (index > 0) {
-                    Btn("Back", { store.tutorialStep = index - 1 }, variant = BtnVariant.OUTLINE)
+                    Btn("Back", { store.tutorialGoTo(index - 1) }, variant = BtnVariant.OUTLINE, size = BtnSize.SM)
                 }
-                Btn("Skip", { store.finishTutorial() }, modifier = Modifier.weight(1f), variant = BtnVariant.OUTLINE)
-                Btn(
-                    when {
-                        waiting -> "Do the step"
-                        last -> "Done"
-                        else -> "Next"
-                    },
-                    {
-                        if (last) store.finishTutorial() else store.tutorialStep = index + 1
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = !waiting
-                )
+                Btn("Skip", { store.endTutorial() }, modifier = Modifier.weight(1f), variant = BtnVariant.OUTLINE)
+                if (waiting && anchorMissing) {
+                    Btn(
+                        "Skip step",
+                        { if (last) store.finishTutorial() else store.tutorialGoTo(index + 1) },
+                        modifier = Modifier.weight(1f),
+                        variant = BtnVariant.TONAL
+                    )
+                } else {
+                    Btn(
+                        when {
+                            waiting -> "Do the step"
+                            last -> "Done"
+                            else -> "Next"
+                        },
+                        {
+                            if (last) store.finishTutorial() else store.tutorialGoTo(index + 1)
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !waiting
+                    )
+                }
             }
-            if (waiting && acted) Spacer(Modifier.height(1.dp))
+        }
+    }
+}
+
+/**
+ * Opens the screen the current step points at. Anchors are grouped by the surface that renders
+ * them, so the spotlight always has a real control to sit on. Where a step needs a bill to exist
+ * (a cart, a checkout, a receipt) the tour fills its practice bill first: nothing is written and
+ * the owner's own draft is restored when the tour closes.
+ */
+internal fun openStepScreen(store: AppStore, step: TutorialStep) {
+    val anchor = step.anchor
+    when {
+        // The quantity sheet is opened by the previous step's action; leave it in place.
+        anchor.startsWith("qty.") -> if (store.sheet !is SheetRoute.Qty) {
+            store.state.products.firstOrNull()?.let { store.openSheet(SheetRoute.Qty(it.id)) }
+        }
+
+        anchor == "billing.cartbar" -> {
+            store.seedPracticeCart()
+            store.goTourTab("billing")
+        }
+        anchor.startsWith("history.") -> {
+            store.ensurePracticeBill()
+            store.goTourTab("history")
+        }
+        anchor == "settings.charges" -> store.openTourRoute(Route.Settings())
+        anchor.startsWith("charges.") ->
+            store.openTourRoute(Route.Settings("set-charges"))
+
+        anchor.startsWith("settings.backup") -> store.openTourRoute(Route.Settings("set-backup"))
+
+        anchor.startsWith("cart.") -> {
+            store.seedPracticeCart()
+            store.openTourRoute(Route.Cart)
+        }
+
+        anchor.startsWith("checkout.") -> {
+            store.seedPracticeCart()
+            store.openTourRoute(Route.Checkout)
+        }
+
+        anchor == "complete.receipt" -> {
+            store.ensurePracticeBill()
+            store.state.lastBill?.let { store.openTourRoute(Route.Complete(it)) }
+        }
+
+        anchor.startsWith("receipt.") -> {
+            store.ensurePracticeBill()
+            (store.state.lastBill ?: store.state.bills.firstOrNull()?.no)
+                ?.let { store.openTourRoute(Route.Receipt(it)) }
+        }
+
+        else -> {
+            if (anchor == "billing.grid") store.closeSheet()
+            store.goTourTab(step.tab ?: "billing")
         }
     }
 }

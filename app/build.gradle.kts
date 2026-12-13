@@ -16,11 +16,8 @@ android {
         applicationId = "com.snsr.urbill"
         minSdk = 26
         targetSdk = 35
-        // versionCode 5: installed testing build (data-preserving baseline).
-        // versionCode 6: the same app with the release-asset CDN host fix, published only so the
-        // in-app Check for update -> Download -> Install path can be exercised over versionCode 5.
-        versionCode = 6
-        versionName = "1.4.1"
+        versionCode = 7
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

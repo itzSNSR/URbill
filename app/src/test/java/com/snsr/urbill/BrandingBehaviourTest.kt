@@ -6,13 +6,17 @@ import android.net.Uri
 import android.os.Looper
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.geometry.Offset
 import androidx.test.core.app.ApplicationProvider
 import com.snsr.urbill.screens.NO_PICKER_MESSAGE
 import com.snsr.urbill.screens.guardPickerLaunch
 import com.snsr.urbill.state.AppStore
 import com.snsr.urbill.state.Route
-import com.snsr.urbill.state.Stroke
+import com.snsr.urbill.model.*
+import com.snsr.urbill.data.*
+import com.snsr.urbill.screens.openStepScreen
+import com.snsr.urbill.screens.scanPaused
+import com.snsr.urbill.screens.ScanDebounce
+import com.snsr.urbill.state.SheetRoute
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -129,55 +133,43 @@ class BrandingBehaviourTest {
         guardPickerLaunch(store) { throw IllegalStateException("a real defect") }
     }
 
-    @Test
-    fun signatureDraftSurvivesLeavingTheScreen() {
-        val store = newStore()
-        val stroke = listOf(Offset(0.1f, 0.2f), Offset(0.3f, 0.4f), Offset(0.5f, 0.6f))
-        store.signatureStrokes = listOf(stroke)
-        // Walking away and back is what used to discard the drawing.
-        store.push(Route.Signature)
-        store.pop()
-        assertEquals(1, store.signatureStrokes.size)
-        assertEquals(stroke, store.signatureStrokes.first())
-    }
-
-    @Test
-    fun undoAndRedoKeepBothStacks() {
-        val store = newStore()
-        val first = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f), Offset(0.3f, 0.3f))
-        val second = listOf(Offset(0.4f, 0.4f), Offset(0.5f, 0.5f), Offset(0.6f, 0.6f))
-
-        // Draw two strokes, then undo the second.
-        store.signatureStrokes = listOf(first, second)
-        store.signatureStrokes = store.signatureStrokes.dropLast(1)
-        store.signatureRedo = listOf(second)
-        assertEquals(1, store.signatureStrokes.size)
-        assertEquals(1, store.signatureRedo.size)
-
-        // Redo puts it back and empties the redo stack.
-        store.signatureStrokes = store.signatureStrokes + listOf(store.signatureRedo.last())
-        store.signatureRedo = store.signatureRedo.dropLast(1)
-        assertEquals(listOf(first, second), store.signatureStrokes)
-        assertTrue("Redo stack must be empty after redoing", store.signatureRedo.isEmpty())
-    }
-
     /**
-     * The saved signature is what reaches a receipt. A stroke that normalised to nothing used to be
-     * kept and drew a blank box, so the screen now drops strokes shorter than four floats.
+     * Section 8 replaced the drawing canvas with an upload, so an uploaded picture is the only way a
+     * signature is set. The saved file name is what the receipt and the PDF read.
      */
     @Test
-    fun savedSignatureReachesTheReceiptModel() {
+    fun uploadedSignatureReachesTheReceiptModel() {
         val store = newStore()
-        val normalized = listOf(
-            Stroke(listOf(0.12f, 0.10f, 0.42f, 0.30f, 0.88f, 0.70f)),
-            Stroke(listOf(0.50f, 0.50f)) // degenerate, must never be drawn
-        ).filter { it.points.size >= 4 }
 
-        edit(store) { it.copy(signature = normalized, signatureImage = null, showSignature = true) }
+        edit(store) { it.copy(signatureImage = "signature-1.png", signature = emptyList(), showSignature = true) }
 
-        assertEquals("Only drawable strokes are kept", 1, store.state.signature.size)
-        assertTrue(store.state.showSignature)
+        assertEquals("An uploaded picture is stored by file name", "signature-1.png", store.state.signatureImage)
+        assertTrue("Uploading turns the receipt signature on", store.state.showSignature)
+        assertTrue("No drawing strokes are kept any more", store.state.signature.isEmpty())
+    }
+
+    /** Replacing the picture must swap the name, not stack two signatures on one receipt. */
+    @Test
+    fun replacingTheSignatureSwapsTheStoredName() {
+        val store = newStore()
+        edit(store) { it.copy(signatureImage = "signature-1.png") }
+
+        edit(store) { it.copy(signatureImage = "signature-2.png") }
+
+        assertEquals("signature-2.png", store.state.signatureImage)
+    }
+
+    /** Remove clears both the picture and the legacy strokes, and hides the receipt block. */
+    @Test
+    fun removingTheSignatureClearsEverything() {
+        val store = newStore()
+        edit(store) { it.copy(signatureImage = "signature-1.png", showSignature = true) }
+
+        edit(store) { it.copy(signature = emptyList(), signatureImage = null, showSignature = false) }
+
         assertNull(store.state.signatureImage)
+        assertTrue(store.state.signature.isEmpty())
+        assertFalse(store.state.showSignature)
     }
 
     @Test
@@ -321,5 +313,132 @@ class BrandingBehaviourTest {
             "Scanner vibration needs android.permission.VIBRATE",
             permissions.contains(android.Manifest.permission.VIBRATE)
         )
+    }
+
+    @Test fun transparentSignatureCropHandlesTinyMediaAndMissingSource() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val image = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        image.eraseColor(android.graphics.Color.TRANSPARENT)
+        val file = File(context.filesDir, "signature-source.png")
+        file.outputStream().use { check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+        val name = requireNotNull(saveSignatureImage(context, file.name, 1f, 0f, 0.1f))
+        val cropped = requireNotNull(loadStoredImage(context, name))
+        assertTrue(name.endsWith(".png"))
+        assertEquals(1, cropped.width)
+        assertEquals(0, android.graphics.Color.alpha(cropped.getPixel(0, 0)))
+        assertNull(saveSignatureImage(context, "missing.png", .5f, .5f, .5f))
+    }
+
+    @Test fun scannerBlocksBothDialogsThenResumesWithDebounce() {
+        assertTrue(scanPaused("0001", null))
+        assertTrue(scanPaused(null, "0001"))
+        assertFalse(scanPaused(null, null))
+        val gate = ScanDebounce()
+        assertTrue(gate.accept("0001", 1L))
+        assertFalse(gate.accept("0001", 1200L))
+        assertTrue(gate.accept("0001", 1201L))
+    }
+
+    @Test fun nestedSettingsBackAndRegionChangesPreserveCartAndOrigin() {
+        val store = newStore()
+        val yen = Currencies.of("JPY")
+        val japan = Countries.of("JP")!!
+        assertTrue(store.addTemporaryItem("Wrapping", 1000, SellUnit.PC, null, 199))
+        val line = store.state.cart.single()
+        assertTrue(store.addTemporaryItem("Wrap", 2000, SellUnit.PC, null, 199, 390, line.id))
+        assertEquals(390L, store.state.total)
+        assertFalse(store.saveRegion(japan, yen))
+        for (tab in listOf("billing", "items")) {
+            store.tab(tab)
+            store.openSettings()
+            store.push(Route.Settings("set-region"))
+            assertTrue(store.back())
+            assertEquals(listOf(Route.Settings()), store.stack)
+            assertTrue(store.back())
+            assertTrue(store.stack.isEmpty())
+            assertEquals(tab, store.activeTab)
+            assertEquals(line.id, store.state.cart.single().id)
+        }
+        store.stepLine(line.id, -2000L)
+        val oldUndo = requireNotNull(store.snack?.undo)
+        assertTrue(store.state.cart.isEmpty())
+        assertTrue(store.saveRegion(japan, yen))
+        oldUndo()
+        assertTrue(store.state.cart.isEmpty())
+        assertFalse(store.addToCart(Product("old", "Pen", 100L)))
+        assertEquals(0, store.state.currency.decimals)
+        Money.setActive(Currencies.INR)
+    }
+
+    @Test fun allEightTourRoutesUsePracticeStateAndRestoreTheShop() {
+        val store = newStore()
+        assertTrue(store.addTemporaryItem("Live line", 1000, SellUnit.PC, null, 111))
+        store.tab("items")
+        store.openSettings()
+        val base = store.state
+        assertEquals(8, TUTORIALS.size)
+        for (tour in TUTORIALS) {
+            store.startTutorial(tour.id)
+            assertTrue(store.state.tutorialPractice)
+            assertTrue(store.state.products.all { it.id.startsWith(Repository.PRACTICE) && !it.trackStock })
+            for ((index, step) in tour.steps.withIndex()) {
+                store.tutorialGoTo(index)
+                openStepScreen(store, step)
+                val mark = store.tutorialActionMark
+                store.noteTutorialAction("unrelated")
+                assertEquals(mark, store.tutorialActionMark)
+                when (step.anchor) {
+                    "billing.grid" -> if (tour.id == "quantity") {
+                        store.openSheet(SheetRoute.Qty(store.state.products.first().id))
+                        store.noteTutorialAction("billing.grid")
+                    }
+                    "qty.value", "qty.price" -> assertTrue(store.sheet is SheetRoute.Qty)
+                    "billing.cartbar" -> {
+                        assertTrue(store.state.cart.isNotEmpty())
+                        if (step.advance == "action") store.openCart()
+                    }
+                    "cart.total", "cart.discount" -> assertEquals(Route.Cart, store.stack.last())
+                    "checkout.methods" -> assertEquals(Route.Checkout, store.stack.last())
+                    "checkout.complete" -> {
+                        store.complete(PayMethod.CASH)
+                        assertEquals(base.billPrefix + Repository.PRACTICE_NO + "1", store.state.practiceBill!!.no)
+                        assertTrue(store.state.practiceBill!!.demo)
+                        assertTrue(store.state.practiceBill!!.items.none { it.stockDeducted })
+                    }
+                    "complete.receipt" -> assertTrue(store.stack.last() is Route.Complete)
+                    "receipt.actions" -> assertTrue(store.stack.last() is Route.Receipt)
+                    "history.row", "history.rowmenu", "history.tabs" -> {
+                        assertEquals("history", store.activeTab)
+                        assertNotNull(store.state.practiceBill)
+                    }
+                    "settings.charges" -> assertEquals(Route.Settings(), store.stack.last())
+                    "charges.add", "charges.row" -> {
+                        assertEquals(Route.Settings("set-charges"), store.stack.last())
+                        assertTrue(store.state.charges.isNotEmpty())
+                    }
+                    "settings.backup" -> assertEquals(Route.Settings("set-backup"), store.stack.last())
+                    "items.add" -> assertEquals("items", store.activeTab)
+                    "nav.items", "nav.history" -> assertEquals("billing", store.activeTab)
+                    else -> error("Missing target ${step.anchor}")
+                }
+                if (step.advance == "action") assertTrue(store.tutorialActionMark > mark)
+                assertTrue(store.state.bills.isEmpty() && store.state.sales.isEmpty())
+            }
+            val previous = store.stack
+            store.push(Route.Upi)
+            store.push(Route.HistExport("pdf"))
+            assertEquals(previous, store.stack)
+            store.endTutorial()
+            assertEquals(base, store.state)
+            assertEquals(listOf(Route.Settings()), store.stack)
+            assertEquals("items", store.activeTab)
+        }
+        store.startTutorial("receipt")
+        store.ensurePracticeBill()
+        store.finishTutorial()
+        assertTrue("receipt" in store.state.tutorialsSeen)
+        assertEquals(base.cart, store.state.cart)
+        assertEquals(base.billSeq, store.state.billSeq)
+        assertNull(store.state.practiceBill)
     }
 }
