@@ -2,7 +2,9 @@
 
 ## What this repository is
 
-URbill 1.5 local testing candidate. The published testing build remains 1.4.1. A native Android app in Kotlin and Jetpack Compose.
+URbill 1.5 is the current production release (tag `v1.5`, versionCode 7), signed with the permanent
+release key. Older `-testing` tags were debug-signed and cannot be updated in place; see
+`MIGRATION_v1.5.md`. A native Android app in Kotlin and Jetpack Compose.
 The app started from the approved React prototype in `URbill UI/` and has no WebView.
 Physical device checks are still pending; see `DEVICE_TEST_CHECKLIST.md`.
 

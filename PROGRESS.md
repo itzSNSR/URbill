@@ -1,5 +1,57 @@
 # URbill progress
 
+## Section 9 · v1.5 (7) published as the official production release · 13 December 2026
+
+[Production APK](Builds/URbill_v1.5.apk) · [GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5) · [Migration guide](MIGRATION_v1.5.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)
+
+URbill v1.5 is released. The release is titled **"URbill v1.5 — Official Release"**, tagged `v1.5`,
+marked **Latest** and **not** a prerelease. `v1.4-testing` and `v1.0-ui-testing` are preserved.
+
+## Released artifact
+
+- `URbill_v1.5.apk`, 15,971,656 bytes (15.23 MB), SHA-256
+  `c7b97ae7922b928b2acd2b99f5a5a061870e0bced503e689bbf83042539abb79`.
+- Package `com.snsr.urbill`, versionName `1.5`, versionCode `7`, minSdk 26, targetSdk 35, label
+  `URbill`, launcher `com.snsr.urbill.MainActivity`.
+- Signed with the permanent production keystore, one signer, RSA 4096, certificate SHA-256
+  `5C:78:2C:4A:7A:B2:D0:FB:46:9D:14:BF:28:11:3A:7E:B8:41:AE:90:8E:B7:F7:2A:AB:E7:3F:E7:4C:E4:B4:78`,
+  valid to 2054-04-29. APK Signature Scheme v2 and v3 verify; `zipalign -c -P 16` passes.
+- Direct URL `https://github.com/itzSNSR/URbill/releases/download/v1.5/URbill_v1.5.apk` returns
+  HTTP 200, and the downloaded file re-verifies with the same hash, signer and alignment.
+
+## How the APK was produced
+
+No heavy Gradle build ran locally. The unsigned release APK from the Codespace was confirmed to
+match the committed source twice: 497 of 497 archive entries identical to the already verified
+testing build, and all 111 packed sources hashed equal to the working tree. It was then aligned with
+`zipalign -P 16 -f 4` and signed with `signing/urbill-release.jks`. The keystore stayed on this
+machine; no build host received it.
+
+## Update channel
+
+`UPDATE_FEATURE/update.json` on `main` now serves versionCode 7, versionName 1.5, the production APK
+URL, size 15,971,656, the APK SHA-256 and the production `certSha256`. The in-app checks are
+unchanged: package name, versionCode, SHA-256, size and signing certificate are all compared before
+an install is offered, and no verification step is bypassed. Production installs see 1.5 as current.
+Debug-signed testing installs are refused by `eligibility()` and by the certificate comparison in
+`verifyApk()`; [MIGRATION_v1.5.md](MIGRATION_v1.5.md) documents the export, uninstall, install,
+restore path. The app never uninstalls itself or clears its own data.
+
+## Source
+
+- Code commit `d6621c2` — 53 paths, the completed Section 8 source plus `Currency.kt`,
+  `CurrencyTest.kt`, eight `section8.xml` locale files, Room schema `4.json` and the intro preview.
+- Manifest commit `c021eec`.
+- Excluded from the repository: keystore and `keystore.properties`, `Builds/`, `.tmp/`, both dated
+  source zips, the screenshot and animation zips, reference artwork and the two error logs.
+
+## Validation and known issue
+
+122 tests collected, 112 passed, 0 failures, 0 errors; 10 checks are Android-specific and could not
+run on the build machine. Physical device results beyond the owner-approved Vivo V2437 upgrade are
+**NOT RUN**. The signature-image upload crash is documented as a known issue in the release notes
+and is deferred to a later update by instruction. v1.5.1 was not started.
+
 ## Section 8 · v1.5 (7) ready for owner review · 13 December 2026
 
 [Testing APK](Builds/URbill_v1.5_Testing_DebugSigned.apk) · [Verification and test results](Builds/URbill_v1.5_Testing_Verification.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)

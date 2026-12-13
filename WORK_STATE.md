@@ -1,12 +1,39 @@
 # WORK_STATE
 
+## Section 9 · v1.5 (7) published as the official production release · 13 December 2026
+
+[Production APK](Builds/URbill_v1.5.apk) · [GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5) · [Migration guide](MIGRATION_v1.5.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)
+
+URbill v1.5 is live. It is the first production-signed release:
+
+- Release `v1.5`, title **"URbill v1.5 — Official Release"**, marked **Latest** and **not** a
+  prerelease. Earlier releases `v1.4-testing` and `v1.0-ui-testing` are untouched.
+- APK asset `URbill_v1.5.apk`, 15,971,656 bytes, SHA-256
+  `c7b97ae7922b928b2acd2b99f5a5a061870e0bced503e689bbf83042539abb79`.
+- Direct URL `https://github.com/itzSNSR/URbill/releases/download/v1.5/URbill_v1.5.apk` returns
+  HTTP 200 and the downloaded file re-verifies byte for byte.
+- Signed with the permanent production keystore, certificate SHA-256
+  `5C:78:2C:4A:7A:B2:D0:FB:46:9D:14:BF:28:11:3A:7E:B8:41:AE:90:8E:B7:F7:2A:AB:E7:3F:E7:4C:E4:B4:78`,
+  4096-bit RSA, single signer, APK Signature Scheme v2 and v3 both verified, `zipalign -c -P 16`
+  passes.
+- Source commit `d6621c2` on `main`; manifest commit `c021eec`.
+- `UPDATE_FEATURE/update.json` now serves versionCode 7, versionName 1.5, the production APK URL,
+  its SHA-256, size 15,971,656 and the production certificate. The raw URL returns the new JSON.
+- No heavy Gradle build ran locally. The unsigned release APK from the Codespace was proved to match
+  the committed source (497 of 497 zip entries identical to the verified testing build, and all 111
+  packed sources hashed equal to the working tree) and was aligned and signed locally.
+- Codespace `urbill-build` remains stopped; no build machine holds the keystore.
+- Release notes state the known signature-image upload crash as an open defect for a later update,
+  and record 122 collected / 112 passed / 0 failures / 10 Android-only unverified.
+
+See **Section 9 continuation** below for the evidence trail. Earlier version reports and handover
+instructions are historical.
+
 ## Section 8 · v1.5 (7) ready for owner review · 13 December 2026
 
 [Testing APK](Builds/URbill_v1.5_Testing_DebugSigned.apk) · [Verification and test results](Builds/URbill_v1.5_Testing_Verification.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)
 
 **112 passed, 10 skipped, 0 failures, 0 errors.** Codespace stopped. Owner-approved Vivo V2437 upgrade to 1.5 (7) passed. Remaining device checks are **NOT RUN**. Distribution still requires approval.
-
-See **Section 8 final continuation** below for the completed work. Earlier version reports and handover instructions are historical.
 
 ## Historical 1.3 state
 
@@ -527,3 +554,26 @@ retained, splash hand over, tutorial isolation, practice bill absent from Histor
 - 22:37 Section 8 handover complete. git diff --check passed, HEAD b013947, no staged files or changes to live metadata. APK hash and all handover links rechecked. Next action is owner review of Builds/URbill_v1.5_Testing_DebugSigned.apk and DEVICE_TEST_CHECKLIST.md. No installation, release, push or other distribution authorized. Device tests NOT RUN.
 - 22:40 Owner approved installation on Vivo. Verified Vivo V2437 with com.snsr.urbill 1.4.1 (6) and matching local v1.5 APK checksum. Proceeding with in-place update only.
 - 22:40 Owner-approved Vivo V2437 in-place adb install -r succeeded. Verified 1.5 (7), same first install time and data directory inode, installed APK SHA-256 matches Builds. No uninstall or clearing. App launch and business data checks NOT RUN.
+
+## Section 9 continuation · release execution · 13 December 2026 (IST)
+
+1. Confirm the retrieved unsigned release still matches source, without a local Gradle build.
+2. Align, sign and verify the production APK with the permanent keystore.
+3. Commit the approved source, publish the release and point the update manifest at it.
+4. Record the migration path for testing installs and close out the project records.
+
+- 22:41 Compared the working tree with the source archive used on the Codespace. All 111 packed files hash equal, including schema 4.json and the ten untracked Section 8 sources, so no edit happened after the remote build. The unsigned APK was reused as is; no local Gradle build was started.
+- 22:42 Cross-checked the 497 non-META-INF entries of .tmp/urbill-v15-unsigned.apk against the already verified Builds/URbill_v1.5_Testing_DebugSigned.apk. Every entry matched, confirming the retrieved artifact is the same code that passed 122/112/0.
+- 22:43 Aligned with build-tools 35.0.0 zipalign -P 16 -f 4 and signed with signing/urbill-release.jks, alias urbill. The initial candidate was signed before zipalign; it was discarded and the aligned file was signed instead so the archive is aligned before signing, per Android guidance.
+- 22:44 apksigner verify reports Verifies, v2 true, v3 true, one signer, certificate SHA-256 5c782c4a7ab2d0fb469d14bf28113a7eb841ae908eb7f72aabe73fe74ce4b478, RSA 4096, CN=URbill, OU=SNSR, O=SNSR, L=Thrissur, ST=Kerala, C=IN, private key 4096-bit. Expiry 2054-04-29.
+- 22:44 v1 JAR scheme reports false, the same result the published v1.3 production APK gives. minSdk 26 means Android verifies v2/v3, so this is expected for release builds and not a defect. jarsigner confirms the JAR manifest and signature block are present and the signer certificate expires 2054-04-29.
+- 22:44 zipalign -c -P 16 -v 4 passes. aapt2 badging reports package com.snsr.urbill, versionCode 7, versionName 1.5, targetSdk 35, label URbill, launcher com.snsr.urbill.MainActivity. Final size 15,971,656 bytes.
+- 22:45 Saved Builds/URbill_v1.5.apk, SHA-256 c7b97ae7922b928b2acd2b99f5a5a061870e0bced503e689bbf83042539abb79. Earlier artifacts were not overwritten.
+- 23:05 Staged 53 paths: 41 tracked modifications plus Currency.kt, CurrencyTest.kt, the eight section8.xml files, schema 4.json and the intro preview page. Left out both dated source zips, both screenshot zips, the reference artwork, the two error logs and the reference folder. Scanned the staged diff for keystore passwords, private keys and GitHub tokens; none present. keystore.properties and Builds/ remained ignored.
+- 23:05 Committed d6621c2 "URbill v1.5 (7) - production release" and pushed main to origin.
+- 23:36 Created release v1.5 with --latest: title "URbill v1.5 — Official Release", isPrerelease false, isDraft false, target main. The API confirms the asset digest matches the local SHA-256 and size 15,971,656. GitHub reports the release as Latest; v1.4-testing and v1.0-ui-testing are unchanged and still prereleases.
+- 23:37 Downloaded the asset through the public URL. HTTP 200, 15,971,656 bytes, SHA-256 equal, apksigner Verifies with v2/v3 and the production certificate, zipalign -c -P 16 passes, badging reads 1.5 (7). The published artifact is the verified one.
+- 23:38 Rewrote UPDATE_FEATURE/update.json for production: versionCode 7, versionName 1.5, the v1.5 APK URL, release URL, production certSha256, size and SHA-256. JSON parses, every field cross-checks against the APK, and manifestError() accepts it because the host is github.com, the digest is 64 hex characters and minVersionCode 0 is within bounds.
+- 23:38 Committed c021eec and pushed. The raw URL on main now serves the production manifest, so installed production builds see versionCode 7 and report latest; debug-signed testing installs are still refused by eligibility() and by the certificate comparison in verifyApk().
+- 23:39 Wrote MIGRATION_v1.5.md. It documents the debug-to-production certificate mismatch, the export-uninstall-install-restore order, where the data lives, the 1.3 production bridge, and that the app never uninstalls or clears itself.
+- 23:40 No Codespace was started in this session, and urbill-build-pjv7r6jg5v45f64vq remains Shutdown. The keystore never left this machine.
