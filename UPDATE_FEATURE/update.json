@@ -1,9 +1,14 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "apkUrl": "",
-  "releaseUrl": "https://github.com/itzSNSR/URbill/releases",
-  "notes": "UI testing build. Do not use for real business billing.",
+  "versionCode": 5,
+  "versionName": "1.4",
+  "apkUrl": "https://github.com/itzSNSR/URbill/releases/download/v1.4-testing/URbill_v1.4_Testing_DebugSigned.apk",
+  "releaseUrl": "https://github.com/itzSNSR/URbill/releases/tag/v1.4-testing",
+  "notes": "TESTING BUILD - known bugs: crash in a non-English language when opening Settings -> store info or the scanner; incomplete translations; some tutorial cards point nowhere. Do not use for real billing. Same package and signing key as the installed testing app, so it installs over it without uninstalling.",
   "mandatory": false,
-  "publishedAt": "2026-12-12"
+  "publishedAt": "2026-12-13",
+  "packageName": "com.snsr.urbill",
+  "sha256": "048846d0a84f550a5ae60c7084113778fe3eb8b7c7f45485e6e551365fe75190",
+  "sizeBytes": 15832301,
+  "certSha256": "3aaf2b8094cf222cabdd68060b7cc5d5abdf1786b79fdac8c644b880cde104ed",
+  "minVersionCode": 0
 }
