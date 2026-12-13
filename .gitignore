@@ -4,6 +4,8 @@
 .freebuff/
 .idea/
 local.properties
+keystore.properties
+signing/
 build/
 captures/
 .externalNativeBuild/

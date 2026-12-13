@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="t_billing" formatted="false">பில்லிங்</string>
+    <string name="t_items" formatted="false">பொருட்கள்</string>
+    <string name="t_history" formatted="false">பில் வரலாறு</string>
+    <string name="t_statistics" formatted="false">புள்ளிவிவரங்கள்</string>
+    <string name="t_settings" formatted="false">அமைப்புகள்</string>
+    <string name="t_back" formatted="false">பின்</string>
+    <string name="t_close" formatted="false">மூடு</string>
+    <string name="t_cancel" formatted="false">ரத்து செய்</string>
+    <string name="t_done" formatted="false">முடிந்தது</string>
+    <string name="t_save" formatted="false">சேமி</string>
+    <string name="t_add" formatted="false">சேர்</string>
+    <string name="t_edit" formatted="false">திருத்து</string>
+    <string name="t_remove" formatted="false">அகற்று</string>
+    <string name="t_delete" formatted="false">நீக்கு</string>
+    <string name="t_keep" formatted="false">வைத்திரு</string>
+    <string name="t_clear" formatted="false">அழி</string>
+    <string name="t_clear_all" formatted="false">அனைத்தையும் அழி</string>
+    <string name="t_undo" formatted="false">செயல்தவிர்</string>
+    <string name="t_reset" formatted="false">மீட்டமை</string>
+    <string name="t_retry" formatted="false">மீண்டும் முயல்</string>
+    <string name="t_search" formatted="false">தேடு</string>
+    <string name="t_more_options" formatted="false">மேலும் விருப்பங்கள்</string>
+    <string name="t_optional" formatted="false">விருப்பமானது</string>
+    <string name="t_default" formatted="false">இயல்புநிலை</string>
+    <string name="t_all" formatted="false">அனைத்தும்</string>
+    <string name="t_on" formatted="false">இயக்கு</string>
+    <string name="t_off" formatted="false">முடக்கு</string>
+    <string name="t_next" formatted="false">அடுத்து</string>
+    <string name="t_skip" formatted="false">தவிர்</string>
+    <string name="t_continue" formatted="false">தொடர்</string>
+    <string name="t_create_store" formatted="false">கடையை உருவாக்கு</string>
+    <string name="t_restore_backup" formatted="false">காப்புப்பிரதியை மீட்டமை</string>
+    <string name="t_set_up_your_store" formatted="false">உங்கள் கடையை அமைக்கவும்</string>
+    <string name="t_store_name" formatted="false">கடையின் பெயர்</string>
+    <string name="t_address" formatted="false">முகவரி</string>
+    <string name="t_phone_number" formatted="false">தொலைபேசி எண்</string>
+    <string name="t_store_logo" formatted="false">கடை லோகோ</string>
+    <string name="t_sample_catalogue" formatted="false">மாதிரிப் பொருள் பட்டியல்</string>
+    <string name="t_explore_demo" formatted="false">டெமோவை முயலவும்</string>
+    <string name="t_start_real_billing" formatted="false">உண்மையான பில்லிங்கைத் தொடங்கு</string>
+    <string name="t_demo_catalogue" formatted="false">டெமோ பொருள் பட்டியல்</string>
+    <string name="t_demo" formatted="false">டெமோ</string>
+    <string name="t_sample_data" formatted="false">மாதிரித் தரவு</string>
+    <string name="t_new_bill" formatted="false">புதிய பில்</string>
+    <string name="t_current_bill" formatted="false">தற்போதைய பில்</string>
+    <string name="t_view_bill" formatted="false">பில்லைப் பார்</string>
+    <string name="t_list" formatted="false">பட்டியல்</string>
+    <string name="t_grid" formatted="false">கட்டம்</string>
+    <string name="t_list_layout" formatted="false">பட்டியல் அமைப்பு</string>
+    <string name="t_grid_layout" formatted="false">கட்ட அமைப்பு</string>
+    <string name="t_search_products_or_barcode" formatted="false">பொருள் அல்லது பார்கோடைத் தேடு</string>
+    <string name="t_no_matching_products" formatted="false">பொருந்தும் பொருட்கள் இல்லை</string>
+    <string name="t_add_your_first_product" formatted="false">முதல் பொருளைச் சேர்</string>
+    <string name="t_add_item" formatted="false">பொருளைச் சேர்</string>
+    <string name="t_add_existing_items" formatted="false">ஏற்கெனவே உள்ள பொருட்களைச் சேர்</string>
+    <string name="t_categories" formatted="false">பிரிவுகள்</string>
+    <string name="t_category_name" formatted="false">பிரிவின் பெயர்</string>
+    <string name="t_manage_categories" formatted="false">பிரிவுகளை நிர்வகி</string>
+    <string name="t_add_category" formatted="false">பிரிவைச் சேர்</string>
+    <string name="t_new_category" formatted="false">புதிய பிரிவு</string>
+    <string name="t_rename_category" formatted="false">பிரிவின் பெயரை மாற்று</string>
+    <string name="t_reorder_categories" formatted="false">பிரிவுகளின் வரிசையை மாற்று</string>
+    <string name="t_delete_category" formatted="false">பிரிவை நீக்கு</string>
+    <string name="t_default_category" formatted="false">இயல்புநிலைப் பிரிவு</string>
+    <string name="t_set_as_default" formatted="false">இயல்புநிலையாக அமை</string>
+    <string name="t_quantity" formatted="false">அளவு</string>
+    <string name="t_decrease" formatted="false">குறை</string>
+    <string name="t_increase" formatted="false">அதிகரி</string>
+    <string name="t_edit_rate" formatted="false">விலையைத் திருத்து</string>
+    <string name="t_custom_price" formatted="false">தனிப்பயன் விலை</string>
+    <string name="t_final_selling_price" formatted="false">இறுதி விற்பனை விலை</string>
+    <string name="t_keep_custom_total" formatted="false">தனிப்பயன் மொத்தத்தை வைத்திரு</string>
+    <string name="t_recalculate" formatted="false">மீண்டும் கணக்கிடு</string>
+    <string name="t_clear_current_bill" formatted="false">தற்போதைய பில்லை அழி</string>
+    <string name="t_bill_is_empty" formatted="false">பில் காலியாக உள்ளது</string>
+    <string name="t_new_product" formatted="false">புதிய பொருள்</string>
+    <string name="t_edit_product" formatted="false">பொருளைத் திருத்து</string>
+    <string name="t_save_product" formatted="false">பொருளைச் சேமி</string>
+    <string name="t_save_changes" formatted="false">மாற்றங்களைச் சேமி</string>
+    <string name="t_product_name" formatted="false">பொருளின் பெயர்</string>
+    <string name="t_sell_by" formatted="false">விற்பனை அலகு</string>
+    <string name="t_item" formatted="false">எண்ணிக்கை</string>
+    <string name="t_weight" formatted="false">எடை</string>
+    <string name="t_volume" formatted="false">கொள்ளளவு</string>
+    <string name="t_length" formatted="false">நீளம்</string>
+    <string name="t_time" formatted="false">நேரம்</string>
+    <string name="t_custom" formatted="false">தனிப்பயன்</string>
+    <string name="t_unit_name" formatted="false">அலகின் பெயர்</string>
+    <string name="t_piece" formatted="false">துண்டு</string>
+    <string name="t_kilogram" formatted="false">கிலோகிராம்</string>
+    <string name="t_gram" formatted="false">கிராம்</string>
+    <string name="t_milligram" formatted="false">மில்லிகிராம்</string>
+    <string name="t_litre" formatted="false">லிட்டர்</string>
+    <string name="t_millilitre" formatted="false">மில்லிலிட்டர்</string>
+    <string name="t_metre" formatted="false">மீட்டர்</string>
+    <string name="t_centimetre" formatted="false">சென்டிமீட்டர்</string>
+    <string name="t_foot" formatted="false">அடி</string>
+    <string name="t_dozen" formatted="false">டஜன்</string>
+    <string name="t_pair" formatted="false">ஜோடி</string>
+    <string name="t_packet" formatted="false">பொட்டலம்</string>
+    <string name="t_box" formatted="false">பெட்டி</string>
+    <string name="t_minute" formatted="false">நிமிடம்</string>
+    <string name="t_hour" formatted="false">மணி</string>
+    <string name="t_day" formatted="false">நாள்</string>
+    <string name="t_price" formatted="false">விலை</string>
+    <string name="t_cost_price" formatted="false">கொள்முதல் விலை</string>
+    <string name="t_open_price" formatted="false">விற்பனையின்போது நிர்ணயிக்கும் விலை</string>
+    <string name="t_billing_preview" formatted="false">பில்லிங் முன்னோட்டம்</string>
+    <string name="t_visual" formatted="false">தோற்றம்</string>
+    <string name="t_search_online" formatted="false">இணையத்தில் தேடு</string>
+    <string name="t_image_url" formatted="false">பட URL</string>
+    <string name="t_gallery" formatted="false">படத்தொகுப்பு</string>
+    <string name="t_remove_image" formatted="false">படத்தை அகற்று</string>
+    <string name="t_crop_image" formatted="false">படத்தை வெட்டு</string>
+    <string name="t_rotate" formatted="false">சுழற்று</string>
+    <string name="t_colour" formatted="false">நிறம்</string>
+    <string name="t_custom_colour" formatted="false">தனிப்பயன் நிறம்</string>
+    <string name="t_special_pricing" formatted="false">சிறப்பு விலை</string>
+    <string name="t_remove_rule" formatted="false">விதியை அகற்று</string>
+    <string name="t_barcodes" formatted="false">பார்கோடுகள்</string>
+    <string name="t_enter_barcode" formatted="false">பார்கோடை உள்ளிடு</string>
+    <string name="t_remove_barcode" formatted="false">பார்கோடை அகற்று</string>
+    <string name="t_duplicate" formatted="false">நகலெடு</string>
+    <string name="t_archive_product" formatted="false">பொருளைக் காப்பகப்படுத்து</string>
+    <string name="t_delete_product" formatted="false">பொருளை நீக்கு</string>
+    <string name="t_edit_price" formatted="false">விலையைத் திருத்து</string>
+    <string name="t_remove_item" formatted="false">பொருளை அகற்று</string>
+    <string name="t_remove_all" formatted="false">அனைத்தையும் அகற்று</string>
+    <string name="t_subtotal" formatted="false">துணை மொத்தம்</string>
+    <string name="t_discount" formatted="false">தள்ளுபடி</string>
+    <string name="t_discount_percentage" formatted="false">தள்ளுபடி சதவீதம்</string>
+    <string name="t_discount_amount" formatted="false">தள்ளுபடித் தொகை</string>
+    <string name="t_grand_total" formatted="false">மொத்தத் தொகை</string>
+    <string name="t_total" formatted="false">மொத்தம்</string>
+    <string name="t_customer" formatted="false">வாடிக்கையாளர்</string>
+    <string name="t_customer_name" formatted="false">வாடிக்கையாளர் பெயர்</string>
+    <string name="t_whatsapp_number" formatted="false">வாடிக்கையாளர் எண்</string>
+    <string name="t_both_fields_are_optional" formatted="false">இரண்டு புலங்களும் விருப்பமானவை</string>
+    <string name="t_checkout" formatted="false">கட்டணம்</string>
+    <string name="t_payment_method" formatted="false">கட்டண முறை</string>
+    <string name="t_cash" formatted="false">ரொக்கம்</string>
+    <string name="t_credit" formatted="false">கடன்</string>
+    <string name="t_pay_later" formatted="false">பிறகு செலுத்து</string>
+    <string name="t_paid_now" formatted="false">இப்போது செலுத்தியது</string>
+    <string name="t_amount_received" formatted="false">பெற்ற தொகை</string>
+    <string name="t_change_to_return" formatted="false">திருப்பித் தர வேண்டிய மீதி</string>
+    <string name="t_exact" formatted="false">சரியான தொகை</string>
+    <string name="t_outstanding" formatted="false">நிலுவை</string>
+    <string name="t_amount_paid_now" formatted="false">இப்போது செலுத்தும் தொகை</string>
+    <string name="t_show_payment_qr" formatted="false">கட்டண QR ஐக் காட்டு</string>
+    <string name="t_hide_qr" formatted="false">QR ஐ மறை</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">கடைக்காரரின் உறுதிப்படுத்தல் மட்டும்</string>
+    <string name="t_confirm_payment" formatted="false">கட்டணத்தை உறுதிசெய்யவா?</string>
+    <string name="t_i_received_it" formatted="false">பணம் பெற்றேன்</string>
+    <string name="t_not_yet" formatted="false">இன்னும் இல்லை</string>
+    <string name="t_bill_complete" formatted="false">பில் முடிந்தது</string>
+    <string name="t_bill_saved" formatted="false">பில் சேமிக்கப்பட்டது</string>
+    <string name="t_back_to_billing" formatted="false">பில்லிங்கிற்குத் திரும்பு</string>
+    <string name="t_paid" formatted="false">செலுத்தப்பட்டது</string>
+    <string name="t_unpaid" formatted="false">செலுத்தப்படவில்லை</string>
+    <string name="t_partially_paid" formatted="false">பகுதியாகச் செலுத்தப்பட்டது</string>
+    <string name="t_pending" formatted="false">நிலுவையில்</string>
+    <string name="t_refunded" formatted="false">பணம் திருப்பப்பட்டது</string>
+    <string name="t_cancelled" formatted="false">ரத்து செய்யப்பட்டது</string>
+    <string name="t_failed" formatted="false">தோல்வியடைந்தது</string>
+    <string name="t_receipt" formatted="false">ரசீது</string>
+    <string name="t_view_receipt" formatted="false">ரசீதைப் பார்</string>
+    <string name="t_receipt_actions" formatted="false">ரசீது விருப்பங்கள்</string>
+    <string name="t_save_pdf" formatted="false">PDF சேமி</string>
+    <string name="t_share_pdf" formatted="false">PDF பகிர்</string>
+    <string name="t_share_text" formatted="false">உரையைப் பகிர்</string>
+    <string name="t_print" formatted="false">அச்சிடு</string>
+    <string name="t_share" formatted="false">பகிர்</string>
+    <string name="t_filter" formatted="false">வடிகட்டி</string>
+    <string name="t_sort_bills" formatted="false">பில்களை வரிசைப்படுத்து</string>
+    <string name="t_newest_first" formatted="false">புதியவை முதலில்</string>
+    <string name="t_oldest_first" formatted="false">பழையவை முதலில்</string>
+    <string name="t_highest_amount" formatted="false">அதிகத் தொகை</string>
+    <string name="t_lowest_amount" formatted="false">குறைந்தத் தொகை</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">பில் எண் அல்லது வாடிக்கையாளரைத் தேடு</string>
+    <string name="t_no_bills_here" formatted="false">இங்கு பில்கள் இல்லை</string>
+    <string name="t_archive" formatted="false">காப்பகப்படுத்து</string>
+    <string name="t_unarchive" formatted="false">காப்பகத்திலிருந்து மீட்டெடு</string>
+    <string name="t_archived_bills" formatted="false">காப்பகப்படுத்திய பில்கள்</string>
+    <string name="t_settle_credit" formatted="false">கடனைத் தீர்க்கவும்</string>
+    <string name="t_record_payment" formatted="false">கட்டணத்தைப் பதிவு செய்</string>
+    <string name="t_mark_as_paid" formatted="false">செலுத்தியதாகக் குறி</string>
+    <string name="t_cancel_bill" formatted="false">பில்லை ரத்து செய்</string>
+    <string name="t_import_history" formatted="false">பில் வரலாற்றை இறக்குமதி செய்</string>
+    <string name="t_export_history" formatted="false">பில் வரலாற்றை ஏற்றுமதி செய்</string>
+    <string name="t_import" formatted="false">இறக்குமதி செய்</string>
+    <string name="t_export" formatted="false">ஏற்றுமதி செய்</string>
+    <string name="t_format" formatted="false">வடிவம்</string>
+    <string name="t_preview" formatted="false">முன்னோட்டம்</string>
+    <string name="t_include_archived_bills" formatted="false">காப்பக பில்களையும் சேர்</string>
+    <string name="t_today" formatted="false">இன்று</string>
+    <string name="t_yesterday" formatted="false">நேற்று</string>
+    <string name="t_this_week" formatted="false">இந்த வாரம்</string>
+    <string name="t_this_month" formatted="false">இந்த மாதம்</string>
+    <string name="t_net_sales" formatted="false">நிகர விற்பனை</string>
+    <string name="t_gross_sales" formatted="false">மொத்த விற்பனை</string>
+    <string name="t_discounts" formatted="false">தள்ளுபடிகள்</string>
+    <string name="t_collected" formatted="false">வசூலித்த தொகை</string>
+    <string name="t_refunds" formatted="false">திருப்பித் தந்த தொகை</string>
+    <string name="t_bills" formatted="false">பில்கள்</string>
+    <string name="t_average_bill" formatted="false">சராசரி பில்</string>
+    <string name="t_estimated_profit" formatted="false">மதிப்பிடப்பட்ட லாபம்</string>
+    <string name="t_hourly_sales" formatted="false">மணிநேர விற்பனை</string>
+    <string name="t_30_day_trend" formatted="false">30 நாள் போக்கு</string>
+    <string name="t_payment_split" formatted="false">கட்டண முறைப் பிரிப்பு</string>
+    <string name="t_best_products" formatted="false">அதிகம் விற்ற பொருட்கள்</string>
+    <string name="t_best_categories" formatted="false">அதிகம் விற்ற பிரிவுகள்</string>
+    <string name="t_export_report" formatted="false">அறிக்கையை ஏற்றுமதி செய்</string>
+    <string name="t_scan_barcode" formatted="false">பார்கோடை ஸ்கேன் செய்</string>
+    <string name="t_close_scanner" formatted="false">ஸ்கேனரை மூடு</string>
+    <string name="t_continuous_scanning" formatted="false">தொடர்ச்சியான ஸ்கேனிங்</string>
+    <string name="t_torch" formatted="false">டார்ச்</string>
+    <string name="t_enter_barcode_manually" formatted="false">பார்கோடை கைமுறையாக உள்ளிடு</string>
+    <string name="t_last_scan" formatted="false">கடைசி ஸ்கேன்</string>
+    <string name="t_unknown_barcode" formatted="false">அறியாத பார்கோடு</string>
+    <string name="t_create_product" formatted="false">பொருளை உருவாக்கு</string>
+    <string name="t_link_existing" formatted="false">உள்ள பொருளுடன் இணை</string>
+    <string name="t_sound_after_a_scan" formatted="false">ஸ்கேனுக்குப் பின் ஒலி</string>
+    <string name="t_vibration_after_a_scan" formatted="false">ஸ்கேனுக்குப் பின் அதிர்வு</string>
+    <string name="t_store_branding" formatted="false">கடை மற்றும் பிராண்டிங்</string>
+    <string name="t_appearance" formatted="false">தோற்றம்</string>
+    <string name="t_theme" formatted="false">தீம்</string>
+    <string name="t_light" formatted="false">வெளிர்</string>
+    <string name="t_dark" formatted="false">இருண்ட</string>
+    <string name="t_follow_system" formatted="false">சாதன அமைப்பைப் பின்பற்று</string>
+    <string name="t_amoled_black" formatted="false">AMOLED கருப்பு</string>
+    <string name="t_accent_colour" formatted="false">முதன்மை நிறம்</string>
+    <string name="t_billing_preferences" formatted="false">பில்லிங் விருப்பங்கள்</string>
+    <string name="t_bill_number_prefix" formatted="false">பில் எண் முன்னொட்டு</string>
+    <string name="t_payments" formatted="false">கட்டணங்கள்</string>
+    <string name="t_barcode_scanner" formatted="false">பார்கோடு மற்றும் ஸ்கேனர்</string>
+    <string name="t_barcode_billing" formatted="false">பார்கோடு பில்லிங்</string>
+    <string name="t_receipt_printing" formatted="false">ரசீது மற்றும் அச்சிடுதல்</string>
+    <string name="t_receipt_templates" formatted="false">ரசீது வார்ப்புருக்கள்</string>
+    <string name="t_modern" formatted="false">நவீன</string>
+    <string name="t_minimal" formatted="false">எளிமை</string>
+    <string name="t_thermal" formatted="false">தெர்மல்</string>
+    <string name="t_paper_size" formatted="false">காகித அளவு</string>
+    <string name="t_printer" formatted="false">அச்சுப்பொறி</string>
+    <string name="t_printer_name" formatted="false">அச்சுப்பொறியின் பெயர்</string>
+    <string name="t_not_connected" formatted="false">இணைக்கப்படவில்லை</string>
+    <string name="t_send_test_page" formatted="false">சோதனைப் பக்கத்தை அனுப்பு</string>
+    <string name="t_show_logo_on_receipts" formatted="false">ரசீதில் லோகோ காட்டு</string>
+    <string name="t_signature" formatted="false">கையொப்பம்</string>
+    <string name="t_draw_with_your_finger" formatted="false">விரலால் வரையவும்</string>
+    <string name="t_sign_here" formatted="false">இங்கு கையொப்பமிடு</string>
+    <string name="t_show_signature" formatted="false">கையொப்பத்தைக் காட்டு</string>
+    <string name="t_paid_receipts_only" formatted="false">செலுத்திய ரசீதுகளில் மட்டும்</string>
+    <string name="t_upload_signature_image" formatted="false">கையொப்பப் படத்தைப் பதிவேற்று</string>
+    <string name="t_receipt_footer" formatted="false">ரசீது அடிக்குறிப்பு</string>
+    <string name="t_language" formatted="false">மொழி</string>
+    <string name="t_app_language" formatted="false">செயலியின் மொழி</string>
+    <string name="t_data_storage" formatted="false">தரவு மற்றும் சேமிப்பு</string>
+    <string name="t_backup_restore" formatted="false">காப்பு மற்றும் மீட்பு</string>
+    <string name="t_last_backup" formatted="false">கடைசி காப்புப்பிரதி</string>
+    <string name="t_back_up_now" formatted="false">இப்போது காப்புப்பிரதி எடு</string>
+    <string name="t_local_file" formatted="false">உள்ளகக் கோப்பு</string>
+    <string name="t_merge" formatted="false">ஒன்றிணை</string>
+    <string name="t_replace" formatted="false">மாற்றீடு செய்</string>
+    <string name="t_help" formatted="false">உதவி</string>
+    <string name="t_tutorials" formatted="false">பயிற்சிகள்</string>
+    <string name="t_quick_guide" formatted="false">விரைவு வழிகாட்டி</string>
+    <string name="t_replay" formatted="false">மீண்டும் இயக்கு</string>
+    <string name="t_announcements" formatted="false">அறிவிப்புகள்</string>
+    <string name="t_developer_announcements" formatted="false">உருவாக்குநர் அறிவிப்புகள்</string>
+    <string name="t_mark_all_as_read" formatted="false">அனைத்தையும் படித்ததாகக் குறி</string>
+    <string name="t_no_announcements" formatted="false">அறிவிப்புகள் இல்லை</string>
+    <string name="t_mark_read" formatted="false">படித்ததாகக் குறி</string>
+    <string name="t_about_urbill" formatted="false">URbill பற்றி</string>
+    <string name="t_developer" formatted="false">உருவாக்குநர்</string>
+    <string name="t_app_version" formatted="false">செயலி பதிப்பு</string>
+    <string name="t_check_for_update" formatted="false">புதுப்பிப்பைச் சரிபார்</string>
+    <string name="t_installed_version" formatted="false">நிறுவிய பதிப்பு</string>
+    <string name="t_update_found" formatted="false">புதுப்பிப்பு கிடைத்தது</string>
+    <string name="t_download_update" formatted="false">புதுப்பிப்பைப் பதிவிறக்கு</string>
+    <string name="t_install_update" formatted="false">புதுப்பிப்பை நிறுவு</string>
+    <string name="t_up_to_date" formatted="false">சமீபத்திய பதிப்பில் உள்ளது</string>
+    <string name="t_no_newer_version_was_found" formatted="false">புதிய பதிப்பு கிடைக்கவில்லை.</string>
+    <string name="t_network_unavailable" formatted="false">இணைய இணைப்பு இல்லை</string>
+    <string name="t_offline" formatted="false">ஆஃப்லைன்</string>
+    <string name="t_download" formatted="false">பதிவிறக்கு</string>
+    <string name="t_later" formatted="false">பிறகு</string>
+    <string name="t_enter_a_product_name" formatted="false">பொருளின் பெயரை உள்ளிடு</string>
+    <string name="t_enter_a_store_name" formatted="false">கடையின் பெயரை உள்ளிடு</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">பூஜ்ஜியத்தை விட அதிக அளவை உள்ளிடு</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">இந்தப் பொருளுக்கு முழு எண்களைப் பயன்படுத்து</string>
+    <string name="t_enter_a_valid_rate" formatted="false">சரியான விலையை உள்ளிடு</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">பூஜ்ஜியத்தை விட அதிக தள்ளுபடியை உள்ளிடு</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">சதவீதம் 100 ஐ விட அதிகமாக இருக்கக்கூடாது</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">தள்ளுபடி துணை மொத்தத்தை விட அதிகமாக இருக்கக்கூடாது</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">செலுத்திய தொகை பில் தொகையை விட அதிகமாக இருக்கக்கூடாது</string>
+    <string name="t_your_bill_is_empty" formatted="false">உங்கள் பில் காலியாக உள்ளது</string>
+    <string name="t_bill_not_found" formatted="false">பில் கிடைக்கவில்லை</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">அது நீக்கப்பட்டிருக்கலாம்.</string>
+    <string name="t_barcode_already_used" formatted="false">பார்கோடு ஏற்கெனவே பயன்பாட்டில் உள்ளது</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">பார்கோடுகள் உரையாகும். தொடக்க பூஜ்ஜியங்கள் தக்கவைக்கப்படும்.</string>
+    <string name="t_products_are_kept" formatted="false">பொருட்கள் தக்கவைக்கப்படும்</string>
+    <string name="t_no_archived_bills" formatted="false">காப்பக பில்கள் இல்லை</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">கடன் தீர்வு தொகையைப் பதிவு செய்கிறது. பணம் பரிமாறப்படாது.</string>
+    <string name="t_printer_not_connected" formatted="false">அச்சுப்பொறி இணைக்கப்படவில்லை</string>
+    <string name="t_signature_saved" formatted="false">கையொப்பம் சேமிக்கப்பட்டது</string>
+    <string name="t_store_details_saved" formatted="false">கடை விவரங்கள் சேமிக்கப்பட்டன</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">இந்தத் தொலைபேசியில் மட்டும் சேமிக்கப்பட்டது</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">இந்த இணைப்பைத் திறக்க செயலி இல்லை</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">டெமோவை அழித்து புதிதாகத் தொடங்கு</string>
+    <string name="t_track_stock" formatted="false">இருப்பைக் கண்காணி</string>
+    <string name="t_available_stock" formatted="false">கிடைக்கும் இருப்பு</string>
+    <string name="t_add_stock" formatted="false">இருப்பைச் சேர்</string>
+    <string name="t_reduce_stock" formatted="false">இருப்பைக் குறை</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">இருப்பு இல்லை; பில்லிங் செய்யலாம்.</string>
+    <string name="t_upload_logo" formatted="false">லோகோவைப் பதிவேற்று</string>
+    <string name="t_taxes_additional_charges" formatted="false">வரிகள் மற்றும் கூடுதல் கட்டணங்கள்</string>
+    <string name="t_add_charge" formatted="false">கட்டணத்தைச் சேர்</string>
+    <string name="t_charge_name" formatted="false">கட்டணத்தின் பெயர்</string>
+    <string name="t_calculation_method" formatted="false">கணக்கிடும் முறை</string>
+    <string name="t_fixed_amount" formatted="false">நிலையான தொகை</string>
+    <string name="t_percentage" formatted="false">சதவீதம்</string>
+    <string name="t_manual" formatted="false">கைமுறை</string>
+    <string name="t_tax_registration_name" formatted="false">வரி பதிவு பெயர்</string>
+    <string name="t_tax_registration_number" formatted="false">வரி பதிவு எண்</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">ரசீதில் வரிப் பதிவைக் காட்டு</string>
+    <string name="t_system_notifications" formatted="false">சாதன அறிவிப்புகள்</string>
+    <string name="t_background_checks" formatted="false">பின்னணி சரிபார்ப்பு</string>
+    <string name="t_check_for_new_messages" formatted="false">புதிய செய்திகளைச் சரிபார்</string>
+    <string name="t_select_multiple" formatted="false">பலவற்றைத் தேர்ந்தெடு</string>
+    <string name="t_recently_scanned" formatted="false">சமீபத்தில் ஸ்கேன் செய்தவை</string>
+    <string name="t_redo" formatted="false">மீண்டும் செய்</string>
+</resources>

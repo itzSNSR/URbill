@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="t_billing" formatted="false">Facturación</string>
+    <string name="t_items" formatted="false">Productos</string>
+    <string name="t_history" formatted="false">Historial</string>
+    <string name="t_statistics" formatted="false">Estadísticas</string>
+    <string name="t_settings" formatted="false">Ajustes</string>
+    <string name="t_back" formatted="false">Atrás</string>
+    <string name="t_close" formatted="false">Cerrar</string>
+    <string name="t_cancel" formatted="false">Cancelar</string>
+    <string name="t_done" formatted="false">Listo</string>
+    <string name="t_save" formatted="false">Guardar</string>
+    <string name="t_add" formatted="false">Añadir</string>
+    <string name="t_edit" formatted="false">Editar</string>
+    <string name="t_remove" formatted="false">Quitar</string>
+    <string name="t_delete" formatted="false">Eliminar</string>
+    <string name="t_keep" formatted="false">Conservar</string>
+    <string name="t_clear" formatted="false">Limpiar</string>
+    <string name="t_clear_all" formatted="false">Borrar todo</string>
+    <string name="t_undo" formatted="false">Deshacer</string>
+    <string name="t_reset" formatted="false">Restablecer</string>
+    <string name="t_retry" formatted="false">Reintentar</string>
+    <string name="t_search" formatted="false">Buscar</string>
+    <string name="t_more_options" formatted="false">Más opciones</string>
+    <string name="t_optional" formatted="false">Opcional</string>
+    <string name="t_default" formatted="false">Predeterminado</string>
+    <string name="t_all" formatted="false">Todos</string>
+    <string name="t_on" formatted="false">Activado</string>
+    <string name="t_off" formatted="false">Desactivado</string>
+    <string name="t_next" formatted="false">Siguiente</string>
+    <string name="t_skip" formatted="false">Omitir</string>
+    <string name="t_continue" formatted="false">Continuar</string>
+    <string name="t_create_store" formatted="false">Crear tienda</string>
+    <string name="t_restore_backup" formatted="false">Restaurar copia</string>
+    <string name="t_set_up_your_store" formatted="false">Configura tu tienda</string>
+    <string name="t_store_name" formatted="false">Nombre de la tienda</string>
+    <string name="t_address" formatted="false">Dirección</string>
+    <string name="t_phone_number" formatted="false">Número de teléfono</string>
+    <string name="t_store_logo" formatted="false">Logotipo de la tienda</string>
+    <string name="t_sample_catalogue" formatted="false">Catálogo de ejemplo</string>
+    <string name="t_explore_demo" formatted="false">Explorar demo</string>
+    <string name="t_start_real_billing" formatted="false">Iniciar facturación real</string>
+    <string name="t_demo_catalogue" formatted="false">Catálogo de demostración</string>
+    <string name="t_demo" formatted="false">Demo</string>
+    <string name="t_sample_data" formatted="false">Datos de ejemplo</string>
+    <string name="t_new_bill" formatted="false">Nueva factura</string>
+    <string name="t_current_bill" formatted="false">Factura actual</string>
+    <string name="t_view_bill" formatted="false">Ver factura</string>
+    <string name="t_list" formatted="false">Lista</string>
+    <string name="t_grid" formatted="false">Cuadrícula</string>
+    <string name="t_list_layout" formatted="false">Vista de lista</string>
+    <string name="t_grid_layout" formatted="false">Vista de cuadrícula</string>
+    <string name="t_search_products_or_barcode" formatted="false">Buscar productos o código de barras</string>
+    <string name="t_no_matching_products" formatted="false">No hay productos coincidentes</string>
+    <string name="t_add_your_first_product" formatted="false">Añade tu primer producto</string>
+    <string name="t_add_item" formatted="false">Añadir producto</string>
+    <string name="t_add_existing_items" formatted="false">Añadir productos existentes</string>
+    <string name="t_categories" formatted="false">Categorías</string>
+    <string name="t_category_name" formatted="false">Nombre de categoría</string>
+    <string name="t_manage_categories" formatted="false">Gestionar categorías</string>
+    <string name="t_add_category" formatted="false">Añadir categoría</string>
+    <string name="t_new_category" formatted="false">Nueva categoría</string>
+    <string name="t_rename_category" formatted="false">Renombrar categoría</string>
+    <string name="t_reorder_categories" formatted="false">Reordenar categorías</string>
+    <string name="t_delete_category" formatted="false">Eliminar categoría</string>
+    <string name="t_default_category" formatted="false">Categoría predeterminada</string>
+    <string name="t_set_as_default" formatted="false">Establecer como predeterminado</string>
+    <string name="t_quantity" formatted="false">Cantidad</string>
+    <string name="t_decrease" formatted="false">Disminuir</string>
+    <string name="t_increase" formatted="false">Aumentar</string>
+    <string name="t_edit_rate" formatted="false">Editar tarifa</string>
+    <string name="t_custom_price" formatted="false">Precio personalizado</string>
+    <string name="t_final_selling_price" formatted="false">Precio final de venta</string>
+    <string name="t_keep_custom_total" formatted="false">Mantener total personalizado</string>
+    <string name="t_recalculate" formatted="false">Recalcular</string>
+    <string name="t_clear_current_bill" formatted="false">Vaciar factura actual</string>
+    <string name="t_bill_is_empty" formatted="false">La factura está vacía</string>
+    <string name="t_new_product" formatted="false">Nuevo producto</string>
+    <string name="t_edit_product" formatted="false">Editar producto</string>
+    <string name="t_save_product" formatted="false">Guardar producto</string>
+    <string name="t_save_changes" formatted="false">Guardar cambios</string>
+    <string name="t_product_name" formatted="false">Nombre del producto</string>
+    <string name="t_sell_by" formatted="false">Unidad de venta</string>
+    <string name="t_item" formatted="false">Unidad</string>
+    <string name="t_weight" formatted="false">Peso</string>
+    <string name="t_volume" formatted="false">Volumen</string>
+    <string name="t_length" formatted="false">Longitud</string>
+    <string name="t_time" formatted="false">Tiempo</string>
+    <string name="t_custom" formatted="false">Personalizado</string>
+    <string name="t_unit_name" formatted="false">Nombre de unidad</string>
+    <string name="t_piece" formatted="false">pieza</string>
+    <string name="t_kilogram" formatted="false">kilogramo</string>
+    <string name="t_gram" formatted="false">gramo</string>
+    <string name="t_milligram" formatted="false">miligramo</string>
+    <string name="t_litre" formatted="false">litro</string>
+    <string name="t_millilitre" formatted="false">mililitro</string>
+    <string name="t_metre" formatted="false">metro</string>
+    <string name="t_centimetre" formatted="false">centímetro</string>
+    <string name="t_foot" formatted="false">pie</string>
+    <string name="t_dozen" formatted="false">docena</string>
+    <string name="t_pair" formatted="false">par</string>
+    <string name="t_packet" formatted="false">paquete</string>
+    <string name="t_box" formatted="false">caja</string>
+    <string name="t_minute" formatted="false">minuto</string>
+    <string name="t_hour" formatted="false">hora</string>
+    <string name="t_day" formatted="false">día</string>
+    <string name="t_price" formatted="false">Precio</string>
+    <string name="t_cost_price" formatted="false">Precio de coste</string>
+    <string name="t_open_price" formatted="false">Precio abierto</string>
+    <string name="t_billing_preview" formatted="false">Vista previa de facturación</string>
+    <string name="t_visual" formatted="false">Imagen</string>
+    <string name="t_search_online" formatted="false">Buscar en línea</string>
+    <string name="t_image_url" formatted="false">URL de imagen</string>
+    <string name="t_gallery" formatted="false">Galería</string>
+    <string name="t_remove_image" formatted="false">Quitar imagen</string>
+    <string name="t_crop_image" formatted="false">Recortar imagen</string>
+    <string name="t_rotate" formatted="false">Girar</string>
+    <string name="t_colour" formatted="false">Color</string>
+    <string name="t_custom_colour" formatted="false">Color personalizado</string>
+    <string name="t_special_pricing" formatted="false">Precios especiales</string>
+    <string name="t_remove_rule" formatted="false">Quitar regla</string>
+    <string name="t_barcodes" formatted="false">Códigos de barras</string>
+    <string name="t_enter_barcode" formatted="false">Introducir código de barras</string>
+    <string name="t_remove_barcode" formatted="false">Quitar código de barras</string>
+    <string name="t_duplicate" formatted="false">Duplicar</string>
+    <string name="t_archive_product" formatted="false">Archivar producto</string>
+    <string name="t_delete_product" formatted="false">Eliminar producto</string>
+    <string name="t_edit_price" formatted="false">Editar precio</string>
+    <string name="t_remove_item" formatted="false">Quitar producto</string>
+    <string name="t_remove_all" formatted="false">Quitar todo</string>
+    <string name="t_subtotal" formatted="false">Subtotal</string>
+    <string name="t_discount" formatted="false">Descuento</string>
+    <string name="t_discount_percentage" formatted="false">Porcentaje de descuento</string>
+    <string name="t_discount_amount" formatted="false">Importe del descuento</string>
+    <string name="t_grand_total" formatted="false">Total general</string>
+    <string name="t_total" formatted="false">Total</string>
+    <string name="t_customer" formatted="false">Cliente</string>
+    <string name="t_customer_name" formatted="false">Nombre del cliente</string>
+    <string name="t_whatsapp_number" formatted="false">Número del cliente</string>
+    <string name="t_both_fields_are_optional" formatted="false">Ambos campos son opcionales</string>
+    <string name="t_checkout" formatted="false">Cobrar</string>
+    <string name="t_payment_method" formatted="false">Método de pago</string>
+    <string name="t_cash" formatted="false">Efectivo</string>
+    <string name="t_credit" formatted="false">Crédito</string>
+    <string name="t_pay_later" formatted="false">Pagar después</string>
+    <string name="t_paid_now" formatted="false">Pagado ahora</string>
+    <string name="t_amount_received" formatted="false">Importe recibido</string>
+    <string name="t_change_to_return" formatted="false">Cambio a devolver</string>
+    <string name="t_exact" formatted="false">Importe exacto</string>
+    <string name="t_outstanding" formatted="false">Pendiente</string>
+    <string name="t_amount_paid_now" formatted="false">Importe pagado ahora</string>
+    <string name="t_show_payment_qr" formatted="false">Mostrar QR de pago</string>
+    <string name="t_hide_qr" formatted="false">Ocultar QR</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">Solo confirmación del comerciante</string>
+    <string name="t_confirm_payment" formatted="false">¿Confirmar pago?</string>
+    <string name="t_i_received_it" formatted="false">He recibido el pago</string>
+    <string name="t_not_yet" formatted="false">Todavía no</string>
+    <string name="t_bill_complete" formatted="false">Factura completada</string>
+    <string name="t_bill_saved" formatted="false">Factura guardada</string>
+    <string name="t_back_to_billing" formatted="false">Volver a facturación</string>
+    <string name="t_paid" formatted="false">Pagado</string>
+    <string name="t_unpaid" formatted="false">No pagado</string>
+    <string name="t_partially_paid" formatted="false">Pagado parcialmente</string>
+    <string name="t_pending" formatted="false">Pendiente</string>
+    <string name="t_refunded" formatted="false">Reembolsado</string>
+    <string name="t_cancelled" formatted="false">Cancelado</string>
+    <string name="t_failed" formatted="false">Fallido</string>
+    <string name="t_receipt" formatted="false">Recibo</string>
+    <string name="t_view_receipt" formatted="false">Ver recibo</string>
+    <string name="t_receipt_actions" formatted="false">Acciones del recibo</string>
+    <string name="t_save_pdf" formatted="false">Guardar PDF</string>
+    <string name="t_share_pdf" formatted="false">Compartir PDF</string>
+    <string name="t_share_text" formatted="false">Compartir texto</string>
+    <string name="t_print" formatted="false">Imprimir</string>
+    <string name="t_share" formatted="false">Compartir</string>
+    <string name="t_filter" formatted="false">Filtrar</string>
+    <string name="t_sort_bills" formatted="false">Ordenar facturas</string>
+    <string name="t_newest_first" formatted="false">Más recientes primero</string>
+    <string name="t_oldest_first" formatted="false">Más antiguas primero</string>
+    <string name="t_highest_amount" formatted="false">Importe más alto</string>
+    <string name="t_lowest_amount" formatted="false">Importe más bajo</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">Buscar número de factura o cliente</string>
+    <string name="t_no_bills_here" formatted="false">No hay facturas aquí</string>
+    <string name="t_archive" formatted="false">Archivar</string>
+    <string name="t_unarchive" formatted="false">Desarchivar</string>
+    <string name="t_archived_bills" formatted="false">Facturas archivadas</string>
+    <string name="t_settle_credit" formatted="false">Liquidar crédito</string>
+    <string name="t_record_payment" formatted="false">Registrar pago</string>
+    <string name="t_mark_as_paid" formatted="false">Marcar como pagado</string>
+    <string name="t_cancel_bill" formatted="false">Cancelar factura</string>
+    <string name="t_import_history" formatted="false">Importar historial</string>
+    <string name="t_export_history" formatted="false">Exportar historial</string>
+    <string name="t_import" formatted="false">Importar</string>
+    <string name="t_export" formatted="false">Exportar</string>
+    <string name="t_format" formatted="false">Formato</string>
+    <string name="t_preview" formatted="false">Vista previa</string>
+    <string name="t_include_archived_bills" formatted="false">Incluir facturas archivadas</string>
+    <string name="t_today" formatted="false">Hoy</string>
+    <string name="t_yesterday" formatted="false">Ayer</string>
+    <string name="t_this_week" formatted="false">Esta semana</string>
+    <string name="t_this_month" formatted="false">Este mes</string>
+    <string name="t_net_sales" formatted="false">Ventas netas</string>
+    <string name="t_gross_sales" formatted="false">Ventas brutas</string>
+    <string name="t_discounts" formatted="false">Descuentos</string>
+    <string name="t_collected" formatted="false">Cobrado</string>
+    <string name="t_refunds" formatted="false">Reembolsos</string>
+    <string name="t_bills" formatted="false">Facturas</string>
+    <string name="t_average_bill" formatted="false">Factura media</string>
+    <string name="t_estimated_profit" formatted="false">Beneficio estimado</string>
+    <string name="t_hourly_sales" formatted="false">Ventas por hora</string>
+    <string name="t_30_day_trend" formatted="false">Tendencia de 30 días</string>
+    <string name="t_payment_split" formatted="false">Distribución de pagos</string>
+    <string name="t_best_products" formatted="false">Productos más vendidos</string>
+    <string name="t_best_categories" formatted="false">Categorías más vendidas</string>
+    <string name="t_export_report" formatted="false">Exportar informe</string>
+    <string name="t_scan_barcode" formatted="false">Escanear código de barras</string>
+    <string name="t_close_scanner" formatted="false">Cerrar escáner</string>
+    <string name="t_continuous_scanning" formatted="false">Escaneo continuo</string>
+    <string name="t_torch" formatted="false">Linterna</string>
+    <string name="t_enter_barcode_manually" formatted="false">Introducir código manualmente</string>
+    <string name="t_last_scan" formatted="false">Último escaneo</string>
+    <string name="t_unknown_barcode" formatted="false">Código desconocido</string>
+    <string name="t_create_product" formatted="false">Crear producto</string>
+    <string name="t_link_existing" formatted="false">Vincular existente</string>
+    <string name="t_sound_after_a_scan" formatted="false">Sonido tras escanear</string>
+    <string name="t_vibration_after_a_scan" formatted="false">Vibración tras escanear</string>
+    <string name="t_store_branding" formatted="false">Tienda e identidad visual</string>
+    <string name="t_appearance" formatted="false">Apariencia</string>
+    <string name="t_theme" formatted="false">Tema</string>
+    <string name="t_light" formatted="false">Claro</string>
+    <string name="t_dark" formatted="false">Oscuro</string>
+    <string name="t_follow_system" formatted="false">Seguir el sistema</string>
+    <string name="t_amoled_black" formatted="false">Negro AMOLED</string>
+    <string name="t_accent_colour" formatted="false">Color de acento</string>
+    <string name="t_billing_preferences" formatted="false">Preferencias de facturación</string>
+    <string name="t_bill_number_prefix" formatted="false">Prefijo de factura</string>
+    <string name="t_payments" formatted="false">Pagos</string>
+    <string name="t_barcode_scanner" formatted="false">Códigos y escáner</string>
+    <string name="t_barcode_billing" formatted="false">Facturación por código de barras</string>
+    <string name="t_receipt_printing" formatted="false">Recibos e impresión</string>
+    <string name="t_receipt_templates" formatted="false">Plantillas de recibos</string>
+    <string name="t_modern" formatted="false">Moderno</string>
+    <string name="t_minimal" formatted="false">Minimalista</string>
+    <string name="t_thermal" formatted="false">Térmico</string>
+    <string name="t_paper_size" formatted="false">Tamaño del papel</string>
+    <string name="t_printer" formatted="false">Impresora</string>
+    <string name="t_printer_name" formatted="false">Nombre de impresora</string>
+    <string name="t_not_connected" formatted="false">No conectada</string>
+    <string name="t_send_test_page" formatted="false">Enviar página de prueba</string>
+    <string name="t_show_logo_on_receipts" formatted="false">Mostrar logo en recibos</string>
+    <string name="t_signature" formatted="false">Firma</string>
+    <string name="t_draw_with_your_finger" formatted="false">Dibuja con el dedo</string>
+    <string name="t_sign_here" formatted="false">Firma aquí</string>
+    <string name="t_show_signature" formatted="false">Mostrar firma</string>
+    <string name="t_paid_receipts_only" formatted="false">Solo recibos pagados</string>
+    <string name="t_upload_signature_image" formatted="false">Subir imagen de firma</string>
+    <string name="t_receipt_footer" formatted="false">Pie del recibo</string>
+    <string name="t_language" formatted="false">Idioma</string>
+    <string name="t_app_language" formatted="false">Idioma de la aplicación</string>
+    <string name="t_data_storage" formatted="false">Datos y almacenamiento</string>
+    <string name="t_backup_restore" formatted="false">Copia y restauración</string>
+    <string name="t_last_backup" formatted="false">Última copia</string>
+    <string name="t_back_up_now" formatted="false">Crear copia ahora</string>
+    <string name="t_local_file" formatted="false">Archivo local</string>
+    <string name="t_merge" formatted="false">Combinar</string>
+    <string name="t_replace" formatted="false">Reemplazar</string>
+    <string name="t_help" formatted="false">Ayuda</string>
+    <string name="t_tutorials" formatted="false">Tutoriales</string>
+    <string name="t_quick_guide" formatted="false">Guía rápida</string>
+    <string name="t_replay" formatted="false">Repetir</string>
+    <string name="t_announcements" formatted="false">Anuncios</string>
+    <string name="t_developer_announcements" formatted="false">Anuncios del desarrollador</string>
+    <string name="t_mark_all_as_read" formatted="false">Marcar todo como leído</string>
+    <string name="t_no_announcements" formatted="false">No hay anuncios</string>
+    <string name="t_mark_read" formatted="false">Marcar como leído</string>
+    <string name="t_about_urbill" formatted="false">Acerca de URbill</string>
+    <string name="t_developer" formatted="false">Desarrollador</string>
+    <string name="t_app_version" formatted="false">Versión de la aplicación</string>
+    <string name="t_check_for_update" formatted="false">Buscar actualización</string>
+    <string name="t_installed_version" formatted="false">Versión instalada</string>
+    <string name="t_update_found" formatted="false">Actualización encontrada</string>
+    <string name="t_download_update" formatted="false">Descargar actualización</string>
+    <string name="t_install_update" formatted="false">Instalar actualización</string>
+    <string name="t_up_to_date" formatted="false">Está actualizado</string>
+    <string name="t_no_newer_version_was_found" formatted="false">No se encontró una versión más reciente.</string>
+    <string name="t_network_unavailable" formatted="false">Red no disponible</string>
+    <string name="t_offline" formatted="false">Sin conexión</string>
+    <string name="t_download" formatted="false">Descargar</string>
+    <string name="t_later" formatted="false">Más tarde</string>
+    <string name="t_enter_a_product_name" formatted="false">Introduce el nombre del producto</string>
+    <string name="t_enter_a_store_name" formatted="false">Introduce el nombre de la tienda</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">Introduce una cantidad mayor que cero</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">Usa números enteros para este producto</string>
+    <string name="t_enter_a_valid_rate" formatted="false">Introduce una tarifa válida</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">Introduce un descuento mayor que cero</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">El porcentaje no puede superar 100</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">El descuento no puede superar el subtotal</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">El importe pagado no puede superar la factura</string>
+    <string name="t_your_bill_is_empty" formatted="false">Tu factura está vacía</string>
+    <string name="t_bill_not_found" formatted="false">Factura no encontrada</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">Puede haberse eliminado.</string>
+    <string name="t_barcode_already_used" formatted="false">Código de barras ya utilizado</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">Los códigos de barras son texto. Se conservan los ceros iniciales.</string>
+    <string name="t_products_are_kept" formatted="false">Se conservan los productos</string>
+    <string name="t_no_archived_bills" formatted="false">No hay facturas archivadas</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">La liquidación registra el importe. No transfiere dinero.</string>
+    <string name="t_printer_not_connected" formatted="false">Impresora no conectada</string>
+    <string name="t_signature_saved" formatted="false">Firma guardada</string>
+    <string name="t_store_details_saved" formatted="false">Datos de la tienda guardados</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">Guardado solo en este teléfono</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">Ninguna aplicación puede abrir este enlace</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">Borrar demo y empezar de nuevo</string>
+    <string name="t_track_stock" formatted="false">Controlar existencias</string>
+    <string name="t_available_stock" formatted="false">Existencias disponibles</string>
+    <string name="t_add_stock" formatted="false">Añadir existencias</string>
+    <string name="t_reduce_stock" formatted="false">Reducir existencias</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">Sin existencias; se puede facturar.</string>
+    <string name="t_upload_logo" formatted="false">Subir logotipo</string>
+    <string name="t_taxes_additional_charges" formatted="false">Impuestos y cargos adicionales</string>
+    <string name="t_add_charge" formatted="false">Añadir cargo</string>
+    <string name="t_charge_name" formatted="false">Nombre del cargo</string>
+    <string name="t_calculation_method" formatted="false">Método de cálculo</string>
+    <string name="t_fixed_amount" formatted="false">Importe fijo</string>
+    <string name="t_percentage" formatted="false">Porcentaje</string>
+    <string name="t_manual" formatted="false">Manual</string>
+    <string name="t_tax_registration_name" formatted="false">Nombre del registro fiscal</string>
+    <string name="t_tax_registration_number" formatted="false">Número de registro fiscal</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">Mostrar registro fiscal en recibos</string>
+    <string name="t_system_notifications" formatted="false">Notificaciones del sistema</string>
+    <string name="t_background_checks" formatted="false">Comprobaciones en segundo plano</string>
+    <string name="t_check_for_new_messages" formatted="false">Buscar mensajes nuevos</string>
+    <string name="t_select_multiple" formatted="false">Seleccionar varios</string>
+    <string name="t_recently_scanned" formatted="false">Escaneados recientemente</string>
+    <string name="t_redo" formatted="false">Rehacer</string>
+</resources>

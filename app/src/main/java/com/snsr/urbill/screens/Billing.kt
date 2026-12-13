@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,15 +57,16 @@ fun BillingTab(store: AppStore) {
     val s = store.state
     val q = s.activeCat
     val cat = s.categories.firstOrNull { it.id == q } ?: s.categories.first()
-    var search by remember { mutableStateOf("") }
+    var search by rememberSaveable { mutableStateOf("") }
     val searching = store.searchOpen || search.isNotBlank()
 
     val active = s.products.filter { !it.archived }
     val list = if (search.isNotBlank()) active.filter { it.name.contains(search, true) || it.barcodes.any { b -> b.contains(search) } }
     else if (cat.id == "all") active else active.filter { it.cats.contains(cat.id) }
 
-    fun stepFor(p: Product) = if (p.unit == SellUnit.KG || p.unit == SellUnit.L) 0.25 else 1.0
+    fun stepFor(p: Product) = if (p.unit == SellUnit.KG || p.unit == SellUnit.L) 250L else 1000L
     fun openQty(p: Product) {
+        store.noteTutorialAction()
         val line = s.linesOf(p.id).firstOrNull()
         store.openSheet(SheetRoute.Qty(p.id, line?.id, if (cat.id != "all") cat.id else null))
     }
@@ -74,7 +76,7 @@ fun BillingTab(store: AppStore) {
         if (line == null) {
             if (isWeighted(p.unit)) openQty(p) else store.addToCart(p)
         } else {
-            store.updateLine(line.id) { it.copy(qty = round3(it.qty + stepFor(p))) }
+            if (line.overridePaise != null) openQty(p) else store.stepLine(line.id, stepFor(p))
         }
     }
 
@@ -88,8 +90,8 @@ fun BillingTab(store: AppStore) {
             Spacer(Modifier.height(6.dp))
             TopBar(
                 title = s.store.name,
-                sub = "New bill · ${nextBillNo(s.billPrefix, s.bills)}",
-                lead = { StoreAvatar(if (s.store.hasLogo) s.store.logoEmoji else null, 42.dp) },
+                sub = "New bill · ${s.billPrefix}${s.billSeq}",
+                lead = { StoreLogo(s.store, 42.dp) },
                 actions = {
                     Box {
                         IconBtn(Icons.Filled.Settings, "Settings", { store.openSettings() }, size = 44.dp)
@@ -127,8 +129,7 @@ fun BillingTab(store: AppStore) {
             }
             if (searching) {
                 Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
-                    Text(
-                        "Cancel search",
+                    Text(tr("Cancel search"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = c.primary,
@@ -173,8 +174,7 @@ fun BillingTab(store: AppStore) {
                             TagChip("Demo catalogue", "amber")
                         }
                     }
-                    Text(
-                        "Manage categories",
+                    Text(tr("Manage categories"),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = c.primary,
@@ -187,8 +187,9 @@ fun BillingTab(store: AppStore) {
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    .tutorialAnchor("billing.grid")
                     .padding(horizontal = 12.dp)
-                    .padding(bottom = if (s.cart.isNotEmpty()) 168.dp else 100.dp)
+                    .padding(bottom = if (s.cart.isNotEmpty()) 84.dp else 20.dp)
             ) {
                 if (searching && search.isBlank()) {
                     SectionLabel("Recent")
@@ -201,8 +202,7 @@ fun BillingTab(store: AppStore) {
                     SectionLabel("Frequently billed")
                 }
                 if (search.isNotBlank()) {
-                    Text(
-                        "${list.size} result${if (list.size == 1) "" else "s"} for “$search”",
+                    Text("${list.size} result${if (list.size == 1) "" else "s"} for “$search”",
                         fontSize = 13.sp,
                         color = c.ink3,
                         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
@@ -244,7 +244,7 @@ fun BillingTab(store: AppStore) {
                                         onTap = { openQty(p) },
                                         onPlus = { plus(p) },
                                         onMinus = { minus(p) },
-                                        demo = s.sampleMode
+                                        demo = p.id in s.demoProducts
                                     )
                                 }
                             }
@@ -258,7 +258,7 @@ fun BillingTab(store: AppStore) {
                                                 onTap = { openQty(p) },
                                                 onPlus = { plus(p) },
                                                 onMinus = { minus(p) },
-                                                demo = s.sampleMode
+                                                demo = p.id in s.demoProducts
                                             )
                                         }
                                     }
@@ -280,7 +280,7 @@ fun BillingTab(store: AppStore) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Filled.Add, null, tint = c.ink2, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Add Existing Item", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
+                                    Text(tr("Add Existing Item"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
                                 }
                             }
                         }
@@ -293,41 +293,47 @@ fun BillingTab(store: AppStore) {
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
+                    .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
                     .fillMaxWidth()
                     .height(56.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(c.primary)
-                    .clickable { store.push(Route.Cart) }
+                    .tutorialAnchor("billing.cartbar")
+                    .clickable { store.openCart() }
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = 0.15f)),
+                    Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(c.onPrimary.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
-                ) { Text("${s.cart.size}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary) }
+                ) { Text("${s.cart.size}", fontFamily = Inter, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary) }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "${s.cart.size} item${if (s.cart.size == 1) "" else "s"} · Current bill",
+                    Text("${s.cart.size} item${if (s.cart.size == 1) "" else "s"} · Current bill",
+                        fontFamily = Inter,
                         fontSize = 11.sp,
-                        color = c.onPrimary.copy(alpha = 0.8f)
+                        color = c.onPrimary.copy(alpha = 0.82f)
                     )
-                    Text(inr(cartSubtotal(s.cart)), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.onPrimary)
+                    Text(
+                        inr(s.total),
+                        fontFamily = Inter,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = c.onPrimary
+                    )
                 }
                 Row(
                     Modifier
-                        .height(40.dp)
-                        .clip(CircleShape)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(c.onPrimary)
-                        .clickable { store.push(Route.Cart) }
-                        .padding(horizontal = 14.dp),
+                        .clickable { store.openCart() }
+                        .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("View Bill", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = c.primary)
+                    Text(tr("View Bill"), fontFamily = Inter, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.primary)
                     Spacer(Modifier.width(5.dp))
-                    Icon(Icons.Filled.ArrowForward, null, tint = c.primary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.ArrowForward, null, tint = c.primary, modifier = Modifier.size(15.dp))
                 }
             }
         }
@@ -381,47 +387,50 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
     val massUnit = product.unit == SellUnit.KG || product.unit == SellUnit.L
     val smallUnit = if (product.unit == SellUnit.L) "ml" else "g"
 
-    var qtyStr by remember(product.id, line?.id) { mutableStateOf(line?.qty?.let { trimNum(it) } ?: "1") }
+    var qtyStr by remember(product.id, line?.id) { mutableStateOf(line?.qtyMilli?.let(Qty::text) ?: "1") }
     var sub by remember { mutableStateOf("base") }
-    var customOn by remember(product.id, line?.id) { mutableStateOf(line?.custom != null) }
-    var customStr by remember(product.id, line?.id) { mutableStateOf(line?.custom?.let { trimNum(it) } ?: "") }
+    var customOn by remember(product.id, line?.id) { mutableStateOf(line?.overridePaise != null) }
+    var customStr by remember(product.id, line?.id) { mutableStateOf(line?.overridePaise?.let(Money::text) ?: "") }
     var editRate by remember { mutableStateOf(false) }
-    var rateStr by remember { mutableStateOf(line?.rate?.let { trimNum(it) } ?: trimNum(product.price)) }
+    var rateStr by remember { mutableStateOf(Money.text(line?.ratePaise ?: product.pricePaise)) }
     var saveDefault by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
     var askKeep by remember { mutableStateOf(false) }
 
-    val shown = qtyStr.toDoubleOrNull() ?: 0.0
-    val qty = if (sub == "small") shown / 1000 else shown
-    val rate = rateStr.toDoubleOrNull() ?: 0.0
+    val qty = if (sub == "small") qtyStr.toLongOrNull()?.takeIf { it in 1..Qty.MAX_MILLI } ?: 0L
+        else Qty.parse(qtyStr) ?: 0L
+    fun displayQty(milli: Long) = if (sub == "small") milli.toString() else Qty.text(milli)
+    val step = if (sub == "small") 50L else if (weighted) 250L else 1000L
+    val rate = Money.parse(rateStr) ?: 0L
     val qtyError = when {
         qtyStr.isBlank() || qty <= 0 -> "Enter a quantity above 0"
-        !weighted && qty != qty.toLong().toDouble() -> "Use whole numbers for this item"
+        !weighted && qty % 1000L != 0L -> "Use whole numbers for this item"
         else -> null
     }
     val rateError = if (rate <= 0) "Enter a valid rate" else null
-    val auto = if (qtyError == null && rateError == null) autoTotal(qty, rate, if (rate == product.price) product.rules else emptyList()) else 0.0
-    val hit = if (rate == product.price) hitRule(qty, product.rules) else null
-    val customVal = customStr.toDoubleOrNull() ?: 0.0
+    val rules = if (rate == product.pricePaise && product.specialPricing) product.rules else emptyList()
+    val auto = if (qtyError == null && rateError == null) autoAmount(qty, rate, rules) else 0L
+    val hit = rules.firstOrNull { it.qtyMilli == qty }
+    val customVal = Money.parse(customStr) ?: 0L
     val customError = if (customOn && (customStr.isBlank() || customVal <= 0)) "Enter the final price the customer pays" else null
     val final = if (customOn && customError == null) customVal else auto
     val invalid = qtyError != null || rateError != null || customError != null
-    val rateChanged = rate != product.price && rateError == null
+    val rateChanged = rate != product.pricePaise && rateError == null
 
     fun submit(keepCustom: Boolean = false) {
         if (invalid) return
-        if (!keepCustom && line?.custom != null && (qty != line.qty || rate != line.rate)) {
+        if (!keepCustom && line?.overridePaise != null && (qty != line.qtyMilli || rate != line.ratePaise)) {
             askKeep = true
             return
         }
         val custom = if (customOn) customVal else null
         if (line != null) {
-            store.updateLine(line.id) { it.copy(qty = qty, rate = rate, custom = custom) }
+            store.updateLine(line.id) { it.copy(qtyMilli = qty, ratePaise = rate, rules = rules, overridePaise = custom) }
         } else {
-            store.addToCart(product, qty, custom, rate)
+            if (!store.addToCart(product, qty, custom, rate)) return
         }
         if (saveDefault && rateChanged) {
-            store.saveProduct(product.copy(price = rate))
+            store.saveProduct(product.copy(pricePaise = rate))
             store.toast("Default rate saved: ${inr(rate)}${unitSuffix(product.unit, product.customUnit)}")
         }
         if (route.fromScan != null) {
@@ -435,7 +444,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
 
     UrbSheet(
         title = product.name,
-        sub = "Default rate ${inr(product.price)}${unitSuffix(product.unit, product.customUnit)}${if (product.rules.isNotEmpty()) " · Offers available" else ""}",
+        sub = "Default rate ${inr(product.pricePaise)}${unitSuffix(product.unit, product.customUnit)}${if (product.rules.isNotEmpty()) " · Offers available" else ""}",
         onClose = store::closeSheet,
         lead = {
             Box(
@@ -466,8 +475,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         CardBox(pad = 12.dp, radius = 20.dp) {
             if (!editRate) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Selling rate ${inr(rate)}${unitSuffix(product.unit, product.customUnit).ifEmpty { " each" }}",
+                    Text("Selling rate ${inr(rate)}${unitSuffix(product.unit, product.customUnit).ifEmpty { " each" }}",
                         fontSize = 14.sp,
                         color = c.ink2,
                         modifier = Modifier.weight(1f)
@@ -490,7 +498,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Quantity", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2, modifier = Modifier.weight(1f))
+            Text(tr("Quantity"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2, modifier = Modifier.weight(1f))
             if (massUnit) {
                 Row(Modifier.clip(CircleShape).background(c.surface2).padding(2.dp)) {
                     listOf("base" to product.unit.short, "small" to smallUnit).forEach { (key, label) ->
@@ -505,7 +513,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                                 .clickable {
                                     if (sub != key) {
                                         sub = key
-                                        qtyStr = trimNum(if (key == "small") qty * 1000 else qty)
+                                        qtyStr = if (key == "small") qty.toString() else Qty.text(qty)
                                     }
                                 }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -518,9 +526,9 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(56.dp).clip(CircleShape).background(c.surface)
-                    .clickable { qtyStr = trimNum(maxOf(0.0, qty - if (weighted) 0.25 else 1.0)) },
+                    .clickable { qtyStr = displayQty(maxOf(0L, qty - step)) },
                 contentAlignment = Alignment.Center
-            ) { Text("−", fontSize = 24.sp, color = c.ink) }
+            ) { Text(tr("−"), fontSize = 24.sp, color = c.ink) }
             Spacer(Modifier.width(8.dp))
             Row(
                 Modifier
@@ -547,20 +555,20 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier.size(56.dp).clip(CircleShape).background(c.primary)
-                    .clickable { qtyStr = trimNum(qty + if (sub == "small") 50.0 else if (weighted) 0.25 else 1.0) },
+                    .clickable { qtyStr = displayQty(qty + step) },
                 contentAlignment = Alignment.Center
-            ) { Text("+", fontSize = 24.sp, color = c.onPrimary) }
+            ) { Text(tr("+"), fontSize = 24.sp, color = c.onPrimary) }
         }
         if (qtyError != null) {
             Text(qtyError, fontSize = 12.sp, color = c.danger, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
         }
         Spacer(Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(if (massUnit) listOf(0.25, 0.5, 1.0, 1.5, 2.0, 3.0) else listOf(1.0, 2.0, 3.0, 5.0, 6.0, 12.0)) { v ->
+            items(if (massUnit) listOf(250L, 500L, 1000L, 1500L, 2000L, 3000L) else listOf(1000L, 2000L, 3000L, 5000L, 6000L, 12000L)) { v ->
                 ChoiceChip(
-                    if (massUnit) (if (v < 1) "${(v * 1000).toInt()}$smallUnit" else "${trimNum(v)}${product.unit.short}") else trimNum(v),
-                    active = kotlin.math.abs(qty - v) < 0.0001
-                ) { qtyStr = trimNum(if (sub == "small") v * 1000 else v) }
+                    if (massUnit) (if (v < 1000) "${v}$smallUnit" else "${Qty.text(v)}${product.unit.short}") else Qty.text(v),
+                    active = qty == v
+                ) { qtyStr = displayQty(v) }
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -587,7 +595,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Custom Price", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                        Text(tr("Custom Price"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
                         IconBtn(Icons.Filled.Info, "How custom price works", { showInfo = !showInfo }, size = 26.dp)
                     }
                     Text(
@@ -611,7 +619,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                     "Final selling price", customStr,
                     { customStr = filterNumber(it) },
                     prefix = "₹", big = true, keyboardType = KeyboardType.Decimal,
-                    placeholder = trimNum(auto), error = customError
+                    placeholder = Money.text(auto), error = customError
                 )
             }
         }
@@ -639,12 +647,12 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
             }
             if (hit != null && !customOn) {
                 Spacer(Modifier.height(6.dp))
-                TagChip("Offer applied: ${fmtQty(hit.qty, product.unit)} for ${inr(hit.price)}", "amber")
+                TagChip("Offer applied: ${fmtQty(hit.qtyMilli, product.unit)} for ${inr(hit.pricePaise)}", "amber")
             }
             if (customOn && customError == null && auto > 0 && customVal != auto) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (customVal < auto) "${inr(auto - customVal)} off (${((auto - customVal) / auto * 100).roundToInt()}%)"
+                    if (customVal < auto) "${inr(auto - customVal)} off (${((auto - customVal) / auto.toDouble() * 100).roundToInt()}%)"
                     else "${inr(customVal - auto)} above calculated",
                     fontSize = 12.sp,
                     color = c.primary,
@@ -663,8 +671,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
         }
         if (route.fromCat != null) {
             val catName = s.categories.firstOrNull { it.id == route.fromCat }?.name ?: "category"
-            Text(
-                "Remove from $catName",
+            Text("Remove from $catName",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = c.ink2,
@@ -690,7 +697,7 @@ fun QtySheet(store: AppStore, route: SheetRoute.Qty) {
                 Btn("Recalculate", {
                     askKeep = false
                     customOn = false
-                    line?.let { l -> store.updateLine(l.id) { it.copy(qty = qty, rate = rate, custom = null) } }
+                    line?.let { l -> store.updateLine(l.id) { it.copy(qtyMilli = qty, ratePaise = rate, rules = rules, overridePaise = null) } }
                     store.closeSheet()
                 }, variant = BtnVariant.OUTLINE)
                 Btn("Keep Custom Total", { askKeep = false; submit(true) })
@@ -734,8 +741,8 @@ fun CatCreateSheet(store: AppStore) {
                 Icon(Icons.Filled.Star, null, tint = c.warn, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Open this category on start", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                    Text("Makes it the default instead of All", fontSize = 12.sp, color = c.ink3)
+                    Text(tr("Open this category on start"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                    Text(tr("Makes it the default instead of All"), fontSize = 12.sp, color = c.ink3)
                 }
                 UrbSwitch(makeDefault, { makeDefault = it })
             }
@@ -823,8 +830,8 @@ fun CatReorderSheet(store: AppStore) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Lock, null, tint = c.ink3, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("All", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink3, modifier = Modifier.weight(1f))
-                Text("Always first", fontSize = 12.sp, color = c.ink3)
+                Text(tr("All"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink3, modifier = Modifier.weight(1f))
+                Text(tr("Always first"), fontSize = 12.sp, color = c.ink3)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -832,8 +839,7 @@ fun CatReorderSheet(store: AppStore) {
             CardBox(pad = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(cat.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink, modifier = Modifier.weight(1f))
-                    Text(
-                        "↑",
+                    Text(tr("↑"),
                         fontSize = 18.sp,
                         color = if (index > 0) c.primary else c.ink3,
                         modifier = Modifier
@@ -845,8 +851,7 @@ fun CatReorderSheet(store: AppStore) {
                             }
                             .padding(8.dp)
                     )
-                    Text(
-                        "↓",
+                    Text(tr("↓"),
                         fontSize = 18.sp,
                         color = if (index < order.size - 1) c.primary else c.ink3,
                         modifier = Modifier
@@ -913,7 +918,7 @@ fun CatAddProductsSheet(store: AppStore, route: SheetRoute.CatAddProducts) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1)
-                    Text("${inr(p.price)}${unitSuffix(p.unit, p.customUnit)}", fontSize = 12.sp, color = c.ink3)
+                    Text("${inr(p.pricePaise)}${unitSuffix(p.unit, p.customUnit)}", fontSize = 12.sp, color = c.ink3)
                 }
                 Box(
                     Modifier
@@ -950,7 +955,7 @@ fun OverflowSheet(store: AppStore) {
         CardBox(pad = 0.dp) {
             if (s.products.none { !it.archived }) {
                 RowItem("Load sample items", icon = Icons.Outlined.Inventory2, onClick = {
-                    store.set { it.copy(products = SAMPLE_PRODUCTS, categories = SAMPLE_CATEGORIES) }
+                    store.startRealBilling(true, false)
                     store.closeSheet()
                 }, showDivider = true)
             }

@@ -4,18 +4,25 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.snsr.urbill.model.*
 import com.snsr.urbill.ui.Accent
 import com.snsr.urbill.ui.ThemeMode
-import kotlinx.coroutines.delay
+import com.snsr.urbill.data.AnnouncementNotifier
+import com.snsr.urbill.data.AnnouncementStore
+import com.snsr.urbill.data.BackupPayload
+import com.snsr.urbill.data.MergeResult
+import com.snsr.urbill.data.Repository
+import com.snsr.urbill.data.RestoreMode
+import com.snsr.urbill.data.RestoreResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerialName
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import java.io.File
+import kotlinx.serialization.Transient
 
 /* ------------------------------------------------------------------ */
 /* Navigation                                                         */
@@ -36,7 +43,7 @@ sealed interface Route {
     data object Signature : Route
     data object Stats : Route
     data object Archived : Route
-    data object HistExport : Route
+    data class HistExport(val format: String = "json") : Route
     data object HistImport : Route
     data object ProductIO : Route
     data object QuickGuide : Route
@@ -66,10 +73,10 @@ sealed interface SheetRoute {
     data class ItemMenu(val productId: String) : SheetRoute
     data class ImageMore(val productId: String) : SheetRoute
     data class ImageUrl(val productId: String) : SheetRoute
-    data class ImageSearch(val productId: String) : SheetRoute
     data object ProductIO : SheetRoute
     data object LogoPick : SheetRoute
     data object TutorialList : SheetRoute
+    data class ChargeEdit(val id: String? = null) : SheetRoute
 }
 
 sealed interface DialogRoute {
@@ -81,14 +88,14 @@ sealed interface DialogRoute {
     data object PaymentConfirm : DialogRoute
     data object PrinterOff : DialogRoute
     data class BillVoid(val no: String) : DialogRoute
-    data class MarkPaid(val no: String) : DialogRoute
+    data class MarkPaid(val no: String, val methodKey: String = "cash") : DialogRoute
+    data class Refund(val no: String, val amountPaise: Long, val methodKey: String) : DialogRoute
+    data class BillDelete(val no: String) : DialogRoute
     data object ArchivedDelete : DialogRoute
-    data object ImportConfirm : DialogRoute
-    data object RestoreConfirm : DialogRoute
-    data object UpdateDownload : DialogRoute
-    data object UpdateInstall : DialogRoute
     data object KeepCustomTotal : DialogRoute
     data object ResetBarcode : DialogRoute
+    data object ClearDemo : DialogRoute
+    data class ChargeDelete(val id: String) : DialogRoute
 }
 
 data class Snack(val msg: String, val action: String? = null, val undo: (() -> Unit)? = null)
@@ -102,29 +109,31 @@ data class Stroke(val points: List<Float> = emptyList())
 
 @Serializable
 data class AppState(
-    val theme: ThemeMode = ThemeMode.DARK,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val accent: Accent = Accent.GREEN,
-    val layout: String = "list",
+    val layout: String = "grid",
     val tutorialsSeen: List<String> = emptyList(),
     val announcementsRead: List<String> = emptyList(),
     val announcementsCleared: List<String> = emptyList(),
     val setupDone: Boolean = false,
-    val sampleMode: Boolean = true,
-    val keepSamples: Boolean = true,
+    val sampleMode: Boolean = false,
+    val keepSamples: Boolean = false,
     val store: Store = Store(),
-    val products: List<Product> = SAMPLE_PRODUCTS,
-    val categories: List<Category> = SAMPLE_CATEGORIES,
+    @Transient val products: List<Product> = emptyList(),
+    @Transient val categories: List<Category> = listOf(Category("all", "All")),
     val defaultCat: String = "all",
     val activeCat: String = "all",
-    val cart: List<CartLine> = emptyList(),
-    val discount: Discount? = null,
-    val customer: Customer = Customer(),
-    val payMethod: PayMethod = PayMethod.CASH,
-    val cashReceived: String = "",
-    val creditPaid: String = "",
+    @Transient val cart: List<CartLine> = emptyList(),
+    @Transient val discount: Discount? = null,
+    @Transient val customer: Customer = Customer(),
+    @Transient val payMethod: PayMethod = PayMethod.CASH,
+    @Transient val cashReceived: String = "",
+    @Transient val creditPaid: String = "",
     val customPayMethods: List<String> = emptyList(),
-    val customPayName: String = "",
-    val bills: List<Bill> = SAMPLE_BILLS,
+    @Transient val customPayName: String = "",
+    @Transient val excludedCharges: Set<String> = emptySet(),
+    @Transient val deletedSales: List<Bill> = emptyList(),
+    @Transient val bills: List<Bill> = emptyList(),
     val lastBill: String? = null,
     val histFilter: String = "all",
     val histSort: String = "new",
@@ -132,51 +141,45 @@ data class AppState(
     val language: String = "en",
     val receiptTemplate: ReceiptTemplate = ReceiptTemplate.MODERN,
     val paper: PaperSize = PaperSize.A4,
-    val showLogo: Boolean = true,
+    val showLogo: Boolean = false,
     val showSignature: Boolean = false,
     val signaturePaidOnly: Boolean = true,
     val signature: List<Stroke> = emptyList(),
+    val signatureImage: String? = null,
     val showReceiptFooter: Boolean = true,
     val billPrefix: String = "MS-",
+    @Transient val billSeq: Long = 1049,
     val thanks: String = "Thank you! Visit again.",
-    val taxOn: Boolean = false,
-    val taxName: String = "GST",
-    val taxRate: Double = 5.0,
-    val tax2On: Boolean = false,
-    val tax2Name: String = "Sales Tax",
-    val tax2Rate: Double = 2.0,
+    @Transient val charges: List<Charge> = emptyList(),
+    @Transient val manualCharges: Map<String, String> = emptyMap(),
+    val taxRegName: String = "",
+    val taxRegNumber: String = "",
     val showTaxId: Boolean = false,
-    val taxIdLabel: String = "GSTIN",
     val methods: List<PayMethod> = PayMethod.entries.toList(),
     val barcode: BarcodePrefs = BarcodePrefs(),
+    val notifAnnouncements: Boolean = true,
+    val notifSystem: Boolean = true,
+    val notifBackground: Boolean = true,
+    val notifSound: Boolean = true,
     val printer: Printer = Printer(),
     val online: Boolean = true,
     val imagesState: String = "ok",
-    val lastBackup: String = "Today, 9:02 AM · Local storage",
-    val lastScan: LastScan? = null
+    val lastBackup: String = "",
+    val demoProducts: Set<String> = emptySet(),
+    val demoCategories: Set<String> = emptySet(),
+    @Transient val revision: Long = 0,
+    @Transient val lastScan: LastScan? = null
 ) {
-    val flatAmount: Double
-        get() = discount?.let {
-            val sub = cartSubtotal(cart)
-            if (it.kind == "flat") minOf(it.value, sub) else round2(sub * it.value / 100)
-        } ?: 0.0
+    val sales get() = (bills + deletedSales).filter { it.liveSale }
+    val totals get() = computeTotals(cart, charges.filterNot { it.id in excludedCharges }, manualCharges.mapValues {
+        if (it.value.isBlank()) 0L else requireNotNull(Money.parse(it.value)) { "Invalid charge" }
+    }, discount?.kind, discount?.value ?: 0L)
+    val flatAmount get() = totals.discountPaise
+    val chargeLines get() = totals.charges
+    val chargeTotal get() = totals.chargesPaise
+    val total get() = totals.totalPaise
 
-    val taxParts: List<TaxPart>
-        get() {
-            val base = cartSubtotal(cart) - flatAmount
-            val safe = maxOf(0.0, base)
-            val out = mutableListOf<TaxPart>()
-            if (taxOn) out += TaxPart("tax1", taxName.ifBlank { "Tax" }, taxRate, round2(safe * taxRate / 100))
-            if (tax2On) out += TaxPart("tax2", tax2Name.ifBlank { "Second tax" }, tax2Rate, round2(safe * tax2Rate / 100))
-            return out
-        }
-
-    val taxTotal: Double get() = round2(taxParts.sumOf { it.amount })
-    val total: Double get() = round2(cartSubtotal(cart) - flatAmount + taxTotal)
-    val taxIdText: String
-        get() = if (showTaxId && store.gstin.isNotBlank()) "${taxIdLabel.ifBlank { "Tax No." }} ${store.gstin}" else ""
-
-    fun qtyOf(productId: String): Double = cart.filter { it.productId == productId }.sumOf { it.qty }
+    fun qtyOf(productId: String) = linesOf(productId).sumOf { it.qtyMilli }
     fun linesOf(productId: String): List<CartLine> = cart.filter { it.productId == productId }
 }
 
@@ -186,10 +189,15 @@ data class AppState(
 
 class AppStore(app: Application) : AndroidViewModel(app) {
 
-    private val file = File(app.filesDir, "urbill_state.json")
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
-
-    var state by mutableStateOf(load())
+    private val repository = Repository.get(app)
+    private val writes = Mutex()
+    var loading by mutableStateOf(true)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+    var storageError by mutableStateOf<String?>(null)
+        private set
+    var state by mutableStateOf(AppState())
         private set
 
     var stack by mutableStateOf<List<Route>>(emptyList())
@@ -198,9 +206,13 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var snack by mutableStateOf<Snack?>(null)
     var tutorial by mutableStateOf<String?>(null)
     var tutorialStep by mutableStateOf(0)
+    /** Counts real actions while a tutorial is open. Action steps wait for this to move. */
+    var tutorialActionMark by mutableStateOf(0)
+        private set
     var searchOpen by mutableStateOf(false)
-    var update by mutableStateOf("idle")
-    var updateProgress by mutableStateOf(0)
+    var selecting by mutableStateOf(false)
+    var selection by mutableStateOf<Set<String>>(emptySet())
+        private set
     var backup by mutableStateOf("idle")
     var backupProgress by mutableStateOf(0)
     var camPerm by mutableStateOf("unknown")
@@ -208,7 +220,6 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var qrVisible by mutableStateOf(false)
     var onboardingStep by mutableStateOf(if (state.setupDone) 4 else 0)
     var showSplash by mutableStateOf(true)
-    var exportProgress by mutableStateOf(-1)
     var importProgress by mutableStateOf(-1)
     var pendingImport by mutableStateOf(false)
     var editorSearchResults by mutableStateOf<List<String>>(emptyList())
@@ -221,36 +232,125 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var pendingBarcode by mutableStateOf<String?>(null)
     var barcodeAssignMode by mutableStateOf(false)
 
-    init {
-        if (!state.setupDone) {
-            // Fresh installation: show splash, then the welcome screen.
-            onboardingStep = 0
-        }
-    }
+    /*
+     * Signature draft. Kept here instead of inside the screen so the strokes, the undo history and
+     * the redo history survive a trip to another page and back. It is not persisted to disk: only a
+     * saved signature is, which is why an unsaved drawing is still lost when the app closes.
+     */
+    var signatureStrokes by mutableStateOf<List<List<Offset>>>(emptyList())
+    var signatureRedo by mutableStateOf<List<List<Offset>>>(emptyList())
 
-    /* ---------------- persistence ---------------- */
 
-    private fun load(): AppState {
-        return try {
-            if (file.exists()) json.decodeFromString(AppState.serializer(), file.readText()) else AppState()
-        } catch (e: Exception) {
-            AppState()
-        }
-    }
 
-    private fun persist() {
+    var announcements by mutableStateOf<List<Announcement>>(emptyList())
+        private set
+    var announcementRefreshing by mutableStateOf(false)
+        private set
+
+    init { reload() }
+
+    fun reload() {
+        loading = true
+        storageError = null
+        stack = emptyList()
+        sheet = null
+        dialog = null
+        snack = null
+        tutorial = null
         viewModelScope.launch {
-            delay(300)
-            try {
-                file.writeText(json.encodeToString(AppState.serializer(), state))
-            } catch (_: Exception) {
+            writes.withLock {
+                try {
+                    state = repository.load()
+                    announcements = com.snsr.urbill.data.AnnouncementStore.cached(getApplication())
+                    onboardingStep = if (state.setupDone) 4 else 0
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    storageError = "Could not open shop data. " + repository.diagnostic(e)
+                } finally {
+                    loading = false
+                }
+            }
+            if (com.snsr.urbill.data.AnnouncementStore.shouldRefresh(getApplication())) {
+                refreshAnnouncements(false)
+            }
+        }
+    }
+
+    /**
+     * Best-effort download of the live announcement list. A failure keeps the cached list.
+     * A manual refresh always runs; the quiet check is throttled to about once an hour.
+     */
+    fun refreshAnnouncements(force: Boolean = false) {
+        val context = getApplication<Application>()
+        if (announcementRefreshing) return
+        if (!force && !AnnouncementStore.shouldRefresh(context)) return
+        announcementRefreshing = true
+        viewModelScope.launch {
+            val before = announcements.mapTo(hashSetOf()) { it.id }
+            val result = AnnouncementStore.refresh(context)
+            result.onSuccess { fresh ->
+                announcements = fresh
+                AnnouncementNotifier.notifyNew(context, fresh.filter { it.id !in before }, state)
+                if (force) toast("Announcements updated")
+            }.onFailure { failure ->
+                if (force) toast(failure.message ?: "Announcements could not be refreshed")
+            }
+            announcementRefreshing = false
+        }
+    }
+
+    // UI edits are immediate. The FIFO mutex also puts checkout behind every earlier edit.
+    private fun enqueue(financial: Boolean = false, action: suspend () -> Unit) {
+        if (financial) saving = true
+        viewModelScope.launch {
+            writes.withLock {
+                try {
+                    if (storageError == null && !loading) action()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    snack = null
+                    storageError = "Save interrupted. Reload and check History before retrying. " + repository.diagnostic(e)
+                } finally {
+                    if (financial) saving = false
+                }
             }
         }
     }
 
     fun set(block: (AppState) -> AppState) {
-        state = block(state)
-        persist()
+        if (saving || loading || storageError != null) return
+        val old = state
+        val next = block(old)
+        if (next == old) return
+        check(next.bills === old.bills)
+        try {
+            next.totals
+            require(next.cart.all { it.qtyMilli in 1..Qty.MAX_MILLI })
+            require(next.cart.map { it.productId in next.demoProducts }.distinct().size <= 1) {
+                "Keep demo and real items in separate bills"
+            }
+        } catch (e: IllegalArgumentException) {
+            toast(e.message ?: "Invalid amount")
+            return
+        } catch (_: ArithmeticException) {
+            toast("Amount too large")
+            return
+        }
+        val updated = next.copy(revision = old.revision + 1)
+        state = updated
+        enqueue { repository.save(old, updated) }
+    }
+
+    private fun commit(action: suspend (AppState) -> Unit, success: () -> Unit) {
+        if (saving || loading || storageError != null) return
+        val before = state
+        enqueue(financial = true) {
+            action(before)
+            state = repository.load()
+            success()
+        }
     }
 
     /* ---------------- navigation ---------------- */
@@ -279,7 +379,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         sheet = null
         dialog = null
         searchOpen = false
-        state = state.copy(salesRange = if (tab == "sales") state.salesRange else state.salesRange)
+        clearSelection()
         activeTab = tab
     }
 
@@ -319,8 +419,12 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         snack = Snack(msg, action, undo)
     }
 
-    /** Android back: dialog, sheet, search, stack, then Billing. */
+    /** Android back: selection, dialog, sheet, search, stack, then Billing. */
     fun back(): Boolean {
+        if (selecting) {
+            clearSelection()
+            return true
+        }
         if (dialog != null) {
             dialog = null
             return true
@@ -356,17 +460,29 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /* ---------------- cart ---------------- */
 
-    fun addToCart(p: Product, qty: Double = 1.0, custom: Double? = null, rate: Double = p.price) {
+    fun noteTutorialAction() {
+        if (tutorial != null) tutorialActionMark++
+    }
+
+    fun openCart() {
+        noteTutorialAction()
+        push(Route.Cart)
+    }
+
+    fun addToCart(p: Product, qty: Long = 1000L, custom: Long? = null, rate: Long = p.pricePaise): Boolean {
+        val before = state.revision
         set { s ->
             val existing = s.cart.firstOrNull {
-                it.productId == p.id && it.custom == null && custom == null && it.rate == rate
+                it.productId == p.id && it.overridePaise == null && custom == null &&
+                    it.ratePaise == rate && it.unit == p.unit && !p.unit.isFractional
             }
-            if (existing != null && p.unit != SellUnit.KG && p.unit != SellUnit.L) {
-                s.copy(cart = s.cart.map { if (it.id == existing.id) it.copy(qty = round3(it.qty + qty)) else it })
-            } else {
-                s.copy(cart = s.cart + lineFrom(p, qty, custom, rate))
-            }
+            if (existing == null) s.copy(cart = s.cart + lineFrom(p, qty, rate, custom))
+            else s.copy(cart = s.cart.map {
+                if (it.id == existing.id) it.copy(qtyMilli = it.qtyMilli + qty) else it
+            })
         }
+        if (state.revision != before) noteTutorialAction()
+        return state.revision != before
     }
 
     fun updateLine(id: String, patch: (CartLine) -> CartLine) {
@@ -377,9 +493,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         set { s -> s.copy(cart = s.cart.filter { it.id != id }) }
     }
 
-    fun stepLine(id: String, delta: Double) {
+    fun stepLine(id: String, delta: Long) {
         val line = state.cart.firstOrNull { it.id == id } ?: return
-        val q = round3(line.qty + delta)
+        val q = line.qtyMilli + delta
         if (q <= 0) {
             set { s -> s.copy(cart = s.cart.filter { it.id != id }) }
             toast("${line.name} removed from the bill", "Undo") {
@@ -387,12 +503,12 @@ class AppStore(app: Application) : AndroidViewModel(app) {
                 snack = null
             }
         } else {
-            updateLine(id) { it.copy(qty = q) }
+            updateLine(id) { it.copy(qtyMilli = q) }
         }
     }
 
     fun clearCart() {
-        set { it.copy(cart = emptyList(), discount = null) }
+        set { it.resetDraft() }
         stack = emptyList()
         snack = null
         toast("Bill cleared")
@@ -400,132 +516,227 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /* ---------------- checkout ---------------- */
 
-    fun complete(method: PayMethod, status: BillStatus, ref: String? = null, manualConfirm: Boolean = false) {
+    fun complete(method: PayMethod, manualConfirm: Boolean = false) {
         val s = state
-        val total = s.total
-        val customName = if (method == PayMethod.CUSTOM) s.customPayName.trim().take(30).ifBlank { "Other payment" } else null
-        val creditPaid = if (method == PayMethod.CREDIT) maxOf(0.0, s.creditPaid.toDoubleOrNull() ?: 0.0) else 0.0
-        val effective = when {
-            method == PayMethod.CREDIT && creditPaid > 0 && creditPaid >= total -> BillStatus.PAID
-            method == PayMethod.CREDIT && creditPaid > 0 -> BillStatus.PARTIAL
-            else -> status
+        if (s.cart.isEmpty()) return
+        if (s.cart.any { line -> s.products.none { it.id == line.productId && it.unit == line.unit } })
+            return toast("Remove or re-add changed items before billing")
+        if (s.discount?.kind == "fixed" && s.discount.value > s.totals.subtotalPaise)
+            return toast("Reduce the discount to the subtotal")
+        if (method == PayMethod.CASH && s.cashReceived.isNotBlank() &&
+            (Money.parse(s.cashReceived) ?: -1L) < s.total) return toast("Check cash received")
+        if (method == PayMethod.CREDIT && s.creditPaid.isNotBlank() &&
+            Money.parse(s.creditPaid, s.total) == null) return toast("Check amount paid")
+        commit({ repository.recordSale(it, method, manualConfirm) }) {
+            noteTutorialAction()
+            qrVisible = false
+            snack = null
+            stack = listOf(Route.Complete(requireNotNull(state.lastBill)))
+            sheet = null
+            dialog = null
         }
-        val bill = Bill(
-            no = nextBillNo(s.billPrefix, s.bills),
-            date = "Today",
-            time = nowTime(),
-            dayOffset = 0,
-            customer = s.customer.name.ifBlank { null },
-            phone = s.customer.phone.ifBlank { null },
-            items = s.cart,
-            discount = s.flatAmount,
-            total = total,
-            method = method,
-            methodName = customName,
-            status = effective,
-            ref = ref,
-            received = when (method) {
-                PayMethod.CASH -> s.cashReceived.toDoubleOrNull()
-                PayMethod.CREDIT -> creditPaid.takeIf { it > 0 }
-                else -> total
-            },
-            paid = if (method == PayMethod.CREDIT) creditPaid.takeIf { it > 0 } else null,
-            manualConfirm = manualConfirm,
-            demo = s.sampleMode
-        )
-        set { st ->
-            st.copy(
-                bills = listOf(bill) + st.bills,
-                customPayMethods = if (customName != null && st.customPayMethods.none { it.equals(customName, true) })
-                    st.customPayMethods + customName else st.customPayMethods,
-                lastBill = bill.no,
-                customPayName = "",
-                cashReceived = "",
-                creditPaid = ""
-            )
-        }
-        qrVisible = false
-        stack = listOf(Route.Complete(bill.no))
-        sheet = null
-        dialog = null
     }
 
     fun newBill() {
-        set {
-            it.copy(
-                cart = emptyList(),
-                discount = null,
-                customer = Customer(),
-                cashReceived = "",
-                creditPaid = "",
-                customPayName = "",
-                payMethod = PayMethod.CASH
-            )
-        }
-        stack = emptyList()
-        activeTab = "billing"
-        sheet = null
-        dialog = null
+        set { it.resetDraft() }
+        tab("billing")
     }
 
-    /* ---------------- bills ---------------- */
-
-    fun archiveBill(no: String) {
-        set { s -> s.copy(bills = s.bills.map { if (it.no == no) it.copy(archived = true) else it }) }
-        toast("$no archived", "Undo") {
-            set { s -> s.copy(bills = s.bills.map { if (it.no == no) it.copy(archived = false) else it }) }
-            snack = null
-        }
+    private fun changeBill(no: String, action: suspend (AppState, Bill) -> Unit, success: () -> Unit) {
+        val bill = state.bills.firstOrNull { it.no == no } ?: return
+        commit({ action(it, bill) }, success)
     }
 
-    fun unarchiveBill(no: String) {
-        set { s -> s.copy(bills = s.bills.map { if (it.no == no) it.copy(archived = false) else it }) }
+    fun confirmLive(no: String) = changeBill(no, { s, b -> repository.confirmLive(s, b) }) {
+        closeSheet()
+        toast("$no counted as a real bill")
+    }
+
+    fun archiveBill(no: String) = changeBill(no, { s, b -> repository.archive(s, b, true) }) {
+        toast("$no archived", "Undo") { unarchiveBill(no) }
+    }
+
+    fun unarchiveBill(no: String) = changeBill(no, { s, b -> repository.archive(s, b, false) }) {
         toast("$no restored")
     }
 
-    fun deleteBill(no: String) {
-        set { s -> s.copy(bills = s.bills.filter { it.no != no }) }
-        toast("$no deleted")
+    /* ---------------- history selection ---------------- */
+
+    fun startSelecting() {
+        selecting = true
+        selection = emptySet()
     }
 
-    fun voidBill(no: String) {
-        set { s -> s.copy(bills = s.bills.map { if (it.no == no) it.copy(status = BillStatus.CANCELLED) else it }) }
-        toast("$no cancelled")
+    fun clearSelection() {
+        selecting = false
+        selection = emptySet()
     }
 
-    fun settleBill(no: String, amount: Double) {
-        set { s ->
-            s.copy(bills = s.bills.map { b ->
-                if (b.no != no) b else {
-                    val paid = round2((b.paid ?: 0.0) + amount)
-                    val status = if (paid >= b.total) BillStatus.PAID else BillStatus.PARTIAL
-                    b.copy(paid = paid, status = status)
-                }
-            })
+    fun toggleBill(no: String) {
+        if (!selecting) startSelecting()
+        selection = if (no in selection) selection - no else selection + no
+    }
+
+    fun archiveSelected() {
+        val bills = state.bills.filter { it.no in selection && !it.archived }
+        if (bills.isEmpty()) return clearSelection()
+        commit({ repository.archiveAll(it, bills, true) }) {
+            clearSelection()
+            toast("${bills.size} bills archived", "Undo") {
+                snack = null
+                unarchiveBills(bills.map { it.no })
+            }
         }
-        toast("Payment recorded for $no")
     }
 
-    fun markPaid(no: String) {
-        set { s -> s.copy(bills = s.bills.map { if (it.no == no) it.copy(status = BillStatus.PAID, paid = it.total) else it }) }
-        toast("$no marked as paid")
+    fun unarchiveBills(nos: List<String>) {
+        val bills = state.bills.filter { it.no in nos && it.archived }
+        if (bills.isEmpty()) return
+        commit({ repository.archiveAll(it, bills, false) }) { toast("${bills.size} bills restored") }
+    }
+
+    fun deleteBill(no: String? = null) {
+        val bills = state.bills.filter { it.archived && (no == null || it.no == no) }
+        if (bills.any { it.outstanding > 0 }) return toast("Settle outstanding bills first")
+        commit({ repository.deleteArchived(it, bills) }) { toast("Archived bills deleted") }
+    }
+
+    fun voidBill(no: String, returnStock: Boolean = true) =
+        changeBill(no, { s, b -> repository.cancelBill(s, b, returnStock) }) {
+            toast("$no cancelled")
+        }
+
+    fun settleBill(no: String, amount: Long, method: PayMethod = PayMethod.CASH) {
+        val due = state.bills.firstOrNull { it.no == no }?.outstanding ?: return
+        if (amount !in 1..due) return toast("Check payment amount")
+        changeBill(no, { s, b -> repository.addPayment(s, b, amount, method) }) {
+            toast("${inr(amount)} recorded for $no")
+        }
+    }
+
+    fun markPaid(no: String, method: PayMethod = PayMethod.CASH) {
+        state.bills.firstOrNull { it.no == no }?.let { settleBill(no, it.outstanding, method) }
+    }
+
+    /** Records money returned to the customer. Never more than the net amount collected. */
+    fun refundBill(no: String, amount: Long, method: PayMethod): Boolean {
+        val bill = state.bills.firstOrNull { it.no == no } ?: return false
+        if (bill.status == BillStatus.CANCELLED) {
+            toast("$no is cancelled")
+            return false
+        }
+        if (amount !in 1..bill.paid) {
+            toast("Enter up to ${inr(bill.paid)}")
+            return false
+        }
+        changeBill(no, { s, b -> repository.addLedger(s, b, LedgerKind.REFUND, amount, method) }) {
+            toast("Refund of ${inr(amount)} recorded for $no")
+        }
+        return true
+    }
+
+    /** Changes which method an earlier payment is credited to. No money moves. */
+    fun correctPayment(no: String, entryId: String, method: PayMethod): Boolean {
+        val bill = state.bills.firstOrNull { it.no == no } ?: return false
+        if (bill.status == BillStatus.CANCELLED || bill.status == BillStatus.REFUNDED) {
+            toast("A closed bill cannot be corrected")
+            return false
+        }
+        val target = bill.payments.firstOrNull { it.id == entryId && it.kind == LedgerKind.PAYMENT }
+        if (target == null) {
+            toast("Choose a recorded payment")
+            return false
+        }
+        if (effectiveMethod(target, bill.payments) == method) {
+            toast("This payment already uses ${method.label}")
+            return false
+        }
+        changeBill(no, { s, b -> repository.correctPayment(s, b, entryId, method) }) {
+            toast("Payment method corrected for $no")
+        }
+        return true
+    }
+
+    /* ---------------- taxes and charges ---------------- */
+
+    fun addCharge(charge: Charge) {
+        set { it.copy(charges = it.charges + charge) }
+        toast(charge.name + " added")
+    }
+
+    fun updateCharge(charge: Charge) {
+        set { s -> s.copy(charges = s.charges.map { if (it.id == charge.id) charge else it }) }
+    }
+
+    fun deleteCharge(id: String) {
+        set { s -> s.copy(charges = s.charges.filter { it.id != id }) }
+        toast("Charge removed from new bills")
+    }
+
+    fun setManualCharge(id: String, value: String) {
+        set { s -> s.copy(manualCharges = s.manualCharges + (id to value)) }
+    }
+
+    /**
+     * The v1.2 app kept one shop-wide registration. It is now explicit: the owner picks the tax
+     * it belongs to, and the old global fields are cleared so the note cannot reappear.
+     */
+    fun assignLegacyRegistration(chargeId: String) {
+        val s = state
+        val name = s.taxRegName.trim()
+        val number = s.taxRegNumber.trim().ifBlank { s.store.taxId.trim() }
+        if (name.isBlank() && number.isBlank()) return
+        set { st ->
+            st.copy(
+                charges = st.charges.map {
+                    if (it.id == chargeId && it.kind == "tax") it.copy(
+                        regName = name.ifBlank { "GSTIN" }.take(30),
+                        regNumber = number.take(50),
+                        showRegOnReceipt = true
+                    ) else it
+                },
+                taxRegName = "", taxRegNumber = "", showTaxId = false,
+                store = st.store.copy(taxId = "")
+            )
+        }
+        toast("Previous registration assigned")
+    }
+
+    /* ---------------- demo data ---------------- */
+
+    fun clearDemoData() {
+        commit({ repository.clearDemo(it) }) {
+            tab("billing")
+            toast("Demo data cleared")
+        }
     }
 
     /* ---------------- products ---------------- */
 
-    fun saveProduct(p: Product) {
+    fun saveProduct(p: Product): Boolean {
+        if (state.products.any { other -> other.id != p.id && other.barcodes.any { it in p.barcodes } }) {
+            toast("Barcode already assigned")
+            return false
+        }
         set { s ->
             s.copy(products = if (s.products.any { it.id == p.id }) s.products.map { if (it.id == p.id) p else it } else listOf(p) + s.products)
         }
+        return state.products.any { it == p }
     }
 
     fun deleteProduct(id: String) {
+        if (state.cart.any { it.productId == id }) return toast("Remove this item from the bill first")
+        val photo = state.products.firstOrNull { it.id == id }?.visual?.takeIf { it.kind == "image" }?.value
         set { s -> s.copy(products = s.products.filter { it.id != id }) }
+        // The picture is only removed once nothing else points at it.
+        if (photo != null && state.products.none { it.visual.kind == "image" && it.visual.value == photo }) {
+            com.snsr.urbill.data.deleteStoredImage(getApplication(), photo)
+        }
         toast("Product deleted")
     }
 
     fun duplicateProduct(p: Product) {
-        val copy = p.copy(id = "${p.id}-copy-${System.currentTimeMillis().toString(36).takeLast(4)}", name = "${p.name} copy")
+        val copy = p.copy(barcodes = emptyList(), id = "${p.id}-copy-${System.currentTimeMillis().toString(36).takeLast(4)}", name = "${p.name} copy")
         set { s -> s.copy(products = listOf(copy) + s.products) }
         toast("${p.name} duplicated")
     }
@@ -591,7 +802,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     /* ---------------- announcements and tutorials ---------------- */
 
     fun unreadAnnouncements(): List<Announcement> =
-        ANNOUNCEMENTS.filter { it.id !in state.announcementsCleared && it.id !in state.announcementsRead }
+        announcements.filter { it.id !in state.announcementsCleared && it.id !in state.announcementsRead }
 
     fun clearAnnouncement(id: String) {
         val wasRead = id in state.announcementsRead
@@ -612,7 +823,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     }
 
     fun markAllAnnouncementsRead() {
-        set { s -> s.copy(announcementsRead = (s.announcementsRead + ANNOUNCEMENTS.map { it.id }).distinct()) }
+        set { s -> s.copy(announcementsRead = (s.announcementsRead + announcements.map { it.id }).distinct()) }
     }
 
     fun startTutorial(id: String) {
@@ -631,12 +842,11 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     fun finishSetup(name: String, address: String, phone: String, gstin: String, logoEmoji: String?) {
         set { s ->
             s.copy(
-                setupDone = true,
                 store = s.store.copy(
                     name = name.ifBlank { "My Store" },
                     address = address,
                     phone = phone,
-                    gstin = gstin,
+                    taxId = gstin,
                     hasLogo = logoEmoji != null,
                     logoEmoji = logoEmoji ?: "🛍️"
                 )
@@ -646,16 +856,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     }
 
     fun startRealBilling(keepSamples: Boolean, demo: Boolean) {
-        set { s ->
-            s.copy(
-                sampleMode = demo,
-                keepSamples = keepSamples,
-                products = if (keepSamples || demo) s.products else emptyList(),
-                bills = if (demo) s.bills else emptyList(),
-                setupDone = true
-            )
+        commit({ repository.finishSetup(it, keepSamples, demo) }) {
+            onboardingStep = 4
         }
-        onboardingStep = 4
     }
 
     fun resetTutorials() {
@@ -666,7 +869,83 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         set { it.copy(store = block(it.store)) }
     }
 
+    /* ---------------- branding images ----------------
+     *
+     * A saved picture has its own file name, so pointing the shop at a new name is enough for
+     * every screen to show the new logo at once. A replaced picture is deleted only when no saved
+     * bill still carries it, so historical receipts keep the logo they were printed with.
+     */
+
+    /** Shows a newly saved logo picture everywhere, without a restart. */
+    fun useLogo(name: String) {
+        val before = state.store
+        setStore { it.copy(hasLogo = true, logoPath = name) }
+        if (state.store != before) releaseBrandImage(before.logoPath?.takeIf { it != name })
+    }
+
+    /** Falls back to an emoji mark and drops the old picture when nothing else uses it. */
+    fun useEmojiLogo(emoji: String) {
+        val before = state.store
+        setStore { it.copy(hasLogo = true, logoEmoji = emoji, logoPath = null) }
+        if (state.store != before) releaseBrandImage(before.logoPath)
+    }
+
+    fun removeLogo() {
+        val before = state.store
+        setStore { it.copy(hasLogo = false, logoPath = null) }
+        if (state.store != before) releaseBrandImage(before.logoPath)
+    }
+
+    /** Deletes a logo file only when the shop and no bill snapshot still point at it. */
+    private fun releaseBrandImage(name: String?) {
+        if (name.isNullOrBlank()) return
+        val stillUsed = state.store.logoPath == name ||
+            state.bills.any { bill -> bill.details?.store?.logoPath == name }
+        if (!stillUsed) com.snsr.urbill.data.deleteStoredImage(getApplication(), name)
+    }
+
+    fun resetChargesToDefaults() {
+        set { it.copy(charges = emptyList()) }
+        toast("All taxes and charges removed")
+    }
+
+    /* ---------------- backup, restore and imports ---------------- */
+
+    /** Reads the committed records for a full backup. */
+    suspend fun exportPayload(): BackupPayload = repository.backupPayload(state)
+
+    /** Applies a verified backup and reloads the shop from committed records. */
+    suspend fun restoreBackup(payload: BackupPayload, mode: RestoreMode): RestoreResult {
+        val result = repository.restore(state, payload, mode)
+        reload()
+        return result
+    }
+
+    /** Adds missing bills after a real file import. Repeated imports are ignored by id and number. */
+    suspend fun importBills(bills: List<Bill>): MergeResult {
+        val result = repository.mergeBills(state, bills)
+        reload()
+        return result
+    }
+
+    /** Adds missing products and categories after a real file import. */
+    suspend fun importProducts(products: List<Product>, categories: List<Category>): MergeResult {
+        val result = repository.mergeProducts(state, products, categories)
+        reload()
+        return result
+    }
+
+    /** Records a real, completed backup on the settings page. */
+    fun markBackupCreated(name: String) {
+        set { it.copy(lastBackup = "$name · ${stampLabel(nowMs())}") }
+    }
+
     fun toggleTheme() {
         set { it.copy(theme = if (it.theme == ThemeMode.DARK || it.theme == ThemeMode.AMOLED) ThemeMode.LIGHT else ThemeMode.DARK) }
     }
 }
+
+fun AppState.resetDraft() = copy(
+    cart = emptyList(), discount = null, customer = Customer(), payMethod = PayMethod.CASH,
+    cashReceived = "", creditPaid = "", customPayName = "", manualCharges = emptyMap(), excludedCharges = emptySet(), lastScan = null
+)

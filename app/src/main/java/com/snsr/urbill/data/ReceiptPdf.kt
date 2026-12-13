@@ -1,0 +1,738 @@
+package com.snsr.urbill.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import com.snsr.urbill.model.Bill
+import com.snsr.urbill.model.BillStatus
+import com.snsr.urbill.model.Money
+import com.snsr.urbill.model.PaperSize
+import com.snsr.urbill.model.PayMethod
+import com.snsr.urbill.model.ReceiptTemplate
+import com.snsr.urbill.model.fmtQty
+import com.snsr.urbill.model.inr
+import com.snsr.urbill.model.label
+import com.snsr.urbill.model.lineAmount
+import com.snsr.urbill.model.registrationLines
+import com.snsr.urbill.model.tone
+import com.snsr.urbill.state.AppState
+import com.snsr.urbill.state.Stroke
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+
+/** Ink used for receipt text, shared by the object and the column painter. */
+private const val INK = 0xFF202420.toInt()
+
+/** Secondary receipt text. */
+private const val MUTED = 0xFF666C63.toInt()
+
+/** Divider colour between receipt sections. */
+private const val LINE = 0xFFDCE1D7.toInt()
+
+/** Lighter divider inside a table. */
+private const val SOFT_LINE = 0xFFEEF1EA.toInt()
+
+/** Faint footer text. */
+private const val FAINT = 0xFF9AA096.toInt()
+
+/**
+ * Renders a bill to a real PDF with Android's own [PdfDocument].
+ *
+ * The layout mirrors the on-screen receipt ([com.snsr.urbill.screens.ReceiptDoc]) block for
+ * block: the same margins, the same two-column header with the logo on the left and the bill
+ * title, status stamp and signature on the right, the same table column widths, the same
+ * right-aligned totals and the same footer spacing. Sizes come from one scale factor, so a
+ * sheet of paper looks like the preview enlarged or reduced.
+ *
+ * Roll paper (58 mm and 80 mm) is one long strip, which is what those printers expect. Sheet
+ * paper is paginated per page size.
+ */
+object ReceiptPdf {
+    /** PostScript points per millimetre: PDF page sizes are in 1/72 inch. */
+    private const val MM = 72f / 25.4f
+
+    /** Page geometry for a paper size, before the receipt body is laid out. */
+    data class PageSize(
+        /** Page width in PostScript points. */
+        val widthPt: Float,
+        /** Fixed page height in points, or 0 for roll paper that grows to fit. */
+        val heightPt: Float,
+        /** True for 58 mm and 80 mm roll paper. */
+        val roll: Boolean
+    )
+
+    /** Margins and font scale that keep the PDF looking like the receipt preview. */
+    data class PreviewGeometry(val margin: Float, val scale: Float)
+
+    /**
+     * The page a receipt is drawn on.
+     *
+     * Roll paper has no fixed height: the receipt is one continuous strip, so the height is
+     * decided from the laid-out body. Sheet paper uses the ISO height for its size.
+     */
+    fun pageSize(paper: PaperSize): PageSize = when (paper) {
+        PaperSize.A4 -> PageSize(210f * MM, 297f * MM, false)
+        PaperSize.A5 -> PageSize(148f * MM, 210f * MM, false)
+        PaperSize.MM80 -> PageSize(80f * MM, 0f, true)
+        PaperSize.MM58 -> PageSize(58f * MM, 0f, true)
+    }
+
+    /**
+     * Margins and scale copied from the preview card.
+     *
+     * The preview draws the receipt on a card of a fixed width, with fixed inside padding. A
+     * paper page is wider, so taking the same fractions of the page width gives the same look.
+     * A4: 336 dp card, 18 dp padding. A5 is shown at 0.84 of that, 80 mm at 0.72 and 58 mm at
+     * 0.60, with 12 dp padding on the narrow roll.
+     */
+    fun previewGeometry(paper: PaperSize, pageWidth: Float): PreviewGeometry {
+        val card = when (paper) {
+            PaperSize.A4 -> 336f
+            PaperSize.A5 -> 282f
+            PaperSize.MM80 -> 242f
+            PaperSize.MM58 -> 202f
+        }
+        val pad = if (paper == PaperSize.MM58) 12f else 18f
+        val margin = pad * pageWidth / card
+        val content = pageWidth - margin * 2
+        return PreviewGeometry(margin, content / (card - pad * 2))
+    }
+
+    /** File name used for the saved and shared receipt. */
+    fun fileName(bill: Bill): String {
+        // Strip separators and leading dots so a bill number can never point outside the folder.
+        val safeNo = bill.no.trim()
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.', '_')
+            .ifBlank { "bill" }
+        return "URbill-$safeNo.pdf"
+    }
+
+    /** Builds the PDF and returns the written file. Throws only if the file cannot be written. */
+    fun build(context: Context, state: AppState, bill: Bill): File {
+        val template = bill.details?.template ?: state.receiptTemplate
+        val paper = bill.details?.paper ?: state.paper
+        val shop = bill.details?.store ?: state.store
+        val showLogo = bill.details?.showLogo ?: state.showLogo
+        val footer = bill.details?.footer
+            ?: state.thanks.takeIf { state.showReceiptFooter }.orEmpty()
+        val signature = bill.details?.let { d -> d.signature.map { Stroke(it) } } ?: state.signature
+        val signatureImage = bill.details?.signatureImage ?: state.signatureImage
+        val showSignature = (bill.details?.showSignature ?: state.showSignature) &&
+            (signature.isNotEmpty() || signatureImage != null) &&
+            (!(bill.details?.signaturePaidOnly ?: state.signaturePaidOnly) || bill.status == BillStatus.PAID)
+
+        val thermal = template == ReceiptTemplate.THERMAL
+        val minimal = template == ReceiptTemplate.MINIMAL
+        val roll = paper == PaperSize.MM58 || paper == PaperSize.MM80
+
+        val sheet = pageSize(paper)
+        val pageWidth = sheet.widthPt
+        val geometry = previewGeometry(paper, pageWidth)
+        val margin = geometry.margin
+        val scale = geometry.scale
+        val contentWidth = pageWidth - margin * 2
+
+        val logo: Bitmap? = if (showLogo && shop.hasLogo) loadStoredImage(context, shop.logoPath, 240) else null
+        val signatureBitmap: Bitmap? = if (showSignature) loadStoredImage(context, signatureImage, 900) else null
+
+        val column = Column(contentWidth, thermal)
+        val header = ArrayList<Block>()
+        val body = ArrayList<Block>()
+        val taxLines = registrationLines(bill.charges).joinToString("\n")
+
+        // --- Shop header -------------------------------------------------
+        if (roll) {
+            header += column.paragraph(shop.name, 15f * scale, true, INK, Align.CENTER, true)
+            if (logo != null) header += column.logo(logo, 30f * scale, center = true)
+            if (shop.address.isNotBlank()) {
+                header += column.paragraph(shop.address, 9f * scale, false, MUTED, Align.CENTER, true)
+            }
+            if (shop.phone.isNotBlank()) {
+                header += column.paragraph(shop.phone, 9f * scale, false, MUTED, Align.CENTER, true)
+            }
+            if (taxLines.isNotBlank()) {
+                header += column.paragraph(taxLines, 8.5f * scale, false, MUTED, Align.CENTER, true)
+            }
+            header += Block(6f * scale) { _, _ -> }
+            header += column.split(bill.no, "${bill.date} ${bill.time}", 9f * scale)
+            header += Block(2f * scale) { _, _ -> }
+            header += column.stamp(bill.status, 8.5f * scale)
+        } else {
+            val leftWidth = contentWidth * 0.62f
+            val rightWidth = contentWidth - leftWidth
+            val left = Column(leftWidth, false)
+            val right = Column(rightWidth, false)
+            val leftBlocks = ArrayList<Block>()
+            val rightBlocks = ArrayList<Block>()
+
+            if (logo != null) {
+                leftBlocks += left.logo(logo, 36f * scale, center = false)
+                leftBlocks += Block(6f * scale) { _, _ -> }
+            }
+            leftBlocks += left.paragraph(shop.name, 16f * scale, true, INK, Align.START, false)
+            if (shop.address.isNotBlank()) {
+                leftBlocks += left.paragraph(shop.address, 9.5f * scale, false, MUTED, Align.START, false)
+            }
+            if (shop.phone.isNotBlank()) {
+                leftBlocks += left.paragraph(shop.phone, 9.5f * scale, false, MUTED, Align.START, false)
+            }
+            if (taxLines.isNotBlank()) {
+                leftBlocks += left.paragraph(taxLines, 9f * scale, false, MUTED, Align.START, false)
+            }
+
+            rightBlocks += right.paragraph(
+                if (bill.charges.any { it.kind == "tax" }) "TAX INVOICE" else "BILL",
+                13f * scale, true, INK, Align.END, false, letterSpacingEm = 0.11f
+            )
+            rightBlocks += right.paragraph(bill.no, 10.5f * scale, false, MUTED, Align.END, false)
+            rightBlocks += right.paragraph(
+                "${bill.date} · ${bill.time}", 9.5f * scale, false, MUTED, Align.END, false
+            )
+            rightBlocks += Block(6f * scale) { _, _ -> }
+            rightBlocks += right.stamp(bill.status, 8.5f * scale, Align.END)
+            if (showSignature) {
+                rightBlocks += Block(5f * scale) { _, _ -> }
+                rightBlocks += right.signature(
+                    signature, signatureBitmap, 84f * scale, 32f * scale, Align.END
+                )
+            }
+
+            header += column.pair(leftBlocks, rightBlocks, rightWidth)
+            header += Block(10f * scale) { _, _ -> }
+            header += column.rule(if (minimal) LINE else SOFT_LINE)
+            header += Block(8f * scale) { _, _ -> }
+        }
+
+        // --- Customer ----------------------------------------------------
+        val showCustomer = !bill.customer.isNullOrBlank() || !bill.phone.isNullOrBlank()
+        if (showCustomer) {
+            if (!bill.customer.isNullOrBlank()) {
+                body += column.textLine("Customer: ${bill.customer}", 10f * scale, MUTED, thermal)
+            }
+            if (!bill.phone.isNullOrBlank()) {
+                body += column.textLine("Customer number: ${bill.phone}", 10f * scale, MUTED, thermal)
+            }
+            body += Block(8f * scale) { _, _ -> }
+        }
+
+        // --- Items -------------------------------------------------------
+        body += column.tableHeader(scale)
+        body += column.rule(LINE)
+        body += Block(5f * scale) { _, _ -> }
+        bill.items.forEach { line ->
+            body += column.itemRow(
+                name = line.name,
+                qty = fmtQty(line.qtyMilli, line.unit, line.customUnit).replace("× ", ""),
+                rate = if (thermal) null else inr(line.ratePaise),
+                amount = inr(lineAmount(line)),
+                scale = scale
+            )
+        }
+        body += Block(6f * scale) { _, _ -> }
+        body += column.rule(LINE)
+        body += Block(7f * scale) { _, _ -> }
+
+        // --- Totals ------------------------------------------------------
+        val subtotal = if (bill.subtotalPaise > 0) bill.subtotalPaise else bill.items.sumOf { lineAmount(it) }
+        body += column.totalRow("Subtotal", inr(subtotal, true), scale)
+        if (bill.discountPaise > 0) body += column.totalRow("Discount", "− ${inr(bill.discountPaise, true)}", scale)
+        bill.charges.forEach { charge ->
+            if (charge.amountPaise != 0L) {
+                val label = if (charge.method == "pct") "${charge.name} ${Money.text(charge.value)}%" else charge.name
+                body += column.totalRow(label, inr(charge.amountPaise, true), scale)
+            }
+        }
+        body += Block(4f * scale) { _, _ -> }
+        body += column.rule(if (minimal) INK else LINE)
+        body += Block(5f * scale) { _, _ -> }
+        body += column.grandTotal(inr(bill.totalPaise, true), scale)
+
+        body += Block(9f * scale) { _, _ -> }
+        body += column.rule(LINE)
+        body += Block(7f * scale) { _, _ -> }
+
+        // --- Payment -----------------------------------------------------
+        val paymentLabel = if (bill.method == PayMethod.CREDIT) bill.methodName ?: bill.method.label
+        else bill.settledMethodName ?: bill.settledMethod?.label ?: bill.methodName ?: bill.method.label
+        body += column.textLine("Payment: $paymentLabel", 10f * scale, MUTED, thermal)
+        if (bill.method == PayMethod.CASH) {
+            bill.details?.receivedPaise?.let { received ->
+                body += column.textLine("Cash received: ${inr(received, true)}", 10f * scale, MUTED, thermal)
+                if (received > bill.totalPaise) {
+                    body += column.textLine("Change: ${inr(received - bill.totalPaise, true)}", 10f * scale, MUTED, thermal)
+                }
+            }
+        }
+        if (bill.method == PayMethod.CREDIT) {
+            body += column.textLine("Paid: ${inr(bill.paid, true)}", 10f * scale, MUTED, thermal)
+            body += column.textLine("Outstanding: ${inr(bill.outstanding, true)}", 10f * scale, MUTED, thermal)
+        }
+        if (bill.refunded > 0) {
+            body += column.textLine("Refunded ${inr(bill.refunded, true)}", 10f * scale, MUTED, thermal)
+        }
+        if (bill.details?.uncertainDemo == true) {
+            body += column.textLine("Legacy demo flag · review required", 9f * scale, MUTED, thermal)
+        }
+        if (bill.manualConfirm) {
+            body += column.textLine("UPI confirmed by shopkeeper. Not bank verified.", 8.5f * scale, MUTED, thermal)
+        }
+        if (bill.demo) {
+            body += column.textLine("Demonstration bill · not a real sale", 8.5f * scale, 0xFF8A5A00.toInt(), thermal)
+        }
+
+        if (showSignature && roll) {
+            body += Block(8f * scale) { _, _ -> }
+            body += column.signature(signature, signatureBitmap, 96f * scale, 30f * scale)
+        }
+
+        // --- Footer ------------------------------------------------------
+        if (footer.isNotBlank()) {
+            body += Block(12f * scale) { _, _ -> }
+            body += column.rule(LINE)
+            body += Block(7f * scale) { _, _ -> }
+            body += column.paragraph(
+                footer,
+                (if (thermal) 9.5f else 10.5f) * scale, false, MUTED, Align.CENTER, thermal
+            )
+            body += column.paragraph("URbill by SNSR", 8f * scale, false, FAINT, Align.CENTER, false)
+        }
+
+        val document = PdfDocument()
+        try {
+            val headerHeight = header.fold(0f) { acc, block -> acc + block.height }
+            val bodyHeight = body.fold(0f) { acc, block -> acc + block.height }
+
+            if (roll) {
+                val height = max(200f, headerHeight + bodyHeight + margin * 2)
+                val page = document.startPage(
+                    PdfDocument.PageInfo.Builder(
+                        pageWidth.toInt(), height.toInt(), 1
+                    ).create()
+                )
+                var y = margin
+                header.forEach { it.draw(page.canvas, y); y += it.height }
+                body.forEach { it.draw(page.canvas, y); y += it.height }
+                document.finishPage(page)
+            } else {
+                var index = 0
+                var pageNo = 1
+                val bottomMargin = margin
+                while (index < body.size || pageNo == 1) {
+                    val page = document.startPage(
+                        PdfDocument.PageInfo.Builder(
+                            pageWidth.toInt(), sheet.heightPt.toInt(), pageNo
+                        ).create()
+                    )
+                    var y = margin
+                    header.forEach { it.draw(page.canvas, y); y += it.height }
+                    var guard = 0
+                    while (index < body.size && y + body[index].height <= sheet.heightPt - bottomMargin && guard < 4000) {
+                        body[index].draw(page.canvas, y)
+                        y += body[index].height
+                        index++
+                        guard++
+                    }
+                    document.finishPage(page)
+                    pageNo++
+                    if (pageNo > 60) break
+                }
+            }
+
+            val dir = File(context.filesDir, "receipts").apply { mkdirs() }
+            val out = File(dir, fileName(bill))
+            val temp = File(dir, "${fileName(bill)}.tmp")
+            java.io.FileOutputStream(temp).use { stream ->
+                document.writeTo(stream)
+                stream.flush()
+                stream.fd.sync()
+            }
+            if (out.exists()) out.delete()
+            check(temp.renameTo(out)) { "Could not finish the PDF file" }
+            return out
+        } finally {
+            document.close()
+            logo?.recycle()
+            signatureBitmap?.recycle()
+        }
+    }
+
+    /** Plain-text receipt used by the text share, with the same wording as the PDF. */
+    fun plainText(state: AppState, bill: Bill): String {
+        val shop = bill.details?.store ?: state.store
+        val footer = bill.details?.footer ?: state.thanks.takeIf { state.showReceiptFooter }.orEmpty()
+        val thermal = (bill.details?.template ?: state.receiptTemplate) == ReceiptTemplate.THERMAL
+        val out = StringBuilder()
+        out.appendLine(shop.name)
+        if (shop.address.isNotBlank()) out.appendLine(shop.address)
+        if (shop.phone.isNotBlank()) out.appendLine(shop.phone)
+        out.appendLine("Bill ${bill.no} · ${bill.date} ${bill.time}")
+        out.appendLine("Status: ${statusLabel(bill.status)}")
+        if (!bill.customer.isNullOrBlank()) out.appendLine("Customer: ${bill.customer}")
+        if (!bill.phone.isNullOrBlank()) out.appendLine("Customer number: ${bill.phone}")
+        out.appendLine("-".repeat(if (thermal) 32 else 40))
+        bill.items.forEach { line ->
+            out.appendLine(
+                "${line.name}  ${fmtQty(line.qtyMilli, line.unit, line.customUnit).replace("× ", "")}  ${inr(lineAmount(line), true)}"
+            )
+        }
+        out.appendLine("-".repeat(if (thermal) 32 else 40))
+        val subtotal = if (bill.subtotalPaise > 0) bill.subtotalPaise else bill.items.sumOf { lineAmount(it) }
+        out.appendLine("Subtotal ${inr(subtotal, true)}")
+        if (bill.discountPaise > 0) out.appendLine("Discount - ${inr(bill.discountPaise, true)}")
+        bill.charges.filter { it.amountPaise != 0L }.forEach { charge ->
+            val label = if (charge.method == "pct") "${charge.name} ${Money.text(charge.value)}%" else charge.name
+            out.appendLine("$label ${inr(charge.amountPaise, true)}")
+        }
+        out.appendLine("TOTAL ${inr(bill.totalPaise, true)}")
+        val paymentLabel = if (bill.method == PayMethod.CREDIT) bill.methodName ?: bill.method.label
+        else bill.settledMethodName ?: bill.settledMethod?.label ?: bill.methodName ?: bill.method.label
+        out.appendLine("Payment: $paymentLabel")
+        if (bill.method == PayMethod.CASH) {
+            bill.details?.receivedPaise?.let { received ->
+                out.appendLine("Cash received: ${inr(received, true)}")
+                if (received > bill.totalPaise) {
+                    out.appendLine("Change: ${inr(received - bill.totalPaise, true)}")
+                }
+            }
+        }
+        val registrations = registrationLines(bill.charges)
+        if (registrations.isNotEmpty()) registrations.forEach { out.appendLine(it) }
+        if (bill.method == PayMethod.CREDIT) {
+            out.appendLine("Paid: ${inr(bill.paid, true)}")
+            out.appendLine("Outstanding: ${inr(bill.outstanding, true)}")
+        }
+        if (bill.refunded > 0) out.appendLine("Refunded ${inr(bill.refunded, true)}")
+        // A hand-confirmed UPI payment is not bank verified, so a text receipt must say so too.
+        if (bill.manualConfirm) out.appendLine("UPI confirmed by shopkeeper. Not bank verified.")
+        if (bill.demo) out.appendLine("Demonstration bill · not a real sale")
+        if (footer.isNotBlank()) {
+            out.appendLine()
+            out.appendLine(footer)
+        }
+        out.append("URbill by SNSR")
+        return out.toString()
+    }
+
+    private fun statusLabel(status: BillStatus): String = when (status) {
+        BillStatus.PAID -> "PAID"
+        BillStatus.PARTIAL -> "PART PAID"
+        BillStatus.UNPAID -> "UNPAID"
+        BillStatus.REFUNDED -> "REFUNDED"
+        BillStatus.CANCELLED -> "CANCELLED"
+        BillStatus.PENDING -> "PENDING"
+        BillStatus.FAILED -> "FAILED"
+    }
+}
+
+/** Stamp colours, copied from the on-screen status stamp. */
+private fun stampTone(tone: String): Triple<Int, Int, Int> = when (tone) {
+    "green" -> Triple(0xFF2E7D4F.toInt(), 0xFF17663A.toInt(), 0xFFEAF6EE.toInt())
+    "amber" -> Triple(0xFFB7791F.toInt(), 0xFF7F5300.toInt(), 0xFFFFF6DC.toInt())
+    "blue" -> Triple(0xFF2F6FB0.toInt(), 0xFF1F5085.toInt(), 0xFFEAF3FF.toInt())
+    "purple" -> Triple(0xFF7E57C2.toInt(), 0xFF573A94.toInt(), 0xFFF3EDFF.toInt())
+    "red" -> Triple(0xFFC0392B.toInt(), 0xFF91281C.toInt(), 0xFFFDECEA.toInt())
+    else -> Triple(0xFF8A9187.toInt(), 0xFF545C53.toInt(), 0xFFF1F3EF.toInt())
+}
+
+/** Vertical stack of drawable pieces, each knowing its own height. */
+private class Block(val height: Float, val draw: (Canvas, Float) -> Unit)
+
+private enum class Align { START, CENTER, END }
+
+/**
+ * Turns receipt content into blocks. Every measurement uses the same paints that draw, so a
+ * wrapped line never overflows the paper, and the column widths match the preview.
+ */
+private class Column(private val width: Float, private val thermal: Boolean) {
+
+    private fun paint(size: Float, bold: Boolean, color: Int, mono: Boolean): Paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            this.color = color
+            typeface = when {
+                mono -> Typeface.MONOSPACE
+                bold -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                else -> Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            }
+        }
+
+    private fun wrap(text: String, p: Paint, maxWidth: Float): List<String> {
+        if (text.isEmpty()) return listOf("")
+        val out = ArrayList<String>()
+        text.split('\n').forEach { raw ->
+            if (raw.isEmpty()) {
+                out += ""
+                return@forEach
+            }
+            var line = ""
+            raw.split(' ').forEach { word ->
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (p.measureText(candidate) <= maxWidth) {
+                    line = candidate
+                } else {
+                    if (line.isNotEmpty()) out += line
+                    var rest = word
+                    while (p.measureText(rest) > maxWidth && rest.length > 1) {
+                        var cut = rest.length
+                        while (cut > 1 && p.measureText(rest.substring(0, cut)) > maxWidth) cut--
+                        out += rest.substring(0, cut)
+                        rest = rest.substring(cut)
+                    }
+                    line = rest
+                }
+            }
+            if (line.isNotEmpty()) out += line
+        }
+        return if (out.isEmpty()) listOf("") else out
+    }
+
+    /** Wraps to at most [maxLines] lines and marks a cut with an ellipsis, like the preview. */
+    private fun fitLines(text: String, p: Paint, maxWidth: Float, maxLines: Int): List<String> {
+        val lines = wrap(text, p, maxWidth)
+        if (lines.size <= maxLines) return lines
+        val kept = lines.take(maxLines).toMutableList()
+        var last = kept.last()
+        while (last.isNotEmpty() && p.measureText("$last…") > maxWidth) last = last.dropLast(1)
+        kept[kept.lastIndex] = "$last…"
+        return kept
+    }
+
+    fun paragraph(
+        text: String,
+        size: Float,
+        bold: Boolean,
+        color: Int,
+        align: Align,
+        mono: Boolean,
+        letterSpacingEm: Float = 0f
+    ): Block {
+        val p = paint(size, bold, color, mono).apply { letterSpacing = letterSpacingEm }
+        val lines = wrap(text, p, width)
+        val lineHeight = size * 1.35f
+        return Block(lines.size * lineHeight + size * 0.25f) { canvas, y ->
+            lines.forEachIndexed { i, line ->
+                val x = when (align) {
+                    Align.START -> 0f
+                    Align.CENTER -> (width - p.measureText(line)) / 2f
+                    Align.END -> width - p.measureText(line)
+                }
+                canvas.drawText(line, x, y + size + i * lineHeight, p)
+            }
+        }
+    }
+
+    /** One short line, used for the payment block. */
+    fun textLine(text: String, size: Float, color: Int, mono: Boolean): Block {
+        val p = paint(size, false, color, mono)
+        return Block(size * 1.45f) { canvas, y -> canvas.drawText(text, 0f, y + size, p) }
+    }
+
+    fun rule(color: Int): Block =
+        Block(0.6f) { canvas, y ->
+            val p = Paint().apply { this.color = color; strokeWidth = 0.6f }
+            canvas.drawLine(0f, y + 0.3f, width, y + 0.3f, p)
+        }
+
+    /** Bill number on the left, date and time on the right, as on thermal paper. */
+    fun split(left: String, right: String, size: Float): Block {
+        val p = paint(size, false, MUTED, true)
+        return Block(size * 1.4f) { canvas, y ->
+            canvas.drawText(left, 0f, y + size, p)
+            canvas.drawText(right, width - p.measureText(right), y + size, p)
+        }
+    }
+
+    fun logo(bitmap: Bitmap, size: Float, center: Boolean): Block {
+        val side = min(size, width)
+        return Block(side + 2f) { canvas, y ->
+            val x = if (center) (width - side) / 2f else 0f
+            canvas.drawBitmap(bitmap, null, RectF(x, y, x + side, y + side), null)
+        }
+    }
+
+    /** Two columns side by side, like the preview header. */
+    fun pair(left: List<Block>, right: List<Block>, rightWidth: Float): Block {
+        val height = max(
+            left.fold(0f) { acc, block -> acc + block.height },
+            right.fold(0f) { acc, block -> acc + block.height }
+        )
+        val rightX = width - rightWidth
+        return Block(height) { canvas, y ->
+            var leftY = y
+            left.forEach { block ->
+                block.draw(canvas, leftY)
+                leftY += block.height
+            }
+            var rightY = y
+            right.forEach { block ->
+                canvas.save()
+                canvas.translate(rightX, 0f)
+                block.draw(canvas, rightY)
+                canvas.restore()
+                rightY += block.height
+            }
+        }
+    }
+
+    /** Status stamp: rounded box, coloured dot and label, tilted like the preview. */
+    fun stamp(status: BillStatus, size: Float, align: Align = Align.START): Block {
+        val (border, fg, bg) = stampTone(status.tone)
+        val label = status.label
+        val p = paint(size, true, fg, false).apply { letterSpacing = 0.07f }
+        val dot = size * 0.45f
+        val dotGap = size * 0.5f
+        val padH = size * 0.65f
+        val padV = size * 0.28f
+        val textWidth = p.measureText(label)
+        val boxWidth = min(width, padH * 2 + dot + dotGap + textWidth)
+        val boxHeight = size + padV * 2 + 1.5f
+        return Block(boxHeight + size * 0.5f) { canvas, y ->
+            val x = when (align) {
+                Align.START -> 0f
+                Align.CENTER -> (width - boxWidth) / 2f
+                Align.END -> width - boxWidth
+            }
+            canvas.save()
+            canvas.rotate(-1.5f, x + boxWidth / 2f, y + boxHeight / 2f)
+            val rect = RectF(x, y, x + boxWidth, y + boxHeight)
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = bg
+                style = Paint.Style.FILL
+            }
+            val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = border
+                style = Paint.Style.STROKE
+                strokeWidth = 1f
+            }
+            canvas.drawRoundRect(rect, size * 0.6f, size * 0.6f, fill)
+            canvas.drawRoundRect(rect, size * 0.6f, size * 0.6f, stroke)
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fg }
+            canvas.drawCircle(x + padH + dot / 2f, y + boxHeight / 2f, dot / 2f, dotPaint)
+            canvas.drawText(label, x + padH + dot + dotGap, y + boxHeight / 2f + size * 0.35f, p)
+            canvas.restore()
+        }
+    }
+
+    /** Uploaded signature picture or drawn strokes, fitted in the same box as the preview. */
+    fun signature(
+        strokes: List<Stroke>,
+        bitmap: Bitmap?,
+        boxWidth: Float,
+        boxHeight: Float,
+        align: Align = Align.START
+    ): Block {
+        val w = min(boxWidth, width)
+        return Block(boxHeight) { canvas, y ->
+            val x0 = when (align) {
+                Align.START -> 0f
+                Align.CENTER -> (width - w) / 2f
+                Align.END -> width - w
+            }
+            if (bitmap != null) {
+                val scale = min(w / bitmap.width, boxHeight / bitmap.height)
+                val dw = bitmap.width * scale
+                val dh = bitmap.height * scale
+                canvas.drawBitmap(bitmap, null, RectF(x0 + w - dw, y, x0 + w, y + dh), null)
+            } else {
+                val path = Path()
+                var started = false
+                strokes.forEach { stroke ->
+                    if (stroke.points.size >= 4) {
+                        started = false
+                        var i = 0
+                        while (i + 1 < stroke.points.size) {
+                            val px = x0 + stroke.points[i] * w
+                            val py = y + stroke.points[i + 1] * boxHeight
+                            if (!started) {
+                                path.moveTo(px, py)
+                                started = true
+                            } else {
+                                path.lineTo(px, py)
+                            }
+                            i += 2
+                        }
+                    }
+                }
+                val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = INK
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1.6f
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                canvas.drawPath(path, ink)
+            }
+        }
+    }
+
+    /* Column widths as fractions of the preview's 300 dp content width. */
+    private fun amountWidth() = width * 64f / 300f
+    private fun rateWidth() = width * 54f / 300f
+    private fun qtyWidth() = width * 52f / 300f
+
+    fun tableHeader(scale: Float): Block {
+        val size = 8.5f * scale
+        val p = paint(size, true, MUTED, false).apply { letterSpacing = 0.06f }
+        val amountW = amountWidth()
+        val rateW = rateWidth()
+        return Block(size * 1.7f) { canvas, y ->
+            canvas.drawText("ITEM", 0f, y + size, p)
+            canvas.drawText("QTY", width - amountW - rateW - p.measureText("QTY"), y + size, p)
+            canvas.drawText("RATE", width - amountW - p.measureText("RATE"), y + size, p)
+            canvas.drawText("AMOUNT", width - p.measureText("AMOUNT"), y + size, p)
+        }
+    }
+
+    fun itemRow(name: String, qty: String, rate: String?, amount: String, scale: Float): Block {
+        val size = 10f * scale
+        val namePaint = paint(size, false, INK, thermal)
+        val muted = paint(size, false, MUTED, thermal)
+        val amountW = amountWidth()
+        val rateW = rateWidth()
+        val qtyW = qtyWidth()
+        val nameWidth = width - amountW - rateW - qtyW
+        val lines = fitLines(name, namePaint, nameWidth - 3f, 2)
+        val lineHeight = size * 1.4f
+        return Block(lines.size * lineHeight + 2f * scale) { canvas, y ->
+            lines.forEachIndexed { i, line ->
+                canvas.drawText(line, 0f, y + size + i * lineHeight, namePaint)
+            }
+            val baseline = y + size
+            canvas.drawText(qty, width - amountW - rateW - muted.measureText(qty), baseline, muted)
+            if (rate != null) canvas.drawText(rate, width - amountW - muted.measureText(rate), baseline, muted)
+            canvas.drawText(amount, width - namePaint.measureText(amount), baseline, namePaint)
+        }
+    }
+
+    fun totalRow(label: String, value: String, scale: Float): Block {
+        val size = 10f * scale
+        val muted = paint(size, false, MUTED, thermal)
+        val strong = paint(size, false, INK, thermal)
+        val gap = 16f * scale
+        return Block(size * 1.5f) { canvas, y ->
+            val valueX = width - strong.measureText(value)
+            canvas.drawText(label, valueX - gap - muted.measureText(label), y + size, muted)
+            canvas.drawText(value, valueX, y + size, strong)
+        }
+    }
+
+    fun grandTotal(value: String, scale: Float): Block {
+        val labelSize = 13f * scale
+        val valueSize = 16f * scale
+        val labelPaint = paint(labelSize, true, INK, thermal)
+        val valuePaint = paint(valueSize, true, INK, thermal)
+        val gap = 14f * scale
+        return Block(valueSize * 1.5f) { canvas, y ->
+            val valueX = width - valuePaint.measureText(value)
+            canvas.drawText("TOTAL", valueX - gap - labelPaint.measureText("TOTAL"), y + valueSize, labelPaint)
+            canvas.drawText(value, valueX, y + valueSize, valuePaint)
+        }
+    }
+}

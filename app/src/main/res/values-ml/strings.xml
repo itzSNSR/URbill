@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="t_billing" formatted="false">ബില്ലിംഗ്</string>
+    <string name="t_items" formatted="false">ഉൽപ്പന്നങ്ങൾ</string>
+    <string name="t_history" formatted="false">ബിൽ ചരിത്രം</string>
+    <string name="t_statistics" formatted="false">സ്ഥിതിവിവരക്കണക്കുകൾ</string>
+    <string name="t_settings" formatted="false">ക്രമീകരണങ്ങൾ</string>
+    <string name="t_back" formatted="false">തിരികെ</string>
+    <string name="t_close" formatted="false">അടയ്ക്കുക</string>
+    <string name="t_cancel" formatted="false">റദ്ദാക്കുക</string>
+    <string name="t_done" formatted="false">പൂർത്തിയായി</string>
+    <string name="t_save" formatted="false">സംരക്ഷിക്കുക</string>
+    <string name="t_add" formatted="false">ചേർക്കുക</string>
+    <string name="t_edit" formatted="false">തിരുത്തുക</string>
+    <string name="t_remove" formatted="false">നീക്കുക</string>
+    <string name="t_delete" formatted="false">ഇല്ലാതാക്കുക</string>
+    <string name="t_keep" formatted="false">നിലനിർത്തുക</string>
+    <string name="t_clear" formatted="false">മായ്ക്കുക</string>
+    <string name="t_clear_all" formatted="false">എല്ലാം മായ്ക്കുക</string>
+    <string name="t_undo" formatted="false">പഴയപടിയാക്കുക</string>
+    <string name="t_reset" formatted="false">പുനഃക്രമീകരിക്കുക</string>
+    <string name="t_retry" formatted="false">വീണ്ടും ശ്രമിക്കുക</string>
+    <string name="t_search" formatted="false">തിരയുക</string>
+    <string name="t_more_options" formatted="false">കൂടുതൽ ഓപ്ഷനുകൾ</string>
+    <string name="t_optional" formatted="false">ഐച്ഛികം</string>
+    <string name="t_default" formatted="false">സ്ഥിരസ്ഥിതി</string>
+    <string name="t_all" formatted="false">എല്ലാം</string>
+    <string name="t_on" formatted="false">ഓൺ</string>
+    <string name="t_off" formatted="false">ഓഫ്</string>
+    <string name="t_next" formatted="false">അടുത്തത്</string>
+    <string name="t_skip" formatted="false">ഒഴിവാക്കുക</string>
+    <string name="t_continue" formatted="false">തുടരുക</string>
+    <string name="t_create_store" formatted="false">കട സൃഷ്ടിക്കുക</string>
+    <string name="t_restore_backup" formatted="false">ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക</string>
+    <string name="t_set_up_your_store" formatted="false">നിങ്ങളുടെ കട ക്രമീകരിക്കുക</string>
+    <string name="t_store_name" formatted="false">കടയുടെ പേര്</string>
+    <string name="t_address" formatted="false">വിലാസം</string>
+    <string name="t_phone_number" formatted="false">ഫോൺ നമ്പർ</string>
+    <string name="t_store_logo" formatted="false">കടയുടെ ലോഗോ</string>
+    <string name="t_sample_catalogue" formatted="false">മാതൃകാ ഉൽപ്പന്ന പട്ടിക</string>
+    <string name="t_explore_demo" formatted="false">ഡെമോ പരീക്ഷിക്കുക</string>
+    <string name="t_start_real_billing" formatted="false">യഥാർഥ ബില്ലിംഗ് തുടങ്ങുക</string>
+    <string name="t_demo_catalogue" formatted="false">ഡെമോ ഉൽപ്പന്ന പട്ടിക</string>
+    <string name="t_demo" formatted="false">ഡെമോ</string>
+    <string name="t_sample_data" formatted="false">മാതൃകാ ഡാറ്റ</string>
+    <string name="t_new_bill" formatted="false">പുതിയ ബിൽ</string>
+    <string name="t_current_bill" formatted="false">നിലവിലെ ബിൽ</string>
+    <string name="t_view_bill" formatted="false">ബിൽ കാണുക</string>
+    <string name="t_list" formatted="false">പട്ടിക</string>
+    <string name="t_grid" formatted="false">ഗ്രിഡ്</string>
+    <string name="t_list_layout" formatted="false">പട്ടിക രൂപം</string>
+    <string name="t_grid_layout" formatted="false">ഗ്രിഡ് രൂപം</string>
+    <string name="t_search_products_or_barcode" formatted="false">ഉൽപ്പന്നമോ ബാർകോഡോ തിരയുക</string>
+    <string name="t_no_matching_products" formatted="false">പൊരുത്തപ്പെടുന്ന ഉൽപ്പന്നങ്ങളില്ല</string>
+    <string name="t_add_your_first_product" formatted="false">ആദ്യ ഉൽപ്പന്നം ചേർക്കുക</string>
+    <string name="t_add_item" formatted="false">ഉൽപ്പന്നം ചേർക്കുക</string>
+    <string name="t_add_existing_items" formatted="false">നിലവിലുള്ള ഉൽപ്പന്നങ്ങൾ ചേർക്കുക</string>
+    <string name="t_categories" formatted="false">വിഭാഗങ്ങൾ</string>
+    <string name="t_category_name" formatted="false">വിഭാഗത്തിന്റെ പേര്</string>
+    <string name="t_manage_categories" formatted="false">വിഭാഗങ്ങൾ നിയന്ത്രിക്കുക</string>
+    <string name="t_add_category" formatted="false">വിഭാഗം ചേർക്കുക</string>
+    <string name="t_new_category" formatted="false">പുതിയ വിഭാഗം</string>
+    <string name="t_rename_category" formatted="false">വിഭാഗത്തിന്റെ പേര് മാറ്റുക</string>
+    <string name="t_reorder_categories" formatted="false">വിഭാഗങ്ങളുടെ ക്രമം മാറ്റുക</string>
+    <string name="t_delete_category" formatted="false">വിഭാഗം ഇല്ലാതാക്കുക</string>
+    <string name="t_default_category" formatted="false">സ്ഥിരസ്ഥിതി വിഭാഗം</string>
+    <string name="t_set_as_default" formatted="false">സ്ഥിരസ്ഥിതിയാക്കുക</string>
+    <string name="t_quantity" formatted="false">അളവ്</string>
+    <string name="t_decrease" formatted="false">കുറയ്ക്കുക</string>
+    <string name="t_increase" formatted="false">കൂട്ടുക</string>
+    <string name="t_edit_rate" formatted="false">നിരക്ക് തിരുത്തുക</string>
+    <string name="t_custom_price" formatted="false">ഇഷ്ടാനുസൃത വില</string>
+    <string name="t_final_selling_price" formatted="false">അന്തിമ വിൽപ്പന വില</string>
+    <string name="t_keep_custom_total" formatted="false">നിശ്ചയിച്ച മൊത്തം നിലനിർത്തുക</string>
+    <string name="t_recalculate" formatted="false">വീണ്ടും കണക്കാക്കുക</string>
+    <string name="t_clear_current_bill" formatted="false">നിലവിലെ ബിൽ മായ്ക്കുക</string>
+    <string name="t_bill_is_empty" formatted="false">ബിൽ ശൂന്യമാണ്</string>
+    <string name="t_new_product" formatted="false">പുതിയ ഉൽപ്പന്നം</string>
+    <string name="t_edit_product" formatted="false">ഉൽപ്പന്നം തിരുത്തുക</string>
+    <string name="t_save_product" formatted="false">ഉൽപ്പന്നം സംരക്ഷിക്കുക</string>
+    <string name="t_save_changes" formatted="false">മാറ്റങ്ങൾ സംരക്ഷിക്കുക</string>
+    <string name="t_product_name" formatted="false">ഉൽപ്പന്നത്തിന്റെ പേര്</string>
+    <string name="t_sell_by" formatted="false">വിൽപ്പന അളവുകോൽ</string>
+    <string name="t_item" formatted="false">എണ്ണം</string>
+    <string name="t_weight" formatted="false">ഭാരം</string>
+    <string name="t_volume" formatted="false">അളവ് (ദ്രാവകം)</string>
+    <string name="t_length" formatted="false">നീളം</string>
+    <string name="t_time" formatted="false">സമയം</string>
+    <string name="t_custom" formatted="false">ഇഷ്ടാനുസൃതം</string>
+    <string name="t_unit_name" formatted="false">അളവുകോലിന്റെ പേര്</string>
+    <string name="t_piece" formatted="false">എണ്ണം</string>
+    <string name="t_kilogram" formatted="false">കിലോഗ്രാം</string>
+    <string name="t_gram" formatted="false">ഗ്രാം</string>
+    <string name="t_milligram" formatted="false">മില്ലിഗ്രാം</string>
+    <string name="t_litre" formatted="false">ലിറ്റർ</string>
+    <string name="t_millilitre" formatted="false">മില്ലിലിറ്റർ</string>
+    <string name="t_metre" formatted="false">മീറ്റർ</string>
+    <string name="t_centimetre" formatted="false">സെന്റിമീറ്റർ</string>
+    <string name="t_foot" formatted="false">അടി</string>
+    <string name="t_dozen" formatted="false">ഡസൻ</string>
+    <string name="t_pair" formatted="false">ജോഡി</string>
+    <string name="t_packet" formatted="false">പാക്കറ്റ്</string>
+    <string name="t_box" formatted="false">പെട്ടി</string>
+    <string name="t_minute" formatted="false">മിനിറ്റ്</string>
+    <string name="t_hour" formatted="false">മണിക്കൂർ</string>
+    <string name="t_day" formatted="false">ദിവസം</string>
+    <string name="t_price" formatted="false">വില</string>
+    <string name="t_cost_price" formatted="false">വാങ്ങിയ വില</string>
+    <string name="t_open_price" formatted="false">വിൽപ്പന സമയത്ത് നിശ്ചയിക്കുന്ന വില</string>
+    <string name="t_billing_preview" formatted="false">ബില്ലിംഗ് മാതൃക</string>
+    <string name="t_visual" formatted="false">ചിത്രം</string>
+    <string name="t_search_online" formatted="false">ഓൺലൈനിൽ തിരയുക</string>
+    <string name="t_image_url" formatted="false">ചിത്രത്തിന്റെ URL</string>
+    <string name="t_gallery" formatted="false">ഗാലറി</string>
+    <string name="t_remove_image" formatted="false">ചിത്രം നീക്കുക</string>
+    <string name="t_crop_image" formatted="false">ചിത്രം മുറിക്കുക</string>
+    <string name="t_rotate" formatted="false">തിരിക്കുക</string>
+    <string name="t_colour" formatted="false">നിറം</string>
+    <string name="t_custom_colour" formatted="false">ഇഷ്ടാനുസൃത നിറം</string>
+    <string name="t_special_pricing" formatted="false">പ്രത്യേക വിലനിർണ്ണയം</string>
+    <string name="t_remove_rule" formatted="false">നിയമം നീക്കുക</string>
+    <string name="t_barcodes" formatted="false">ബാർകോഡുകൾ</string>
+    <string name="t_enter_barcode" formatted="false">ബാർകോഡ് നൽകുക</string>
+    <string name="t_remove_barcode" formatted="false">ബാർകോഡ് നീക്കുക</string>
+    <string name="t_duplicate" formatted="false">പകർപ്പ് സൃഷ്ടിക്കുക</string>
+    <string name="t_archive_product" formatted="false">ഉൽപ്പന്നം ആർക്കൈവ് ചെയ്യുക</string>
+    <string name="t_delete_product" formatted="false">ഉൽപ്പന്നം ഇല്ലാതാക്കുക</string>
+    <string name="t_edit_price" formatted="false">വില തിരുത്തുക</string>
+    <string name="t_remove_item" formatted="false">ഉൽപ്പന്നം നീക്കുക</string>
+    <string name="t_remove_all" formatted="false">എല്ലாம் நீക്കുക</string>
+    <string name="t_subtotal" formatted="false">ഉപമൊത്തം</string>
+    <string name="t_discount" formatted="false">വിലക്കുറവ്</string>
+    <string name="t_discount_percentage" formatted="false">വിലക്കുറവ് ശതമാനം</string>
+    <string name="t_discount_amount" formatted="false">വിലക്കുറവ് തുക</string>
+    <string name="t_grand_total" formatted="false">ആകെ തുക</string>
+    <string name="t_total" formatted="false">ആകെ</string>
+    <string name="t_customer" formatted="false">ഉപഭോക്താവ്</string>
+    <string name="t_customer_name" formatted="false">ഉപഭോക്താവിന്റെ പേര്</string>
+    <string name="t_whatsapp_number" formatted="false">ഉപഭോക്താവിന്റെ നമ്പർ</string>
+    <string name="t_both_fields_are_optional" formatted="false">രണ്ട് വിവരങ്ങളും ഐച്ഛികമാണ്</string>
+    <string name="t_checkout" formatted="false">പേയ്മെന്റ്</string>
+    <string name="t_payment_method" formatted="false">പേയ്മെന്റ് രീതി</string>
+    <string name="t_cash" formatted="false">പണം</string>
+    <string name="t_credit" formatted="false">കടം</string>
+    <string name="t_pay_later" formatted="false">പിന്നീട് അടയ്ക്കുക</string>
+    <string name="t_paid_now" formatted="false">ഇപ്പോൾ അടച്ചത്</string>
+    <string name="t_amount_received" formatted="false">ലഭിച്ച തുക</string>
+    <string name="t_change_to_return" formatted="false">തിരികെ നൽകേണ്ട ബാക്കി</string>
+    <string name="t_exact" formatted="false">കൃത്യമായ തുക</string>
+    <string name="t_outstanding" formatted="false">അടയ്ക്കാനുള്ള ബാക്കി</string>
+    <string name="t_amount_paid_now" formatted="false">ഇപ്പോൾ അടയ്ക്കുന്ന തുക</string>
+    <string name="t_show_payment_qr" formatted="false">പേയ്മെന്റ് QR കാണിക്കുക</string>
+    <string name="t_hide_qr" formatted="false">QR മറയ്ക്കുക</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">കടയുടമയുടെ സ്ഥിരീകരണം മാത്രം</string>
+    <string name="t_confirm_payment" formatted="false">പേയ്മെന്റ് സ്ഥിരീകരിക്കണോ?</string>
+    <string name="t_i_received_it" formatted="false">പണം ലഭിച്ചു</string>
+    <string name="t_not_yet" formatted="false">ഇതുവരെ ഇല്ല</string>
+    <string name="t_bill_complete" formatted="false">ബിൽ പൂർത്തിയായി</string>
+    <string name="t_bill_saved" formatted="false">ബിൽ സംരക്ഷിച്ചു</string>
+    <string name="t_back_to_billing" formatted="false">ബില്ലിംഗിലേക്ക് മടങ്ങുക</string>
+    <string name="t_paid" formatted="false">അടച്ചു</string>
+    <string name="t_unpaid" formatted="false">അടച്ചിട്ടില്ല</string>
+    <string name="t_partially_paid" formatted="false">ഭാഗികമായി അടച്ചു</string>
+    <string name="t_pending" formatted="false">തീർപ്പാകാത്തത്</string>
+    <string name="t_refunded" formatted="false">പണം തിരികെ നൽകി</string>
+    <string name="t_cancelled" formatted="false">റദ്ദാക്കി</string>
+    <string name="t_failed" formatted="false">പരാജയപ്പെട്ടു</string>
+    <string name="t_receipt" formatted="false">രസീത്</string>
+    <string name="t_view_receipt" formatted="false">രസീത് കാണുക</string>
+    <string name="t_receipt_actions" formatted="false">രസീത് ഓപ്ഷനുകൾ</string>
+    <string name="t_save_pdf" formatted="false">PDF സംരക്ഷിക്കുക</string>
+    <string name="t_share_pdf" formatted="false">PDF പങ്കിടുക</string>
+    <string name="t_share_text" formatted="false">ടെക്സ്റ്റ് പങ്കിടുക</string>
+    <string name="t_print" formatted="false">പ്രിന്റ് ചെയ്യുക</string>
+    <string name="t_share" formatted="false">പങ്കിടുക</string>
+    <string name="t_filter" formatted="false">ഫിൽട്ടർ</string>
+    <string name="t_sort_bills" formatted="false">ബില്ലുകളുടെ ക്രമം മാറ്റുക</string>
+    <string name="t_newest_first" formatted="false">പുതിയത് ആദ്യം</string>
+    <string name="t_oldest_first" formatted="false">പഴയത് ആദ്യം</string>
+    <string name="t_highest_amount" formatted="false">ഏറ്റവും കൂടിയ തുക</string>
+    <string name="t_lowest_amount" formatted="false">ഏറ്റവും കുറഞ്ഞ തുക</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">ബിൽ നമ്പറോ ഉപഭോക്താവിനെയോ തിരയുക</string>
+    <string name="t_no_bills_here" formatted="false">ഇവിടെ ബില്ലുകളില്ല</string>
+    <string name="t_archive" formatted="false">ആർക്കൈവ് ചെയ്യുക</string>
+    <string name="t_unarchive" formatted="false">ആർക്കൈവിൽ നിന്ന് തിരിച്ചെടുക്കുക</string>
+    <string name="t_archived_bills" formatted="false">ആർക്കൈവ് ചെയ്ത ബില്ലുകൾ</string>
+    <string name="t_settle_credit" formatted="false">കടം തീർക്കുക</string>
+    <string name="t_record_payment" formatted="false">പേയ്മെന്റ് രേഖപ്പെടുത്തുക</string>
+    <string name="t_mark_as_paid" formatted="false">അടച്ചതായി രേഖപ്പെടുത്തുക</string>
+    <string name="t_cancel_bill" formatted="false">ബിൽ റദ്ദാക്കുക</string>
+    <string name="t_import_history" formatted="false">ബിൽ ചരിത്രം ഇമ്പോർട്ട് ചെയ്യുക</string>
+    <string name="t_export_history" formatted="false">ബിൽ ചരിത്രം എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="t_import" formatted="false">ഇമ്പോർട്ട് ചെയ്യുക</string>
+    <string name="t_export" formatted="false">എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="t_format" formatted="false">ഫോർമാറ്റ്</string>
+    <string name="t_preview" formatted="false">മുൻകാഴ്ച</string>
+    <string name="t_include_archived_bills" formatted="false">ആർക്കൈവ് ചെയ്ത ബില്ലുകളും ഉൾപ്പെടുത്തുക</string>
+    <string name="t_today" formatted="false">ഇന്ന്</string>
+    <string name="t_yesterday" formatted="false">ഇന്നലെ</string>
+    <string name="t_this_week" formatted="false">ഈ ആഴ്ച</string>
+    <string name="t_this_month" formatted="false">ഈ മാസം</string>
+    <string name="t_net_sales" formatted="false">അറ്റ വിൽപ്പന</string>
+    <string name="t_gross_sales" formatted="false">മൊത്ത വിൽപ്പന</string>
+    <string name="t_discounts" formatted="false">വിലക്കുറവുകൾ</string>
+    <string name="t_collected" formatted="false">ലഭിച്ച തുക</string>
+    <string name="t_refunds" formatted="false">തിരികെ നൽകിയ തുക</string>
+    <string name="t_bills" formatted="false">ബില്ലുകൾ</string>
+    <string name="t_average_bill" formatted="false">ശരാശരി ബിൽ തുക</string>
+    <string name="t_estimated_profit" formatted="false">കണക്കാക്കിയ ലാഭം</string>
+    <string name="t_hourly_sales" formatted="false">മണിക്കൂർ അടിസ്ഥാനത്തിലുള്ള വിൽപ്പന</string>
+    <string name="t_30_day_trend" formatted="false">30 ദിവസത്തെ പ്രവണത</string>
+    <string name="t_payment_split" formatted="false">പേയ്മെന്റ് രീതി തിരിച്ചുള്ള കണക്ക്</string>
+    <string name="t_best_products" formatted="false">കൂടുതൽ വിറ്റ ഉൽപ്പന്നങ്ങൾ</string>
+    <string name="t_best_categories" formatted="false">കൂടുതൽ വിറ്റ വിഭാഗങ്ങൾ</string>
+    <string name="t_export_report" formatted="false">റിപ്പോർട്ട് എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="t_scan_barcode" formatted="false">ബാർകോഡ് സ്കാൻ ചെയ്യുക</string>
+    <string name="t_close_scanner" formatted="false">സ്കാനർ അടയ്ക്കുക</string>
+    <string name="t_continuous_scanning" formatted="false">തുടർച്ചയായ സ്കാനിംഗ്</string>
+    <string name="t_torch" formatted="false">ഫ്ലാഷ് ലൈറ്റ്</string>
+    <string name="t_enter_barcode_manually" formatted="false">ബാർകോഡ് സ്വയം നൽകുക</string>
+    <string name="t_last_scan" formatted="false">അവസാന സ്കാൻ</string>
+    <string name="t_unknown_barcode" formatted="false">തിരിച്ചറിയാത്ത ബാർകോഡ്</string>
+    <string name="t_create_product" formatted="false">ഉൽപ്പന്നം സൃഷ്ടിക്കുക</string>
+    <string name="t_link_existing" formatted="false">നിലവിലുള്ള ഉൽപ്പന്നവുമായി ബന്ധിപ്പിക്കുക</string>
+    <string name="t_sound_after_a_scan" formatted="false">സ്കാനിന് ശേഷം ശബ്ദം</string>
+    <string name="t_vibration_after_a_scan" formatted="false">സ്കാനിന് ശേഷം വൈബ്രേഷൻ</string>
+    <string name="t_store_branding" formatted="false">കടയും ബ്രാൻഡിംഗും</string>
+    <string name="t_appearance" formatted="false">രൂപഭാവം</string>
+    <string name="t_theme" formatted="false">തീം</string>
+    <string name="t_light" formatted="false">വെളിച്ചമുള്ള തീം</string>
+    <string name="t_dark" formatted="false">ഇരുണ്ട തീം</string>
+    <string name="t_follow_system" formatted="false">ഫോണിന്റെ തീം പിന്തുടരുക</string>
+    <string name="t_amoled_black" formatted="false">AMOLED കറുപ്പ്</string>
+    <string name="t_accent_colour" formatted="false">പ്രധാന നിറം</string>
+    <string name="t_billing_preferences" formatted="false">ബില്ലിംഗ് മുൻഗണനകൾ</string>
+    <string name="t_bill_number_prefix" formatted="false">ബിൽ നമ്പർ പ്രിഫിക്സ്</string>
+    <string name="t_payments" formatted="false">പേയ്മെന്റുകൾ</string>
+    <string name="t_barcode_scanner" formatted="false">ബാർകോഡും സ്കാനറും</string>
+    <string name="t_barcode_billing" formatted="false">ബാർകോഡ് ബില്ലിംഗ്</string>
+    <string name="t_receipt_printing" formatted="false">രസീതും പ്രിന്റിംഗും</string>
+    <string name="t_receipt_templates" formatted="false">രസീത് മാതൃകകൾ</string>
+    <string name="t_modern" formatted="false">ആധുനികം</string>
+    <string name="t_minimal" formatted="false">ലളിതം</string>
+    <string name="t_thermal" formatted="false">തെർമൽ</string>
+    <string name="t_paper_size" formatted="false">പേപ്പർ വലുപ്പം</string>
+    <string name="t_printer" formatted="false">പ്രിന്റർ</string>
+    <string name="t_printer_name" formatted="false">പ്രിന്ററിന്റെ പേര്</string>
+    <string name="t_not_connected" formatted="false">ബന്ധിപ്പിച്ചിട്ടില്ല</string>
+    <string name="t_send_test_page" formatted="false">ടെസ്റ്റ് പേജ് അയയ്ക്കുക</string>
+    <string name="t_show_logo_on_receipts" formatted="false">രസീതിൽ ലോഗോ കാണിക്കുക</string>
+    <string name="t_signature" formatted="false">ഒപ്പ്</string>
+    <string name="t_draw_with_your_finger" formatted="false">വിരൽ കൊണ്ട് വരയ്ക്കുക</string>
+    <string name="t_sign_here" formatted="false">ഇവിടെ ഒപ്പിടുക</string>
+    <string name="t_show_signature" formatted="false">ഒപ്പ് കാണിക്കുക</string>
+    <string name="t_paid_receipts_only" formatted="false">അടച്ച രസീതുകളിൽ മാത്രം</string>
+    <string name="t_upload_signature_image" formatted="false">ഒപ്പിന്റെ ചിത്രം അപ്‌ലോഡ് ചെയ്യുക</string>
+    <string name="t_receipt_footer" formatted="false">രസീതിന്റെ അടിക്കുറിപ്പ്</string>
+    <string name="t_language" formatted="false">ഭാഷ</string>
+    <string name="t_app_language" formatted="false">ആപ്പിന്റെ ഭാഷ</string>
+    <string name="t_data_storage" formatted="false">ഡാറ്റയും സംഭരണവും</string>
+    <string name="t_backup_restore" formatted="false">ബാക്കപ്പും പുനഃസ്ഥാപിക്കലും</string>
+    <string name="t_last_backup" formatted="false">അവസാന ബാക്കപ്പ്</string>
+    <string name="t_back_up_now" formatted="false">ഇപ്പോൾ ബാക്കപ്പ് എടുക്കുക</string>
+    <string name="t_local_file" formatted="false">ലോക്കൽ ഫയൽ</string>
+    <string name="t_merge" formatted="false">ലയിപ്പിക്കുക</string>
+    <string name="t_replace" formatted="false">പകരം വയ്ക്കുക</string>
+    <string name="t_help" formatted="false">സഹായം</string>
+    <string name="t_tutorials" formatted="false">ഉപയോഗപാഠങ്ങൾ</string>
+    <string name="t_quick_guide" formatted="false">ദ്രുത മാർഗ്ഗനിർദ്ദേശം</string>
+    <string name="t_replay" formatted="false">വീണ്ടും കാണുക</string>
+    <string name="t_announcements" formatted="false">അറിയിപ്പുകൾ</string>
+    <string name="t_developer_announcements" formatted="false">ഡെവലപ്പർ അറിയിപ്പുകൾ</string>
+    <string name="t_mark_all_as_read" formatted="false">എല്ലാം വായിച്ചതായി രേഖപ്പെടുത്തുക</string>
+    <string name="t_no_announcements" formatted="false">അറിയിപ്പുകളില്ല</string>
+    <string name="t_mark_read" formatted="false">വായിച്ചതായി രേഖപ്പെടുത്തുക</string>
+    <string name="t_about_urbill" formatted="false">URbill-നെക്കുറിച്ച്</string>
+    <string name="t_developer" formatted="false">ഡെവലപ്പർ</string>
+    <string name="t_app_version" formatted="false">ആപ്പ് പതിപ്പ്</string>
+    <string name="t_check_for_update" formatted="false">അപ്ഡേറ്റ് പരിശോധിക്കുക</string>
+    <string name="t_installed_version" formatted="false">ഇൻസ്റ്റാൾ ചെയ്ത പതിപ്പ്</string>
+    <string name="t_update_found" formatted="false">അപ്ഡേറ്റ് ലഭ്യമാണ്</string>
+    <string name="t_download_update" formatted="false">അപ്ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുക</string>
+    <string name="t_install_update" formatted="false">അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുക</string>
+    <string name="t_up_to_date" formatted="false">ഏറ്റവും പുതിയ പതിപ്പാണ്</string>
+    <string name="t_no_newer_version_was_found" formatted="false">പുതിയ പതിപ്പ് കണ്ടെത്തിയില്ല.</string>
+    <string name="t_network_unavailable" formatted="false">നെറ്റ്‌വർക്ക് ലഭ്യമല്ല</string>
+    <string name="t_offline" formatted="false">ഓഫ്‌ലൈൻ</string>
+    <string name="t_download" formatted="false">ഡൗൺലോഡ് ചെയ്യുക</string>
+    <string name="t_later" formatted="false">പിന്നീട്</string>
+    <string name="t_enter_a_product_name" formatted="false">ഉൽപ്പന്നത്തിന്റെ പേര് നൽകുക</string>
+    <string name="t_enter_a_store_name" formatted="false">കടയുടെ പേര് നൽകുക</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">പൂജ്യത്തേക്കാൾ വലിയ അളവ് നൽകുക</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">ഈ ഉൽപ്പന്നത്തിന് പൂർണ്ണസംഖ്യകൾ ഉപയോഗിക്കുക</string>
+    <string name="t_enter_a_valid_rate" formatted="false">സാധുവായ നിരക്ക് നൽകുക</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">പൂജ്യത്തേക്കാൾ വലിയ വിലക്കുറവ് നൽകുക</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">ശതമാനം 100-ൽ കൂടരുത്</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">വിലക്കുറവ് ഉപമൊത്തത്തേക്കാൾ കൂടരുത്</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">അടച്ച തുക ബിൽ തുകയേക്കാൾ കൂടരുത്</string>
+    <string name="t_your_bill_is_empty" formatted="false">നിങ്ങളുടെ ബിൽ ശൂന്യമാണ്</string>
+    <string name="t_bill_not_found" formatted="false">ബിൽ കണ്ടെത്തിയില്ല</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">അത് ഇല്ലാതാക്കിയിരിക്കാം.</string>
+    <string name="t_barcode_already_used" formatted="false">ബാർകോഡ് ഇതിനകം ഉപയോഗിച്ചിട്ടുണ്ട്</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">ബാർകോഡുകൾ ടെക്സ്റ്റാണ്. തുടക്കത്തിലെ പൂജ്യങ്ങൾ നിലനിർത്തും.</string>
+    <string name="t_products_are_kept" formatted="false">ഉൽപ്പന്നങ്ങൾ നിലനിർത്തും</string>
+    <string name="t_no_archived_bills" formatted="false">ആർക്കൈവ് ചെയ്ത ബില്ലുകളില്ല</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">കടം തീർക്കുമ്പോൾ തുക രേഖപ്പെടുത്തും. പണം കൈമാറില്ല.</string>
+    <string name="t_printer_not_connected" formatted="false">പ്രിന്റർ ബന്ധിപ്പിച്ചിട്ടില്ല</string>
+    <string name="t_signature_saved" formatted="false">ഒപ്പ് സംരക്ഷിച്ചു</string>
+    <string name="t_store_details_saved" formatted="false">കടയുടെ വിവരങ്ങൾ സംരക്ഷിച്ചു</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">ഈ ഫോണിൽ മാത്രം സംരക്ഷിച്ചു</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">ഈ ലിങ്ക് തുറക്കാൻ ആപ്പില്ല</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">ഡെമോ മായ്ച്ച് പുതുതായി തുടങ്ങുക</string>
+    <string name="t_track_stock" formatted="false">സ്റ്റോക്ക് രേഖപ്പെടുത്തുക</string>
+    <string name="t_available_stock" formatted="false">ലഭ്യമായ സ്റ്റോക്ക്</string>
+    <string name="t_add_stock" formatted="false">സ്റ്റോക്ക് ചേർക്കുക</string>
+    <string name="t_reduce_stock" formatted="false">സ്റ്റോക്ക് കുറയ്ക്കുക</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">സ്റ്റോക്ക് ഇല്ല; ബില്ലിംഗ് തുടരാം.</string>
+    <string name="t_upload_logo" formatted="false">ലോഗോ അപ്‌ലോഡ് ചെയ്യുക</string>
+    <string name="t_taxes_additional_charges" formatted="false">നികുതികളും അധിക ചാർജുകളും</string>
+    <string name="t_add_charge" formatted="false">ചാർജ് ചേർക്കുക</string>
+    <string name="t_charge_name" formatted="false">ചാർജിന്റെ പേര്</string>
+    <string name="t_calculation_method" formatted="false">കണക്കാക്കുന്ന രീതി</string>
+    <string name="t_fixed_amount" formatted="false">നിശ്ചിത തുക</string>
+    <string name="t_percentage" formatted="false">ശതമാനം</string>
+    <string name="t_manual" formatted="false">സ്വയം നൽകുക</string>
+    <string name="t_tax_registration_name" formatted="false">നികുതി രജിസ്ട്രേഷന്റെ പേര്</string>
+    <string name="t_tax_registration_number" formatted="false">നികുതി രജിസ്ട്രേഷൻ നമ്പർ</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">രസീതിൽ നികുതി രജിസ്ട്രേഷൻ കാണിക്കുക</string>
+    <string name="t_system_notifications" formatted="false">സിസ്റ്റം അറിയിപ്പുകൾ</string>
+    <string name="t_background_checks" formatted="false">പശ്ചാത്തല പരിശോധനകൾ</string>
+    <string name="t_check_for_new_messages" formatted="false">പുതിയ സന്ദേശങ്ങൾ പരിശോധിക്കുക</string>
+    <string name="t_select_multiple" formatted="false">ഒന്നിലധികം തിരഞ്ഞെടുക്കുക</string>
+    <string name="t_recently_scanned" formatted="false">അടുത്തിടെ സ്കാൻ ചെയ്തവ</string>
+    <string name="t_redo" formatted="false">വീണ്ടും പ്രയോഗിക്കുക</string>
+</resources>

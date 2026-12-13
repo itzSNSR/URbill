@@ -1,0 +1,26 @@
+[
+  {
+    "id": "welcome-1-3",
+    "title": "URbill 1.3 is ready",
+    "body": "Bills, payments and your shop data are now stored in a proper local database. Back up from Settings before you clear app data.",
+    "publishedAt": 1796500000000,
+    "level": "info",
+    "minVersionCode": 0
+  },
+  {
+    "id": "backup-reminder",
+    "title": "Keep your own backup",
+    "body": "A backup file is the only copy that survives a lost phone. Settings, Backup saves every product, bill and payment.",
+    "publishedAt": 1796400000000,
+    "level": "info",
+    "minVersionCode": 0
+  },
+  {
+    "id": "archive-tip",
+    "title": "Archiving is safe",
+    "body": "Archived bills keep their number, stock and money. Find them in History, Archived. Deleting is separate and permanent.",
+    "publishedAt": 1796300000000,
+    "level": "info",
+    "minVersionCode": 0
+  }
+]

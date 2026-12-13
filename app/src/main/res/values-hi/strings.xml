@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="t_billing" formatted="false">बिलिंग</string>
+    <string name="t_items" formatted="false">उत्पाद</string>
+    <string name="t_history" formatted="false">बिल इतिहास</string>
+    <string name="t_statistics" formatted="false">आँकड़े</string>
+    <string name="t_settings" formatted="false">सेटिंग्स</string>
+    <string name="t_back" formatted="false">वापस</string>
+    <string name="t_close" formatted="false">बंद करें</string>
+    <string name="t_cancel" formatted="false">रद्द करें</string>
+    <string name="t_done" formatted="false">हो गया</string>
+    <string name="t_save" formatted="false">सहेजें</string>
+    <string name="t_add" formatted="false">जोड़ें</string>
+    <string name="t_edit" formatted="false">संपादित करें</string>
+    <string name="t_remove" formatted="false">हटाएँ</string>
+    <string name="t_delete" formatted="false">मिटाएँ</string>
+    <string name="t_keep" formatted="false">रखें</string>
+    <string name="t_clear" formatted="false">साफ़ करें</string>
+    <string name="t_clear_all" formatted="false">सब साफ़ करें</string>
+    <string name="t_undo" formatted="false">पूर्ववत करें</string>
+    <string name="t_reset" formatted="false">रीसेट करें</string>
+    <string name="t_retry" formatted="false">फिर कोशिश करें</string>
+    <string name="t_search" formatted="false">खोजें</string>
+    <string name="t_more_options" formatted="false">और विकल्प</string>
+    <string name="t_optional" formatted="false">वैकल्पिक</string>
+    <string name="t_default" formatted="false">डिफ़ॉल्ट</string>
+    <string name="t_all" formatted="false">सभी</string>
+    <string name="t_on" formatted="false">चालू</string>
+    <string name="t_off" formatted="false">बंद</string>
+    <string name="t_next" formatted="false">आगे</string>
+    <string name="t_skip" formatted="false">छोड़ें</string>
+    <string name="t_continue" formatted="false">जारी रखें</string>
+    <string name="t_create_store" formatted="false">दुकान बनाएँ</string>
+    <string name="t_restore_backup" formatted="false">बैकअप बहाल करें</string>
+    <string name="t_set_up_your_store" formatted="false">अपनी दुकान सेट करें</string>
+    <string name="t_store_name" formatted="false">दुकान का नाम</string>
+    <string name="t_address" formatted="false">पता</string>
+    <string name="t_phone_number" formatted="false">फ़ोन नंबर</string>
+    <string name="t_store_logo" formatted="false">दुकान का लोगो</string>
+    <string name="t_sample_catalogue" formatted="false">नमूना उत्पाद सूची</string>
+    <string name="t_explore_demo" formatted="false">डेमो देखें</string>
+    <string name="t_start_real_billing" formatted="false">असली बिलिंग शुरू करें</string>
+    <string name="t_demo_catalogue" formatted="false">डेमो उत्पाद सूची</string>
+    <string name="t_demo" formatted="false">डेमो</string>
+    <string name="t_sample_data" formatted="false">नमूना डेटा</string>
+    <string name="t_new_bill" formatted="false">नया बिल</string>
+    <string name="t_current_bill" formatted="false">मौजूदा बिल</string>
+    <string name="t_view_bill" formatted="false">बिल देखें</string>
+    <string name="t_list" formatted="false">सूची</string>
+    <string name="t_grid" formatted="false">ग्रिड</string>
+    <string name="t_list_layout" formatted="false">सूची लेआउट</string>
+    <string name="t_grid_layout" formatted="false">ग्रिड लेआउट</string>
+    <string name="t_search_products_or_barcode" formatted="false">उत्पाद या बारकोड खोजें</string>
+    <string name="t_no_matching_products" formatted="false">कोई मिलता-जुलता उत्पाद नहीं</string>
+    <string name="t_add_your_first_product" formatted="false">अपना पहला उत्पाद जोड़ें</string>
+    <string name="t_add_item" formatted="false">उत्पाद जोड़ें</string>
+    <string name="t_add_existing_items" formatted="false">मौजूदा उत्पाद जोड़ें</string>
+    <string name="t_categories" formatted="false">श्रेणियाँ</string>
+    <string name="t_category_name" formatted="false">श्रेणी का नाम</string>
+    <string name="t_manage_categories" formatted="false">श्रेणियाँ प्रबंधित करें</string>
+    <string name="t_add_category" formatted="false">श्रेणी जोड़ें</string>
+    <string name="t_new_category" formatted="false">नई श्रेणी</string>
+    <string name="t_rename_category" formatted="false">श्रेणी का नाम बदलें</string>
+    <string name="t_reorder_categories" formatted="false">श्रेणियों का क्रम बदलें</string>
+    <string name="t_delete_category" formatted="false">श्रेणी मिटाएँ</string>
+    <string name="t_default_category" formatted="false">डिफ़ॉल्ट श्रेणी</string>
+    <string name="t_set_as_default" formatted="false">डिफ़ॉल्ट बनाएँ</string>
+    <string name="t_quantity" formatted="false">मात्रा</string>
+    <string name="t_decrease" formatted="false">घटाएँ</string>
+    <string name="t_increase" formatted="false">बढ़ाएँ</string>
+    <string name="t_edit_rate" formatted="false">दर बदलें</string>
+    <string name="t_custom_price" formatted="false">कस्टम मूल्य</string>
+    <string name="t_final_selling_price" formatted="false">अंतिम बिक्री मूल्य</string>
+    <string name="t_keep_custom_total" formatted="false">कस्टम कुल रखें</string>
+    <string name="t_recalculate" formatted="false">फिर गणना करें</string>
+    <string name="t_clear_current_bill" formatted="false">मौजूदा बिल साफ़ करें</string>
+    <string name="t_bill_is_empty" formatted="false">बिल खाली है</string>
+    <string name="t_new_product" formatted="false">नया उत्पाद</string>
+    <string name="t_edit_product" formatted="false">उत्पाद संपादित करें</string>
+    <string name="t_save_product" formatted="false">उत्पाद सहेजें</string>
+    <string name="t_save_changes" formatted="false">बदलाव सहेजें</string>
+    <string name="t_product_name" formatted="false">उत्पाद का नाम</string>
+    <string name="t_sell_by" formatted="false">बिक्री की इकाई</string>
+    <string name="t_item" formatted="false">नग</string>
+    <string name="t_weight" formatted="false">वज़न</string>
+    <string name="t_volume" formatted="false">आयतन</string>
+    <string name="t_length" formatted="false">लंबाई</string>
+    <string name="t_time" formatted="false">समय</string>
+    <string name="t_custom" formatted="false">कस्टम</string>
+    <string name="t_unit_name" formatted="false">इकाई का नाम</string>
+    <string name="t_piece" formatted="false">नग</string>
+    <string name="t_kilogram" formatted="false">किलोग्राम</string>
+    <string name="t_gram" formatted="false">ग्राम</string>
+    <string name="t_milligram" formatted="false">मिलीग्राम</string>
+    <string name="t_litre" formatted="false">लीटर</string>
+    <string name="t_millilitre" formatted="false">मिलीलीटर</string>
+    <string name="t_metre" formatted="false">मीटर</string>
+    <string name="t_centimetre" formatted="false">सेंटीमीटर</string>
+    <string name="t_foot" formatted="false">फ़ुट</string>
+    <string name="t_dozen" formatted="false">दर्जन</string>
+    <string name="t_pair" formatted="false">जोड़ी</string>
+    <string name="t_packet" formatted="false">पैकेट</string>
+    <string name="t_box" formatted="false">डिब्बा</string>
+    <string name="t_minute" formatted="false">मिनट</string>
+    <string name="t_hour" formatted="false">घंटा</string>
+    <string name="t_day" formatted="false">दिन</string>
+    <string name="t_price" formatted="false">मूल्य</string>
+    <string name="t_cost_price" formatted="false">लागत मूल्य</string>
+    <string name="t_open_price" formatted="false">बिक्री पर तय मूल्य</string>
+    <string name="t_billing_preview" formatted="false">बिलिंग पूर्वावलोकन</string>
+    <string name="t_visual" formatted="false">दृश्य</string>
+    <string name="t_search_online" formatted="false">ऑनलाइन खोजें</string>
+    <string name="t_image_url" formatted="false">चित्र का URL</string>
+    <string name="t_gallery" formatted="false">गैलरी</string>
+    <string name="t_remove_image" formatted="false">चित्र हटाएँ</string>
+    <string name="t_crop_image" formatted="false">चित्र काटें</string>
+    <string name="t_rotate" formatted="false">घुमाएँ</string>
+    <string name="t_colour" formatted="false">रंग</string>
+    <string name="t_custom_colour" formatted="false">कस्टम रंग</string>
+    <string name="t_special_pricing" formatted="false">विशेष मूल्य निर्धारण</string>
+    <string name="t_remove_rule" formatted="false">नियम हटाएँ</string>
+    <string name="t_barcodes" formatted="false">बारकोड</string>
+    <string name="t_enter_barcode" formatted="false">बारकोड दर्ज करें</string>
+    <string name="t_remove_barcode" formatted="false">बारकोड हटाएँ</string>
+    <string name="t_duplicate" formatted="false">प्रतिलिपि बनाएँ</string>
+    <string name="t_archive_product" formatted="false">उत्पाद आर्काइव करें</string>
+    <string name="t_delete_product" formatted="false">उत्पाद मिटाएँ</string>
+    <string name="t_edit_price" formatted="false">मूल्य बदलें</string>
+    <string name="t_remove_item" formatted="false">उत्पाद हटाएँ</string>
+    <string name="t_remove_all" formatted="false">सब हटाएँ</string>
+    <string name="t_subtotal" formatted="false">उप-योग</string>
+    <string name="t_discount" formatted="false">छूट</string>
+    <string name="t_discount_percentage" formatted="false">छूट का प्रतिशत</string>
+    <string name="t_discount_amount" formatted="false">छूट की राशि</string>
+    <string name="t_grand_total" formatted="false">कुल राशि</string>
+    <string name="t_total" formatted="false">कुल</string>
+    <string name="t_customer" formatted="false">ग्राहक</string>
+    <string name="t_customer_name" formatted="false">ग्राहक का नाम</string>
+    <string name="t_whatsapp_number" formatted="false">ग्राहक नंबर</string>
+    <string name="t_both_fields_are_optional" formatted="false">दोनों फ़ील्ड वैकल्पिक हैं</string>
+    <string name="t_checkout" formatted="false">भुगतान</string>
+    <string name="t_payment_method" formatted="false">भुगतान का तरीका</string>
+    <string name="t_cash" formatted="false">नकद</string>
+    <string name="t_credit" formatted="false">उधार</string>
+    <string name="t_pay_later" formatted="false">बाद में भुगतान करें</string>
+    <string name="t_paid_now" formatted="false">अभी भुगतान</string>
+    <string name="t_amount_received" formatted="false">प्राप्त राशि</string>
+    <string name="t_change_to_return" formatted="false">वापस देने की राशि</string>
+    <string name="t_exact" formatted="false">सटीक राशि</string>
+    <string name="t_outstanding" formatted="false">बकाया</string>
+    <string name="t_amount_paid_now" formatted="false">अभी चुकाई गई राशि</string>
+    <string name="t_show_payment_qr" formatted="false">भुगतान QR दिखाएँ</string>
+    <string name="t_hide_qr" formatted="false">QR छिपाएँ</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">केवल दुकानदार की पुष्टि</string>
+    <string name="t_confirm_payment" formatted="false">भुगतान की पुष्टि करें?</string>
+    <string name="t_i_received_it" formatted="false">मुझे भुगतान मिल गया</string>
+    <string name="t_not_yet" formatted="false">अभी नहीं</string>
+    <string name="t_bill_complete" formatted="false">बिल पूरा हुआ</string>
+    <string name="t_bill_saved" formatted="false">बिल सहेजा गया</string>
+    <string name="t_back_to_billing" formatted="false">बिलिंग पर लौटें</string>
+    <string name="t_paid" formatted="false">भुगतान किया</string>
+    <string name="t_unpaid" formatted="false">अवैतनिक</string>
+    <string name="t_partially_paid" formatted="false">आंशिक भुगतान</string>
+    <string name="t_pending" formatted="false">लंबित</string>
+    <string name="t_refunded" formatted="false">राशि लौटाई गई</string>
+    <string name="t_cancelled" formatted="false">रद्द किया गया</string>
+    <string name="t_failed" formatted="false">विफल</string>
+    <string name="t_receipt" formatted="false">रसीद</string>
+    <string name="t_view_receipt" formatted="false">रसीद देखें</string>
+    <string name="t_receipt_actions" formatted="false">रसीद के विकल्प</string>
+    <string name="t_save_pdf" formatted="false">PDF सहेजें</string>
+    <string name="t_share_pdf" formatted="false">PDF साझा करें</string>
+    <string name="t_share_text" formatted="false">टेक्स्ट साझा करें</string>
+    <string name="t_print" formatted="false">प्रिंट करें</string>
+    <string name="t_share" formatted="false">साझा करें</string>
+    <string name="t_filter" formatted="false">फ़िल्टर</string>
+    <string name="t_sort_bills" formatted="false">बिल क्रमबद्ध करें</string>
+    <string name="t_newest_first" formatted="false">नवीनतम पहले</string>
+    <string name="t_oldest_first" formatted="false">सबसे पुराने पहले</string>
+    <string name="t_highest_amount" formatted="false">सबसे अधिक राशि</string>
+    <string name="t_lowest_amount" formatted="false">सबसे कम राशि</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">बिल नंबर या ग्राहक खोजें</string>
+    <string name="t_no_bills_here" formatted="false">यहाँ कोई बिल नहीं</string>
+    <string name="t_archive" formatted="false">आर्काइव करें</string>
+    <string name="t_unarchive" formatted="false">आर्काइव से निकालें</string>
+    <string name="t_archived_bills" formatted="false">आर्काइव किए गए बिल</string>
+    <string name="t_settle_credit" formatted="false">उधार चुकाएँ</string>
+    <string name="t_record_payment" formatted="false">भुगतान दर्ज करें</string>
+    <string name="t_mark_as_paid" formatted="false">भुगतान किया हुआ चिह्नित करें</string>
+    <string name="t_cancel_bill" formatted="false">बिल रद्द करें</string>
+    <string name="t_import_history" formatted="false">बिल इतिहास आयात करें</string>
+    <string name="t_export_history" formatted="false">बिल इतिहास निर्यात करें</string>
+    <string name="t_import" formatted="false">आयात करें</string>
+    <string name="t_export" formatted="false">निर्यात करें</string>
+    <string name="t_format" formatted="false">प्रारूप</string>
+    <string name="t_preview" formatted="false">पूर्वावलोकन</string>
+    <string name="t_include_archived_bills" formatted="false">आर्काइव किए गए बिल शामिल करें</string>
+    <string name="t_today" formatted="false">आज</string>
+    <string name="t_yesterday" formatted="false">कल</string>
+    <string name="t_this_week" formatted="false">इस सप्ताह</string>
+    <string name="t_this_month" formatted="false">इस महीने</string>
+    <string name="t_net_sales" formatted="false">शुद्ध बिक्री</string>
+    <string name="t_gross_sales" formatted="false">सकल बिक्री</string>
+    <string name="t_discounts" formatted="false">छूट</string>
+    <string name="t_collected" formatted="false">वसूली गई राशि</string>
+    <string name="t_refunds" formatted="false">वापस की गई राशि</string>
+    <string name="t_bills" formatted="false">बिल</string>
+    <string name="t_average_bill" formatted="false">औसत बिल</string>
+    <string name="t_estimated_profit" formatted="false">अनुमानित लाभ</string>
+    <string name="t_hourly_sales" formatted="false">घंटेवार बिक्री</string>
+    <string name="t_30_day_trend" formatted="false">30 दिन का रुझान</string>
+    <string name="t_payment_split" formatted="false">भुगतान का विभाजन</string>
+    <string name="t_best_products" formatted="false">सबसे अधिक बिकने वाले उत्पाद</string>
+    <string name="t_best_categories" formatted="false">सबसे अधिक बिकने वाली श्रेणियाँ</string>
+    <string name="t_export_report" formatted="false">रिपोर्ट निर्यात करें</string>
+    <string name="t_scan_barcode" formatted="false">बारकोड स्कैन करें</string>
+    <string name="t_close_scanner" formatted="false">स्कैनर बंद करें</string>
+    <string name="t_continuous_scanning" formatted="false">लगातार स्कैनिंग</string>
+    <string name="t_torch" formatted="false">टॉर्च</string>
+    <string name="t_enter_barcode_manually" formatted="false">बारकोड मैन्युअल दर्ज करें</string>
+    <string name="t_last_scan" formatted="false">अंतिम स्कैन</string>
+    <string name="t_unknown_barcode" formatted="false">अज्ञात बारकोड</string>
+    <string name="t_create_product" formatted="false">उत्पाद बनाएँ</string>
+    <string name="t_link_existing" formatted="false">मौजूदा उत्पाद से जोड़ें</string>
+    <string name="t_sound_after_a_scan" formatted="false">स्कैन के बाद ध्वनि</string>
+    <string name="t_vibration_after_a_scan" formatted="false">स्कैन के बाद कंपन</string>
+    <string name="t_store_branding" formatted="false">दुकान और ब्रांडिंग</string>
+    <string name="t_appearance" formatted="false">दिखावट</string>
+    <string name="t_theme" formatted="false">थीम</string>
+    <string name="t_light" formatted="false">हल्का</string>
+    <string name="t_dark" formatted="false">गहरा</string>
+    <string name="t_follow_system" formatted="false">सिस्टम के अनुसार</string>
+    <string name="t_amoled_black" formatted="false">AMOLED काला</string>
+    <string name="t_accent_colour" formatted="false">मुख्य रंग</string>
+    <string name="t_billing_preferences" formatted="false">बिलिंग प्राथमिकताएँ</string>
+    <string name="t_bill_number_prefix" formatted="false">बिल नंबर उपसर्ग</string>
+    <string name="t_payments" formatted="false">भुगतान</string>
+    <string name="t_barcode_scanner" formatted="false">बारकोड और स्कैनर</string>
+    <string name="t_barcode_billing" formatted="false">बारकोड बिलिंग</string>
+    <string name="t_receipt_printing" formatted="false">रसीद और प्रिंटिंग</string>
+    <string name="t_receipt_templates" formatted="false">रसीद टेम्पलेट</string>
+    <string name="t_modern" formatted="false">आधुनिक</string>
+    <string name="t_minimal" formatted="false">सरल</string>
+    <string name="t_thermal" formatted="false">थर्मल</string>
+    <string name="t_paper_size" formatted="false">कागज़ का आकार</string>
+    <string name="t_printer" formatted="false">प्रिंटर</string>
+    <string name="t_printer_name" formatted="false">प्रिंटर का नाम</string>
+    <string name="t_not_connected" formatted="false">कनेक्ट नहीं है</string>
+    <string name="t_send_test_page" formatted="false">परीक्षण पृष्ठ भेजें</string>
+    <string name="t_show_logo_on_receipts" formatted="false">रसीद पर लोगो दिखाएँ</string>
+    <string name="t_signature" formatted="false">हस्ताक्षर</string>
+    <string name="t_draw_with_your_finger" formatted="false">उँगली से बनाएँ</string>
+    <string name="t_sign_here" formatted="false">यहाँ हस्ताक्षर करें</string>
+    <string name="t_show_signature" formatted="false">हस्ताक्षर दिखाएँ</string>
+    <string name="t_paid_receipts_only" formatted="false">केवल भुगतान की गई रसीदें</string>
+    <string name="t_upload_signature_image" formatted="false">हस्ताक्षर की तस्वीर अपलोड करें</string>
+    <string name="t_receipt_footer" formatted="false">रसीद का पादलेख</string>
+    <string name="t_language" formatted="false">भाषा</string>
+    <string name="t_app_language" formatted="false">ऐप की भाषा</string>
+    <string name="t_data_storage" formatted="false">डेटा और स्टोरेज</string>
+    <string name="t_backup_restore" formatted="false">बैकअप और पुनर्स्थापन</string>
+    <string name="t_last_backup" formatted="false">अंतिम बैकअप</string>
+    <string name="t_back_up_now" formatted="false">अभी बैकअप लें</string>
+    <string name="t_local_file" formatted="false">स्थानीय फ़ाइल</string>
+    <string name="t_merge" formatted="false">मिलाएँ</string>
+    <string name="t_replace" formatted="false">बदलें</string>
+    <string name="t_help" formatted="false">सहायता</string>
+    <string name="t_tutorials" formatted="false">ट्यूटोरियल</string>
+    <string name="t_quick_guide" formatted="false">त्वरित मार्गदर्शिका</string>
+    <string name="t_replay" formatted="false">फिर देखें</string>
+    <string name="t_announcements" formatted="false">घोषणाएँ</string>
+    <string name="t_developer_announcements" formatted="false">डेवलपर की घोषणाएँ</string>
+    <string name="t_mark_all_as_read" formatted="false">सभी को पढ़ा हुआ चिह्नित करें</string>
+    <string name="t_no_announcements" formatted="false">कोई घोषणा नहीं</string>
+    <string name="t_mark_read" formatted="false">पढ़ा हुआ चिह्नित करें</string>
+    <string name="t_about_urbill" formatted="false">URbill के बारे में</string>
+    <string name="t_developer" formatted="false">डेवलपर</string>
+    <string name="t_app_version" formatted="false">ऐप संस्करण</string>
+    <string name="t_check_for_update" formatted="false">अपडेट जाँचें</string>
+    <string name="t_installed_version" formatted="false">इंस्टॉल किया गया संस्करण</string>
+    <string name="t_update_found" formatted="false">अपडेट मिला</string>
+    <string name="t_download_update" formatted="false">अपडेट डाउनलोड करें</string>
+    <string name="t_install_update" formatted="false">अपडेट इंस्टॉल करें</string>
+    <string name="t_up_to_date" formatted="false">नवीनतम संस्करण है</string>
+    <string name="t_no_newer_version_was_found" formatted="false">कोई नया संस्करण नहीं मिला।</string>
+    <string name="t_network_unavailable" formatted="false">नेटवर्क उपलब्ध नहीं है</string>
+    <string name="t_offline" formatted="false">ऑफ़लाइन</string>
+    <string name="t_download" formatted="false">डाउनलोड करें</string>
+    <string name="t_later" formatted="false">बाद में</string>
+    <string name="t_enter_a_product_name" formatted="false">उत्पाद का नाम दर्ज करें</string>
+    <string name="t_enter_a_store_name" formatted="false">दुकान का नाम दर्ज करें</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">शून्य से अधिक मात्रा दर्ज करें</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">इस उत्पाद के लिए पूर्ण संख्या का उपयोग करें</string>
+    <string name="t_enter_a_valid_rate" formatted="false">मान्य दर दर्ज करें</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">शून्य से अधिक छूट दर्ज करें</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">प्रतिशत 100 से अधिक नहीं हो सकता</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">छूट उप-योग से अधिक नहीं हो सकती</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">चुकाई गई राशि बिल से अधिक नहीं हो सकती</string>
+    <string name="t_your_bill_is_empty" formatted="false">आपका बिल खाली है</string>
+    <string name="t_bill_not_found" formatted="false">बिल नहीं मिला</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">हो सकता है इसे मिटा दिया गया हो।</string>
+    <string name="t_barcode_already_used" formatted="false">बारकोड पहले से इस्तेमाल में है</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">बारकोड टेक्स्ट हैं। शुरुआती शून्य सुरक्षित रहते हैं।</string>
+    <string name="t_products_are_kept" formatted="false">उत्पाद सुरक्षित रहेंगे</string>
+    <string name="t_no_archived_bills" formatted="false">कोई आर्काइव किया गया बिल नहीं</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">निपटान राशि दर्ज करता है। यह पैसे ट्रांसफ़र नहीं करता।</string>
+    <string name="t_printer_not_connected" formatted="false">प्रिंटर कनेक्ट नहीं है</string>
+    <string name="t_signature_saved" formatted="false">हस्ताक्षर सहेजा गया</string>
+    <string name="t_store_details_saved" formatted="false">दुकान का विवरण सहेजा गया</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">केवल इस फ़ोन पर सहेजा गया</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">इस लिंक को खोलने वाला कोई ऐप नहीं है</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">डेमो हटाकर नई शुरुआत करें</string>
+    <string name="t_track_stock" formatted="false">स्टॉक ट्रैक करें</string>
+    <string name="t_available_stock" formatted="false">उपलब्ध स्टॉक</string>
+    <string name="t_add_stock" formatted="false">स्टॉक जोड़ें</string>
+    <string name="t_reduce_stock" formatted="false">स्टॉक घटाएँ</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">स्टॉक नहीं है; बिलिंग जारी रख सकते हैं।</string>
+    <string name="t_upload_logo" formatted="false">लोगो अपलोड करें</string>
+    <string name="t_taxes_additional_charges" formatted="false">कर और अतिरिक्त शुल्क</string>
+    <string name="t_add_charge" formatted="false">शुल्क जोड़ें</string>
+    <string name="t_charge_name" formatted="false">शुल्क का नाम</string>
+    <string name="t_calculation_method" formatted="false">गणना का तरीका</string>
+    <string name="t_fixed_amount" formatted="false">निश्चित राशि</string>
+    <string name="t_percentage" formatted="false">प्रतिशत</string>
+    <string name="t_manual" formatted="false">मैन्युअल</string>
+    <string name="t_tax_registration_name" formatted="false">कर पंजीकरण का नाम</string>
+    <string name="t_tax_registration_number" formatted="false">कर पंजीकरण संख्या</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">रसीद पर कर पंजीकरण दिखाएँ</string>
+    <string name="t_system_notifications" formatted="false">सिस्टम सूचनाएँ</string>
+    <string name="t_background_checks" formatted="false">बैकग्राउंड जाँच</string>
+    <string name="t_check_for_new_messages" formatted="false">नए संदेश जाँचें</string>
+    <string name="t_select_multiple" formatted="false">एक से अधिक चुनें</string>
+    <string name="t_recently_scanned" formatted="false">हाल में स्कैन किए गए</string>
+    <string name="t_redo" formatted="false">फिर से करें</string>
+</resources>

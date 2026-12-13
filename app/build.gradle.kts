@@ -1,8 +1,11 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -13,17 +16,40 @@ android {
         applicationId = "com.snsr.urbill"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "1.4"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        // Production identity. Credentials live in the gitignored keystore.properties.
+        create("release") {
+            val props = rootProject.file("keystore.properties")
+            if (props.exists()) {
+                val cfg = Properties().apply { props.inputStream().use { load(it) } }
+                storeFile = rootProject.file(cfg.getProperty("storeFile"))
+                storePassword = cfg.getProperty("storePassword")
+                keyAlias = cfg.getProperty("keyAlias")
+                keyPassword = cfg.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // UI testing build. No original URbill release keystore exists on this
-            // machine, so the standard debug identity signs this test APK.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI/Codespace builds set -PurbillUnsigned and sign locally with the permanent key.
+            // Never fall back to the debug key for a release artifact.
+            signingConfig = when {
+                project.hasProperty("urbillUnsigned") -> null
+                signingConfigs.getByName("release").storeFile != null -> signingConfigs.getByName("release")
+                else -> null
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
         }
     }
 
@@ -42,11 +68,27 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets?.addStaticSourceDirectory("$projectDir/schemas")
     }
 }
 
@@ -63,5 +105,38 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+
+    // Records: Room. Preferences: DataStore.
+    implementation("androidx.room:room-runtime:2.7.0")
+    implementation("androidx.room:room-ktx:2.7.0")
+    ksp("androidx.room:room-compiler:2.7.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
+
+    // Background announcement refresh.
+    implementation("androidx.work:work-runtime:2.10.5")
+
+    // Real barcode decoding (ML Kit is unavailable offline; ZXing is pure Java).
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+
+    // Printing, document access and image loading.
+    implementation("androidx.print:print:1.0.0")
+    implementation("androidx.documentfile:documentfile:1.0.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("androidx.browser:browser:1.8.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+
+    androidTestImplementation("androidx.test:runner:1.5.0")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }

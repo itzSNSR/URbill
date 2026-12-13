@@ -1,0 +1,9 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "",
+  "releaseUrl": "https://github.com/itzSNSR/URbill/releases",
+  "notes": "UI testing build. Do not use for real business billing.",
+  "mandatory": false,
+  "publishedAt": "2026-12-12"
+}

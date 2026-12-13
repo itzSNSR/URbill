@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="t_billing" formatted="false">الفوترة</string>
+    <string name="t_items" formatted="false">المنتجات</string>
+    <string name="t_history" formatted="false">سجل الفواتير</string>
+    <string name="t_statistics" formatted="false">الإحصاءات</string>
+    <string name="t_settings" formatted="false">الإعدادات</string>
+    <string name="t_back" formatted="false">رجوع</string>
+    <string name="t_close" formatted="false">إغلاق</string>
+    <string name="t_cancel" formatted="false">إلغاء</string>
+    <string name="t_done" formatted="false">تم</string>
+    <string name="t_save" formatted="false">حفظ</string>
+    <string name="t_add" formatted="false">إضافة</string>
+    <string name="t_edit" formatted="false">تعديل</string>
+    <string name="t_remove" formatted="false">إزالة</string>
+    <string name="t_delete" formatted="false">حذف</string>
+    <string name="t_keep" formatted="false">إبقاء</string>
+    <string name="t_clear" formatted="false">مسح</string>
+    <string name="t_clear_all" formatted="false">مسح الكل</string>
+    <string name="t_undo" formatted="false">تراجع</string>
+    <string name="t_reset" formatted="false">إعادة ضبط</string>
+    <string name="t_retry" formatted="false">إعادة المحاولة</string>
+    <string name="t_search" formatted="false">بحث</string>
+    <string name="t_more_options" formatted="false">خيارات إضافية</string>
+    <string name="t_optional" formatted="false">اختياري</string>
+    <string name="t_default" formatted="false">افتراضي</string>
+    <string name="t_all" formatted="false">الكل</string>
+    <string name="t_on" formatted="false">تشغيل</string>
+    <string name="t_off" formatted="false">إيقاف</string>
+    <string name="t_next" formatted="false">التالي</string>
+    <string name="t_skip" formatted="false">تخطي</string>
+    <string name="t_continue" formatted="false">متابعة</string>
+    <string name="t_create_store" formatted="false">إنشاء متجر</string>
+    <string name="t_restore_backup" formatted="false">استعادة النسخة الاحتياطية</string>
+    <string name="t_set_up_your_store" formatted="false">إعداد متجرك</string>
+    <string name="t_store_name" formatted="false">اسم المتجر</string>
+    <string name="t_address" formatted="false">العنوان</string>
+    <string name="t_phone_number" formatted="false">رقم الهاتف</string>
+    <string name="t_store_logo" formatted="false">شعار المتجر</string>
+    <string name="t_sample_catalogue" formatted="false">كتالوج تجريبي</string>
+    <string name="t_explore_demo" formatted="false">تجربة العرض التوضيحي</string>
+    <string name="t_start_real_billing" formatted="false">بدء الفوترة الفعلية</string>
+    <string name="t_demo_catalogue" formatted="false">كتالوج تجريبي</string>
+    <string name="t_demo" formatted="false">تجريبي</string>
+    <string name="t_sample_data" formatted="false">بيانات تجريبية</string>
+    <string name="t_new_bill" formatted="false">فاتورة جديدة</string>
+    <string name="t_current_bill" formatted="false">الفاتورة الحالية</string>
+    <string name="t_view_bill" formatted="false">عرض الفاتورة</string>
+    <string name="t_list" formatted="false">قائمة</string>
+    <string name="t_grid" formatted="false">شبكة</string>
+    <string name="t_list_layout" formatted="false">عرض القائمة</string>
+    <string name="t_grid_layout" formatted="false">عرض الشبكة</string>
+    <string name="t_search_products_or_barcode" formatted="false">ابحث عن منتج أو رمز شريطي</string>
+    <string name="t_no_matching_products" formatted="false">لا توجد منتجات مطابقة</string>
+    <string name="t_add_your_first_product" formatted="false">أضف منتجك الأول</string>
+    <string name="t_add_item" formatted="false">إضافة منتج</string>
+    <string name="t_add_existing_items" formatted="false">إضافة منتجات موجودة</string>
+    <string name="t_categories" formatted="false">الفئات</string>
+    <string name="t_category_name" formatted="false">اسم الفئة</string>
+    <string name="t_manage_categories" formatted="false">إدارة الفئات</string>
+    <string name="t_add_category" formatted="false">إضافة فئة</string>
+    <string name="t_new_category" formatted="false">فئة جديدة</string>
+    <string name="t_rename_category" formatted="false">إعادة تسمية الفئة</string>
+    <string name="t_reorder_categories" formatted="false">إعادة ترتيب الفئات</string>
+    <string name="t_delete_category" formatted="false">حذف الفئة</string>
+    <string name="t_default_category" formatted="false">الفئة الافتراضية</string>
+    <string name="t_set_as_default" formatted="false">تعيين كافتراضي</string>
+    <string name="t_quantity" formatted="false">الكمية</string>
+    <string name="t_decrease" formatted="false">تقليل</string>
+    <string name="t_increase" formatted="false">زيادة</string>
+    <string name="t_edit_rate" formatted="false">تعديل السعر</string>
+    <string name="t_custom_price" formatted="false">سعر مخصص</string>
+    <string name="t_final_selling_price" formatted="false">سعر البيع النهائي</string>
+    <string name="t_keep_custom_total" formatted="false">إبقاء الإجمالي المخصص</string>
+    <string name="t_recalculate" formatted="false">إعادة الحساب</string>
+    <string name="t_clear_current_bill" formatted="false">مسح الفاتورة الحالية</string>
+    <string name="t_bill_is_empty" formatted="false">الفاتورة فارغة</string>
+    <string name="t_new_product" formatted="false">منتج جديد</string>
+    <string name="t_edit_product" formatted="false">تعديل المنتج</string>
+    <string name="t_save_product" formatted="false">حفظ المنتج</string>
+    <string name="t_save_changes" formatted="false">حفظ التغييرات</string>
+    <string name="t_product_name" formatted="false">اسم المنتج</string>
+    <string name="t_sell_by" formatted="false">وحدة البيع</string>
+    <string name="t_item" formatted="false">بالقطعة</string>
+    <string name="t_weight" formatted="false">الوزن</string>
+    <string name="t_volume" formatted="false">الحجم</string>
+    <string name="t_length" formatted="false">الطول</string>
+    <string name="t_time" formatted="false">الوقت</string>
+    <string name="t_custom" formatted="false">مخصص</string>
+    <string name="t_unit_name" formatted="false">اسم الوحدة</string>
+    <string name="t_piece" formatted="false">قطعة</string>
+    <string name="t_kilogram" formatted="false">كيلوغرام</string>
+    <string name="t_gram" formatted="false">غرام</string>
+    <string name="t_milligram" formatted="false">ميليغرام</string>
+    <string name="t_litre" formatted="false">لتر</string>
+    <string name="t_millilitre" formatted="false">مليلتر</string>
+    <string name="t_metre" formatted="false">متر</string>
+    <string name="t_centimetre" formatted="false">سنتيمتر</string>
+    <string name="t_foot" formatted="false">قدم</string>
+    <string name="t_dozen" formatted="false">دزينة</string>
+    <string name="t_pair" formatted="false">زوج</string>
+    <string name="t_packet" formatted="false">عبوة</string>
+    <string name="t_box" formatted="false">صندوق</string>
+    <string name="t_minute" formatted="false">دقيقة</string>
+    <string name="t_hour" formatted="false">ساعة</string>
+    <string name="t_day" formatted="false">يوم</string>
+    <string name="t_price" formatted="false">السعر</string>
+    <string name="t_cost_price" formatted="false">سعر التكلفة</string>
+    <string name="t_open_price" formatted="false">سعر يحدد عند البيع</string>
+    <string name="t_billing_preview" formatted="false">معاينة الفوترة</string>
+    <string name="t_visual" formatted="false">المظهر</string>
+    <string name="t_search_online" formatted="false">بحث عبر الإنترنت</string>
+    <string name="t_image_url" formatted="false">رابط الصورة</string>
+    <string name="t_gallery" formatted="false">معرض الصور</string>
+    <string name="t_remove_image" formatted="false">إزالة الصورة</string>
+    <string name="t_crop_image" formatted="false">اقتصاص الصورة</string>
+    <string name="t_rotate" formatted="false">تدوير</string>
+    <string name="t_colour" formatted="false">اللون</string>
+    <string name="t_custom_colour" formatted="false">لون مخصص</string>
+    <string name="t_special_pricing" formatted="false">تسعير خاص</string>
+    <string name="t_remove_rule" formatted="false">إزالة القاعدة</string>
+    <string name="t_barcodes" formatted="false">الرموز الشريطية</string>
+    <string name="t_enter_barcode" formatted="false">أدخل الرمز الشريطي</string>
+    <string name="t_remove_barcode" formatted="false">إزالة الرمز الشريطي</string>
+    <string name="t_duplicate" formatted="false">نسخ</string>
+    <string name="t_archive_product" formatted="false">أرشفة المنتج</string>
+    <string name="t_delete_product" formatted="false">حذف المنتج</string>
+    <string name="t_edit_price" formatted="false">تعديل السعر</string>
+    <string name="t_remove_item" formatted="false">إزالة المنتج</string>
+    <string name="t_remove_all" formatted="false">إزالة الكل</string>
+    <string name="t_subtotal" formatted="false">المجموع الفرعي</string>
+    <string name="t_discount" formatted="false">الخصم</string>
+    <string name="t_discount_percentage" formatted="false">نسبة الخصم</string>
+    <string name="t_discount_amount" formatted="false">مبلغ الخصم</string>
+    <string name="t_grand_total" formatted="false">الإجمالي النهائي</string>
+    <string name="t_total" formatted="false">الإجمالي</string>
+    <string name="t_customer" formatted="false">العميل</string>
+    <string name="t_customer_name" formatted="false">اسم العميل</string>
+    <string name="t_whatsapp_number" formatted="false">رقم العميل</string>
+    <string name="t_both_fields_are_optional" formatted="false">كلا الحقلين اختياريان</string>
+    <string name="t_checkout" formatted="false">الدفع</string>
+    <string name="t_payment_method" formatted="false">طريقة الدفع</string>
+    <string name="t_cash" formatted="false">نقدًا</string>
+    <string name="t_credit" formatted="false">آجل</string>
+    <string name="t_pay_later" formatted="false">الدفع لاحقًا</string>
+    <string name="t_paid_now" formatted="false">مدفوع الآن</string>
+    <string name="t_amount_received" formatted="false">المبلغ المستلم</string>
+    <string name="t_change_to_return" formatted="false">الباقي للعميل</string>
+    <string name="t_exact" formatted="false">المبلغ الدقيق</string>
+    <string name="t_outstanding" formatted="false">المبلغ المستحق</string>
+    <string name="t_amount_paid_now" formatted="false">المبلغ المدفوع الآن</string>
+    <string name="t_show_payment_qr" formatted="false">عرض رمز QR للدفع</string>
+    <string name="t_hide_qr" formatted="false">إخفاء رمز QR</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">تأكيد صاحب المتجر فقط</string>
+    <string name="t_confirm_payment" formatted="false">تأكيد الدفع؟</string>
+    <string name="t_i_received_it" formatted="false">استلمت المبلغ</string>
+    <string name="t_not_yet" formatted="false">ليس بعد</string>
+    <string name="t_bill_complete" formatted="false">اكتملت الفاتورة</string>
+    <string name="t_bill_saved" formatted="false">تم حفظ الفاتورة</string>
+    <string name="t_back_to_billing" formatted="false">العودة إلى الفوترة</string>
+    <string name="t_paid" formatted="false">مدفوع</string>
+    <string name="t_unpaid" formatted="false">غير مدفوع</string>
+    <string name="t_partially_paid" formatted="false">مدفوع جزئيًا</string>
+    <string name="t_pending" formatted="false">قيد الانتظار</string>
+    <string name="t_refunded" formatted="false">مسترد</string>
+    <string name="t_cancelled" formatted="false">ملغاة</string>
+    <string name="t_failed" formatted="false">فشل</string>
+    <string name="t_receipt" formatted="false">إيصال</string>
+    <string name="t_view_receipt" formatted="false">عرض الإيصال</string>
+    <string name="t_receipt_actions" formatted="false">خيارات الإيصال</string>
+    <string name="t_save_pdf" formatted="false">حفظ PDF</string>
+    <string name="t_share_pdf" formatted="false">مشاركة PDF</string>
+    <string name="t_share_text" formatted="false">مشاركة النص</string>
+    <string name="t_print" formatted="false">طباعة</string>
+    <string name="t_share" formatted="false">مشاركة</string>
+    <string name="t_filter" formatted="false">تصفية</string>
+    <string name="t_sort_bills" formatted="false">ترتيب الفواتير</string>
+    <string name="t_newest_first" formatted="false">الأحدث أولًا</string>
+    <string name="t_oldest_first" formatted="false">الأقدم أولًا</string>
+    <string name="t_highest_amount" formatted="false">أعلى مبلغ</string>
+    <string name="t_lowest_amount" formatted="false">أقل مبلغ</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">ابحث برقم الفاتورة أو العميل</string>
+    <string name="t_no_bills_here" formatted="false">لا توجد فواتير هنا</string>
+    <string name="t_archive" formatted="false">أرشفة</string>
+    <string name="t_unarchive" formatted="false">إلغاء الأرشفة</string>
+    <string name="t_archived_bills" formatted="false">الفواتير المؤرشفة</string>
+    <string name="t_settle_credit" formatted="false">تسوية الدين</string>
+    <string name="t_record_payment" formatted="false">تسجيل الدفع</string>
+    <string name="t_mark_as_paid" formatted="false">تحديد كمدفوع</string>
+    <string name="t_cancel_bill" formatted="false">إلغاء الفاتورة</string>
+    <string name="t_import_history" formatted="false">استيراد السجل</string>
+    <string name="t_export_history" formatted="false">تصدير السجل</string>
+    <string name="t_import" formatted="false">استيراد</string>
+    <string name="t_export" formatted="false">تصدير</string>
+    <string name="t_format" formatted="false">التنسيق</string>
+    <string name="t_preview" formatted="false">معاينة</string>
+    <string name="t_include_archived_bills" formatted="false">تضمين الفواتير المؤرشفة</string>
+    <string name="t_today" formatted="false">اليوم</string>
+    <string name="t_yesterday" formatted="false">أمس</string>
+    <string name="t_this_week" formatted="false">هذا الأسبوع</string>
+    <string name="t_this_month" formatted="false">هذا الشهر</string>
+    <string name="t_net_sales" formatted="false">صافي المبيعات</string>
+    <string name="t_gross_sales" formatted="false">إجمالي المبيعات</string>
+    <string name="t_discounts" formatted="false">الخصومات</string>
+    <string name="t_collected" formatted="false">المبلغ المحصل</string>
+    <string name="t_refunds" formatted="false">المبالغ المستردة</string>
+    <string name="t_bills" formatted="false">الفواتير</string>
+    <string name="t_average_bill" formatted="false">متوسط الفاتورة</string>
+    <string name="t_estimated_profit" formatted="false">الربح المقدر</string>
+    <string name="t_hourly_sales" formatted="false">المبيعات بالساعة</string>
+    <string name="t_30_day_trend" formatted="false">اتجاه 30 يومًا</string>
+    <string name="t_payment_split" formatted="false">توزيع المدفوعات</string>
+    <string name="t_best_products" formatted="false">المنتجات الأكثر مبيعًا</string>
+    <string name="t_best_categories" formatted="false">الفئات الأكثر مبيعًا</string>
+    <string name="t_export_report" formatted="false">تصدير التقرير</string>
+    <string name="t_scan_barcode" formatted="false">مسح الرمز الشريطي</string>
+    <string name="t_close_scanner" formatted="false">إغلاق الماسح</string>
+    <string name="t_continuous_scanning" formatted="false">المسح المستمر</string>
+    <string name="t_torch" formatted="false">المصباح</string>
+    <string name="t_enter_barcode_manually" formatted="false">أدخل الرمز الشريطي يدويًا</string>
+    <string name="t_last_scan" formatted="false">آخر مسح</string>
+    <string name="t_unknown_barcode" formatted="false">رمز شريطي غير معروف</string>
+    <string name="t_create_product" formatted="false">إنشاء منتج</string>
+    <string name="t_link_existing" formatted="false">ربط بمنتج موجود</string>
+    <string name="t_sound_after_a_scan" formatted="false">صوت بعد المسح</string>
+    <string name="t_vibration_after_a_scan" formatted="false">اهتزاز بعد المسح</string>
+    <string name="t_store_branding" formatted="false">المتجر والهوية البصرية</string>
+    <string name="t_appearance" formatted="false">المظهر</string>
+    <string name="t_theme" formatted="false">السمة</string>
+    <string name="t_light" formatted="false">فاتح</string>
+    <string name="t_dark" formatted="false">داكن</string>
+    <string name="t_follow_system" formatted="false">اتباع النظام</string>
+    <string name="t_amoled_black" formatted="false">أسود AMOLED</string>
+    <string name="t_accent_colour" formatted="false">لون التمييز</string>
+    <string name="t_billing_preferences" formatted="false">تفضيلات الفوترة</string>
+    <string name="t_bill_number_prefix" formatted="false">بادئة رقم الفاتورة</string>
+    <string name="t_payments" formatted="false">المدفوعات</string>
+    <string name="t_barcode_scanner" formatted="false">الرموز الشريطية والماسح</string>
+    <string name="t_barcode_billing" formatted="false">الفوترة بالرمز الشريطي</string>
+    <string name="t_receipt_printing" formatted="false">الإيصالات والطباعة</string>
+    <string name="t_receipt_templates" formatted="false">قوالب الإيصالات</string>
+    <string name="t_modern" formatted="false">حديث</string>
+    <string name="t_minimal" formatted="false">بسيط</string>
+    <string name="t_thermal" formatted="false">حراري</string>
+    <string name="t_paper_size" formatted="false">حجم الورق</string>
+    <string name="t_printer" formatted="false">الطابعة</string>
+    <string name="t_printer_name" formatted="false">اسم الطابعة</string>
+    <string name="t_not_connected" formatted="false">غير متصل</string>
+    <string name="t_send_test_page" formatted="false">إرسال صفحة اختبار</string>
+    <string name="t_show_logo_on_receipts" formatted="false">إظهار الشعار على الإيصالات</string>
+    <string name="t_signature" formatted="false">التوقيع</string>
+    <string name="t_draw_with_your_finger" formatted="false">ارسم بإصبعك</string>
+    <string name="t_sign_here" formatted="false">وقّع هنا</string>
+    <string name="t_show_signature" formatted="false">إظهار التوقيع</string>
+    <string name="t_paid_receipts_only" formatted="false">الإيصالات المدفوعة فقط</string>
+    <string name="t_upload_signature_image" formatted="false">رفع صورة التوقيع</string>
+    <string name="t_receipt_footer" formatted="false">تذييل الإيصال</string>
+    <string name="t_language" formatted="false">اللغة</string>
+    <string name="t_app_language" formatted="false">لغة التطبيق</string>
+    <string name="t_data_storage" formatted="false">البيانات والتخزين</string>
+    <string name="t_backup_restore" formatted="false">النسخ الاحتياطي والاستعادة</string>
+    <string name="t_last_backup" formatted="false">آخر نسخة احتياطية</string>
+    <string name="t_back_up_now" formatted="false">نسخ احتياطي الآن</string>
+    <string name="t_local_file" formatted="false">ملف محلي</string>
+    <string name="t_merge" formatted="false">دمج</string>
+    <string name="t_replace" formatted="false">استبدال</string>
+    <string name="t_help" formatted="false">مساعدة</string>
+    <string name="t_tutorials" formatted="false">الدروس التعليمية</string>
+    <string name="t_quick_guide" formatted="false">دليل سريع</string>
+    <string name="t_replay" formatted="false">إعادة العرض</string>
+    <string name="t_announcements" formatted="false">الإعلانات</string>
+    <string name="t_developer_announcements" formatted="false">إعلانات المطور</string>
+    <string name="t_mark_all_as_read" formatted="false">تحديد الكل كمقروء</string>
+    <string name="t_no_announcements" formatted="false">لا توجد إعلانات</string>
+    <string name="t_mark_read" formatted="false">تحديد كمقروء</string>
+    <string name="t_about_urbill" formatted="false">حول URbill</string>
+    <string name="t_developer" formatted="false">المطور</string>
+    <string name="t_app_version" formatted="false">إصدار التطبيق</string>
+    <string name="t_check_for_update" formatted="false">التحقق من التحديث</string>
+    <string name="t_installed_version" formatted="false">الإصدار المثبت</string>
+    <string name="t_update_found" formatted="false">يتوفر تحديث</string>
+    <string name="t_download_update" formatted="false">تنزيل التحديث</string>
+    <string name="t_install_update" formatted="false">تثبيت التحديث</string>
+    <string name="t_up_to_date" formatted="false">محدّث</string>
+    <string name="t_no_newer_version_was_found" formatted="false">لم يتم العثور على إصدار أحدث.</string>
+    <string name="t_network_unavailable" formatted="false">الشبكة غير متاحة</string>
+    <string name="t_offline" formatted="false">غير متصل</string>
+    <string name="t_download" formatted="false">تنزيل</string>
+    <string name="t_later" formatted="false">لاحقًا</string>
+    <string name="t_enter_a_product_name" formatted="false">أدخل اسم المنتج</string>
+    <string name="t_enter_a_store_name" formatted="false">أدخل اسم المتجر</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">أدخل كمية أكبر من الصفر</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">استخدم أعدادًا صحيحة لهذا المنتج</string>
+    <string name="t_enter_a_valid_rate" formatted="false">أدخل سعرًا صالحًا</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">أدخل خصمًا أكبر من الصفر</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">لا يمكن أن تتجاوز النسبة 100</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">لا يمكن أن يتجاوز الخصم المجموع الفرعي</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">لا يمكن أن يتجاوز المبلغ المدفوع قيمة الفاتورة</string>
+    <string name="t_your_bill_is_empty" formatted="false">فاتورتك فارغة</string>
+    <string name="t_bill_not_found" formatted="false">لم يتم العثور على الفاتورة</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">ربما تم حذفها.</string>
+    <string name="t_barcode_already_used" formatted="false">الرمز الشريطي مستخدم بالفعل</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">الرموز الشريطية نصوص. تُحفظ الأصفار في البداية.</string>
+    <string name="t_products_are_kept" formatted="false">يتم الاحتفاظ بالمنتجات</string>
+    <string name="t_no_archived_bills" formatted="false">لا توجد فواتير مؤرشفة</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">تسجل التسوية المبلغ فقط ولا تحول الأموال.</string>
+    <string name="t_printer_not_connected" formatted="false">الطابعة غير متصلة</string>
+    <string name="t_signature_saved" formatted="false">تم حفظ التوقيع</string>
+    <string name="t_store_details_saved" formatted="false">تم حفظ بيانات المتجر</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">محفوظ على هذا الهاتف فقط</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">لا يوجد تطبيق لفتح هذا الرابط</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">مسح العرض التجريبي والبدء من جديد</string>
+    <string name="t_track_stock" formatted="false">تتبع المخزون</string>
+    <string name="t_available_stock" formatted="false">المخزون المتاح</string>
+    <string name="t_add_stock" formatted="false">إضافة مخزون</string>
+    <string name="t_reduce_stock" formatted="false">تقليل المخزون</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">المخزون نفد؛ لا تزال الفوترة ممكنة.</string>
+    <string name="t_upload_logo" formatted="false">رفع الشعار</string>
+    <string name="t_taxes_additional_charges" formatted="false">الضرائب والرسوم الإضافية</string>
+    <string name="t_add_charge" formatted="false">إضافة رسم</string>
+    <string name="t_charge_name" formatted="false">اسم الرسم</string>
+    <string name="t_calculation_method" formatted="false">طريقة الحساب</string>
+    <string name="t_fixed_amount" formatted="false">مبلغ ثابت</string>
+    <string name="t_percentage" formatted="false">نسبة مئوية</string>
+    <string name="t_manual" formatted="false">يدوي</string>
+    <string name="t_tax_registration_name" formatted="false">اسم التسجيل الضريبي</string>
+    <string name="t_tax_registration_number" formatted="false">رقم التسجيل الضريبي</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">إظهار التسجيل الضريبي على الإيصالات</string>
+    <string name="t_system_notifications" formatted="false">إشعارات النظام</string>
+    <string name="t_background_checks" formatted="false">عمليات التحقق في الخلفية</string>
+    <string name="t_check_for_new_messages" formatted="false">التحقق من الرسائل الجديدة</string>
+    <string name="t_select_multiple" formatted="false">تحديد متعدد</string>
+    <string name="t_recently_scanned" formatted="false">تم مسحها مؤخرًا</string>
+    <string name="t_redo" formatted="false">إعادة</string>
+</resources>

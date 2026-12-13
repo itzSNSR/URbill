@@ -1,4 +1,336 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">URbill</string>
+    <string name="app_name" translatable="false">URbill</string>
+    <string name="t_billing" formatted="false">Billing</string>
+    <string name="t_items" formatted="false">Items</string>
+    <string name="t_history" formatted="false">History</string>
+    <string name="t_statistics" formatted="false">Statistics</string>
+    <string name="t_settings" formatted="false">Settings</string>
+    <string name="t_back" formatted="false">Back</string>
+    <string name="t_close" formatted="false">Close</string>
+    <string name="t_cancel" formatted="false">Cancel</string>
+    <string name="t_done" formatted="false">Done</string>
+    <string name="t_save" formatted="false">Save</string>
+    <string name="t_add" formatted="false">Add</string>
+    <string name="t_edit" formatted="false">Edit</string>
+    <string name="t_remove" formatted="false">Remove</string>
+    <string name="t_delete" formatted="false">Delete</string>
+    <string name="t_keep" formatted="false">Keep</string>
+    <string name="t_clear" formatted="false">Clear</string>
+    <string name="t_clear_all" formatted="false">Clear all</string>
+    <string name="t_undo" formatted="false">Undo</string>
+    <string name="t_reset" formatted="false">Reset</string>
+    <string name="t_retry" formatted="false">Retry</string>
+    <string name="t_search" formatted="false">Search</string>
+    <string name="t_more_options" formatted="false">More options</string>
+    <string name="t_optional" formatted="false">Optional</string>
+    <string name="t_default" formatted="false">Default</string>
+    <string name="t_all" formatted="false">All</string>
+    <string name="t_on" formatted="false">On</string>
+    <string name="t_off" formatted="false">Off</string>
+    <string name="t_next" formatted="false">Next</string>
+    <string name="t_skip" formatted="false">Skip</string>
+    <string name="t_continue" formatted="false">Continue</string>
+    <string name="t_create_store" formatted="false">Create store</string>
+    <string name="t_restore_backup" formatted="false">Restore backup</string>
+    <string name="t_set_up_your_store" formatted="false">Set up your store</string>
+    <string name="t_store_name" formatted="false">Store name</string>
+    <string name="t_address" formatted="false">Address</string>
+    <string name="t_phone_number" formatted="false">Phone number</string>
+    <string name="t_store_logo" formatted="false">Store logo</string>
+    <string name="t_sample_catalogue" formatted="false">Sample catalogue</string>
+    <string name="t_explore_demo" formatted="false">Explore demo</string>
+    <string name="t_start_real_billing" formatted="false">Start real billing</string>
+    <string name="t_demo_catalogue" formatted="false">Demo catalogue</string>
+    <string name="t_demo" formatted="false">Demo</string>
+    <string name="t_sample_data" formatted="false">Sample data</string>
+    <string name="t_new_bill" formatted="false">New bill</string>
+    <string name="t_current_bill" formatted="false">Current bill</string>
+    <string name="t_view_bill" formatted="false">View Bill</string>
+    <string name="t_list" formatted="false">List</string>
+    <string name="t_grid" formatted="false">Grid</string>
+    <string name="t_list_layout" formatted="false">List layout</string>
+    <string name="t_grid_layout" formatted="false">Grid layout</string>
+    <string name="t_search_products_or_barcode" formatted="false">Search products or barcode</string>
+    <string name="t_no_matching_products" formatted="false">No matching products</string>
+    <string name="t_add_your_first_product" formatted="false">Add your first product</string>
+    <string name="t_add_item" formatted="false">Add Item</string>
+    <string name="t_add_existing_items" formatted="false">Add existing items</string>
+    <string name="t_categories" formatted="false">Categories</string>
+    <string name="t_category_name" formatted="false">Category name</string>
+    <string name="t_manage_categories" formatted="false">Manage categories</string>
+    <string name="t_add_category" formatted="false">Add category</string>
+    <string name="t_new_category" formatted="false">New category</string>
+    <string name="t_rename_category" formatted="false">Rename category</string>
+    <string name="t_reorder_categories" formatted="false">Reorder categories</string>
+    <string name="t_delete_category" formatted="false">Delete category</string>
+    <string name="t_default_category" formatted="false">Default category</string>
+    <string name="t_set_as_default" formatted="false">Set as default</string>
+    <string name="t_quantity" formatted="false">Quantity</string>
+    <string name="t_decrease" formatted="false">Decrease</string>
+    <string name="t_increase" formatted="false">Increase</string>
+    <string name="t_edit_rate" formatted="false">Edit rate</string>
+    <string name="t_custom_price" formatted="false">Custom Price</string>
+    <string name="t_final_selling_price" formatted="false">Final selling price</string>
+    <string name="t_keep_custom_total" formatted="false">Keep Custom Total</string>
+    <string name="t_recalculate" formatted="false">Recalculate</string>
+    <string name="t_clear_current_bill" formatted="false">Clear current bill</string>
+    <string name="t_bill_is_empty" formatted="false">Bill is empty</string>
+    <string name="t_new_product" formatted="false">New product</string>
+    <string name="t_edit_product" formatted="false">Edit product</string>
+    <string name="t_save_product" formatted="false">Save product</string>
+    <string name="t_save_changes" formatted="false">Save changes</string>
+    <string name="t_product_name" formatted="false">Product name</string>
+    <string name="t_sell_by" formatted="false">Sell By</string>
+    <string name="t_item" formatted="false">Item</string>
+    <string name="t_weight" formatted="false">Weight</string>
+    <string name="t_volume" formatted="false">Volume</string>
+    <string name="t_length" formatted="false">Length</string>
+    <string name="t_time" formatted="false">Time</string>
+    <string name="t_custom" formatted="false">Custom</string>
+    <string name="t_unit_name" formatted="false">Unit name</string>
+    <string name="t_piece" formatted="false">piece</string>
+    <string name="t_kilogram" formatted="false">kilogram</string>
+    <string name="t_gram" formatted="false">gram</string>
+    <string name="t_milligram" formatted="false">milligram</string>
+    <string name="t_litre" formatted="false">litre</string>
+    <string name="t_millilitre" formatted="false">millilitre</string>
+    <string name="t_metre" formatted="false">metre</string>
+    <string name="t_centimetre" formatted="false">centimetre</string>
+    <string name="t_foot" formatted="false">foot</string>
+    <string name="t_dozen" formatted="false">dozen</string>
+    <string name="t_pair" formatted="false">pair</string>
+    <string name="t_packet" formatted="false">packet</string>
+    <string name="t_box" formatted="false">box</string>
+    <string name="t_minute" formatted="false">minute</string>
+    <string name="t_hour" formatted="false">hour</string>
+    <string name="t_day" formatted="false">day</string>
+    <string name="t_price" formatted="false">Price</string>
+    <string name="t_cost_price" formatted="false">Cost price</string>
+    <string name="t_open_price" formatted="false">Open price</string>
+    <string name="t_billing_preview" formatted="false">Billing preview</string>
+    <string name="t_visual" formatted="false">Visual</string>
+    <string name="t_search_online" formatted="false">Search online</string>
+    <string name="t_image_url" formatted="false">Image URL</string>
+    <string name="t_gallery" formatted="false">Gallery</string>
+    <string name="t_remove_image" formatted="false">Remove image</string>
+    <string name="t_crop_image" formatted="false">Crop image</string>
+    <string name="t_rotate" formatted="false">Rotate</string>
+    <string name="t_colour" formatted="false">Colour</string>
+    <string name="t_custom_colour" formatted="false">Custom colour</string>
+    <string name="t_special_pricing" formatted="false">Special Pricing</string>
+    <string name="t_remove_rule" formatted="false">Remove rule</string>
+    <string name="t_barcodes" formatted="false">Barcodes</string>
+    <string name="t_enter_barcode" formatted="false">Enter barcode</string>
+    <string name="t_remove_barcode" formatted="false">Remove barcode</string>
+    <string name="t_duplicate" formatted="false">Duplicate</string>
+    <string name="t_archive_product" formatted="false">Archive product</string>
+    <string name="t_delete_product" formatted="false">Delete product</string>
+    <string name="t_edit_price" formatted="false">Edit Price</string>
+    <string name="t_remove_item" formatted="false">Remove item</string>
+    <string name="t_remove_all" formatted="false">Remove All</string>
+    <string name="t_subtotal" formatted="false">Subtotal</string>
+    <string name="t_discount" formatted="false">Discount</string>
+    <string name="t_discount_percentage" formatted="false">Discount percentage</string>
+    <string name="t_discount_amount" formatted="false">Discount amount</string>
+    <string name="t_grand_total" formatted="false">Grand total</string>
+    <string name="t_total" formatted="false">Total</string>
+    <string name="t_customer" formatted="false">Customer</string>
+    <string name="t_customer_name" formatted="false">Customer name</string>
+    <string name="t_whatsapp_number" formatted="false">Customer number</string>
+    <string name="t_both_fields_are_optional" formatted="false">Both fields are optional</string>
+    <string name="t_checkout" formatted="false">Checkout</string>
+    <string name="t_payment_method" formatted="false">Payment method</string>
+    <string name="t_cash" formatted="false">Cash</string>
+    <string name="t_credit" formatted="false">Credit</string>
+    <string name="t_pay_later" formatted="false">Pay later</string>
+    <string name="t_paid_now" formatted="false">Paid now</string>
+    <string name="t_amount_received" formatted="false">Amount received</string>
+    <string name="t_change_to_return" formatted="false">Change to return</string>
+    <string name="t_exact" formatted="false">Exact</string>
+    <string name="t_outstanding" formatted="false">Outstanding</string>
+    <string name="t_amount_paid_now" formatted="false">Amount paid now</string>
+    <string name="t_show_payment_qr" formatted="false">Show Payment QR</string>
+    <string name="t_hide_qr" formatted="false">Hide QR</string>
+    <string name="t_shopkeeper_confirmation_only" formatted="false">Shopkeeper confirmation only</string>
+    <string name="t_confirm_payment" formatted="false">Confirm payment?</string>
+    <string name="t_i_received_it" formatted="false">I received it</string>
+    <string name="t_not_yet" formatted="false">Not yet</string>
+    <string name="t_bill_complete" formatted="false">Bill complete</string>
+    <string name="t_bill_saved" formatted="false">Bill saved</string>
+    <string name="t_back_to_billing" formatted="false">Back to billing</string>
+    <string name="t_paid" formatted="false">Paid</string>
+    <string name="t_unpaid" formatted="false">Unpaid</string>
+    <string name="t_partially_paid" formatted="false">Partially paid</string>
+    <string name="t_pending" formatted="false">Pending</string>
+    <string name="t_refunded" formatted="false">Refunded</string>
+    <string name="t_cancelled" formatted="false">Cancelled</string>
+    <string name="t_failed" formatted="false">Failed</string>
+    <string name="t_receipt" formatted="false">Receipt</string>
+    <string name="t_view_receipt" formatted="false">View receipt</string>
+    <string name="t_receipt_actions" formatted="false">Receipt actions</string>
+    <string name="t_save_pdf" formatted="false">Save PDF</string>
+    <string name="t_share_pdf" formatted="false">Share PDF</string>
+    <string name="t_share_text" formatted="false">Share Text</string>
+    <string name="t_print" formatted="false">Print</string>
+    <string name="t_share" formatted="false">Share</string>
+    <string name="t_filter" formatted="false">Filter</string>
+    <string name="t_sort_bills" formatted="false">Sort bills</string>
+    <string name="t_newest_first" formatted="false">Newest first</string>
+    <string name="t_oldest_first" formatted="false">Oldest first</string>
+    <string name="t_highest_amount" formatted="false">Highest amount</string>
+    <string name="t_lowest_amount" formatted="false">Lowest amount</string>
+    <string name="t_search_bill_number_or_customer" formatted="false">Search bill number or customer</string>
+    <string name="t_no_bills_here" formatted="false">No bills here</string>
+    <string name="t_archive" formatted="false">Archive</string>
+    <string name="t_unarchive" formatted="false">Unarchive</string>
+    <string name="t_archived_bills" formatted="false">Archived Bills</string>
+    <string name="t_settle_credit" formatted="false">Settle credit</string>
+    <string name="t_record_payment" formatted="false">Record payment</string>
+    <string name="t_mark_as_paid" formatted="false">Mark as paid</string>
+    <string name="t_cancel_bill" formatted="false">Cancel bill</string>
+    <string name="t_import_history" formatted="false">Import History</string>
+    <string name="t_export_history" formatted="false">Export History</string>
+    <string name="t_import" formatted="false">Import</string>
+    <string name="t_export" formatted="false">Export</string>
+    <string name="t_format" formatted="false">Format</string>
+    <string name="t_preview" formatted="false">Preview</string>
+    <string name="t_include_archived_bills" formatted="false">Include archived bills</string>
+    <string name="t_today" formatted="false">Today</string>
+    <string name="t_yesterday" formatted="false">Yesterday</string>
+    <string name="t_this_week" formatted="false">This week</string>
+    <string name="t_this_month" formatted="false">This month</string>
+    <string name="t_net_sales" formatted="false">Net sales</string>
+    <string name="t_gross_sales" formatted="false">Gross sales</string>
+    <string name="t_discounts" formatted="false">Discounts</string>
+    <string name="t_collected" formatted="false">Collected</string>
+    <string name="t_refunds" formatted="false">Refunds</string>
+    <string name="t_bills" formatted="false">Bills</string>
+    <string name="t_average_bill" formatted="false">Average bill</string>
+    <string name="t_estimated_profit" formatted="false">Estimated profit</string>
+    <string name="t_hourly_sales" formatted="false">Hourly sales</string>
+    <string name="t_30_day_trend" formatted="false">30-day trend</string>
+    <string name="t_payment_split" formatted="false">Payment split</string>
+    <string name="t_best_products" formatted="false">Best products</string>
+    <string name="t_best_categories" formatted="false">Best categories</string>
+    <string name="t_export_report" formatted="false">Export report</string>
+    <string name="t_scan_barcode" formatted="false">Scan barcode</string>
+    <string name="t_close_scanner" formatted="false">Close scanner</string>
+    <string name="t_continuous_scanning" formatted="false">Continuous scanning</string>
+    <string name="t_torch" formatted="false">Torch</string>
+    <string name="t_enter_barcode_manually" formatted="false">Enter barcode manually</string>
+    <string name="t_last_scan" formatted="false">Last scan</string>
+    <string name="t_unknown_barcode" formatted="false">Unknown barcode</string>
+    <string name="t_create_product" formatted="false">Create product</string>
+    <string name="t_link_existing" formatted="false">Link existing</string>
+    <string name="t_sound_after_a_scan" formatted="false">Sound after a scan</string>
+    <string name="t_vibration_after_a_scan" formatted="false">Vibration after a scan</string>
+    <string name="t_store_branding" formatted="false">Store &amp; branding</string>
+    <string name="t_appearance" formatted="false">Appearance</string>
+    <string name="t_theme" formatted="false">Theme</string>
+    <string name="t_light" formatted="false">Light</string>
+    <string name="t_dark" formatted="false">Dark</string>
+    <string name="t_follow_system" formatted="false">Follow system</string>
+    <string name="t_amoled_black" formatted="false">AMOLED black</string>
+    <string name="t_accent_colour" formatted="false">Accent colour</string>
+    <string name="t_billing_preferences" formatted="false">Billing preferences</string>
+    <string name="t_bill_number_prefix" formatted="false">Bill number prefix</string>
+    <string name="t_payments" formatted="false">Payments</string>
+    <string name="t_barcode_scanner" formatted="false">Barcode &amp; scanner</string>
+    <string name="t_barcode_billing" formatted="false">Barcode billing</string>
+    <string name="t_receipt_printing" formatted="false">Receipt &amp; printing</string>
+    <string name="t_receipt_templates" formatted="false">Receipt templates</string>
+    <string name="t_modern" formatted="false">Modern</string>
+    <string name="t_minimal" formatted="false">Minimal</string>
+    <string name="t_thermal" formatted="false">Thermal</string>
+    <string name="t_paper_size" formatted="false">Paper size</string>
+    <string name="t_printer" formatted="false">Printer</string>
+    <string name="t_printer_name" formatted="false">Printer name</string>
+    <string name="t_not_connected" formatted="false">Not connected</string>
+    <string name="t_send_test_page" formatted="false">Send test page</string>
+    <string name="t_show_logo_on_receipts" formatted="false">Show logo on receipts</string>
+    <string name="t_signature" formatted="false">Signature</string>
+    <string name="t_draw_with_your_finger" formatted="false">Draw with your finger</string>
+    <string name="t_sign_here" formatted="false">Sign here</string>
+    <string name="t_show_signature" formatted="false">Show signature</string>
+    <string name="t_paid_receipts_only" formatted="false">Paid receipts only</string>
+    <string name="t_upload_signature_image" formatted="false">Upload signature image</string>
+    <string name="t_receipt_footer" formatted="false">Receipt footer</string>
+    <string name="t_language" formatted="false">Language</string>
+    <string name="t_app_language" formatted="false">App language</string>
+    <string name="t_data_storage" formatted="false">Data &amp; storage</string>
+    <string name="t_backup_restore" formatted="false">Backup &amp; restore</string>
+    <string name="t_last_backup" formatted="false">Last backup</string>
+    <string name="t_back_up_now" formatted="false">Back up now</string>
+    <string name="t_local_file" formatted="false">Local file</string>
+    <string name="t_merge" formatted="false">Merge</string>
+    <string name="t_replace" formatted="false">Replace</string>
+    <string name="t_help" formatted="false">Help</string>
+    <string name="t_tutorials" formatted="false">Tutorials</string>
+    <string name="t_quick_guide" formatted="false">Quick guide</string>
+    <string name="t_replay" formatted="false">Replay</string>
+    <string name="t_announcements" formatted="false">Announcements</string>
+    <string name="t_developer_announcements" formatted="false">Developer announcements</string>
+    <string name="t_mark_all_as_read" formatted="false">Mark all as read</string>
+    <string name="t_no_announcements" formatted="false">No announcements</string>
+    <string name="t_mark_read" formatted="false">Mark read</string>
+    <string name="t_about_urbill" formatted="false">About URbill</string>
+    <string name="t_developer" formatted="false">Developer</string>
+    <string name="t_app_version" formatted="false">App version</string>
+    <string name="t_check_for_update" formatted="false">Check for update</string>
+    <string name="t_installed_version" formatted="false">Installed version</string>
+    <string name="t_update_found" formatted="false">Update found</string>
+    <string name="t_download_update" formatted="false">Download update</string>
+    <string name="t_install_update" formatted="false">Install update</string>
+    <string name="t_up_to_date" formatted="false">Up to date</string>
+    <string name="t_no_newer_version_was_found" formatted="false">No newer version was found.</string>
+    <string name="t_network_unavailable" formatted="false">Network unavailable</string>
+    <string name="t_offline" formatted="false">Offline</string>
+    <string name="t_download" formatted="false">Download</string>
+    <string name="t_later" formatted="false">Later</string>
+    <string name="t_enter_a_product_name" formatted="false">Enter a product name</string>
+    <string name="t_enter_a_store_name" formatted="false">Enter a store name</string>
+    <string name="t_enter_a_quantity_above_0" formatted="false">Enter a quantity above 0</string>
+    <string name="t_use_whole_numbers_for_this_item" formatted="false">Use whole numbers for this item</string>
+    <string name="t_enter_a_valid_rate" formatted="false">Enter a valid rate</string>
+    <string name="t_enter_a_discount_above_0" formatted="false">Enter a discount above 0</string>
+    <string name="t_percentage_cannot_be_more_than_100" formatted="false">Percentage cannot be more than 100</string>
+    <string name="t_discount_cannot_be_more_than_the_subtotal" formatted="false">Discount cannot be more than the subtotal</string>
+    <string name="t_amount_paid_cannot_be_more_than_the_bill" formatted="false">Amount paid cannot be more than the bill</string>
+    <string name="t_your_bill_is_empty" formatted="false">Your bill is empty</string>
+    <string name="t_bill_not_found" formatted="false">Bill not found</string>
+    <string name="t_it_may_have_been_deleted" formatted="false">It may have been deleted.</string>
+    <string name="t_barcode_already_used" formatted="false">Barcode already used</string>
+    <string name="t_barcodes_are_text_leading_zeros_are_kept" formatted="false">Barcodes are text. Leading zeros are kept.</string>
+    <string name="t_products_are_kept" formatted="false">Products are kept</string>
+    <string name="t_no_archived_bills" formatted="false">No archived bills</string>
+    <string name="t_settlement_records_the_amount_it_does_not_move_m" formatted="false">Settlement records the amount. It does not move money.</string>
+    <string name="t_printer_not_connected" formatted="false">Printer not connected</string>
+    <string name="t_signature_saved" formatted="false">Signature saved</string>
+    <string name="t_store_details_saved" formatted="false">Store details saved</string>
+    <string name="t_saved_on_this_phone_only" formatted="false">Saved on this phone only</string>
+    <string name="t_no_app_can_open_this_link" formatted="false">No app can open this link</string>
+    <string name="t_clear_demo_start_fresh" formatted="false">Clear Demo &amp; Start Fresh</string>
+    <string name="t_track_stock" formatted="false">Track Stock</string>
+    <string name="t_available_stock" formatted="false">Available stock</string>
+    <string name="t_add_stock" formatted="false">Add stock</string>
+    <string name="t_reduce_stock" formatted="false">Reduce stock</string>
+    <string name="t_out_of_stock_billing_is_still_allowed" formatted="false">Out of stock — billing is still allowed.</string>
+    <string name="t_upload_logo" formatted="false">Upload Logo</string>
+    <string name="t_taxes_additional_charges" formatted="false">Taxes &amp; Additional Charges</string>
+    <string name="t_add_charge" formatted="false">Add Charge</string>
+    <string name="t_charge_name" formatted="false">Charge name</string>
+    <string name="t_calculation_method" formatted="false">Calculation method</string>
+    <string name="t_fixed_amount" formatted="false">Fixed amount</string>
+    <string name="t_percentage" formatted="false">Percentage</string>
+    <string name="t_manual" formatted="false">Manual</string>
+    <string name="t_tax_registration_name" formatted="false">Tax registration name</string>
+    <string name="t_tax_registration_number" formatted="false">Tax registration number</string>
+    <string name="t_show_tax_registration_on_receipts" formatted="false">Show tax registration on receipts</string>
+    <string name="t_system_notifications" formatted="false">System notifications</string>
+    <string name="t_background_checks" formatted="false">Background checks</string>
+    <string name="t_check_for_new_messages" formatted="false">Check for new messages</string>
+    <string name="t_select_multiple" formatted="false">Select multiple</string>
+    <string name="t_recently_scanned" formatted="false">Recently scanned</string>
+    <string name="t_redo" formatted="false">Redo</string>
 </resources>

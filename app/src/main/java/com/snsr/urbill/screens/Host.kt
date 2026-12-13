@@ -34,9 +34,9 @@ fun SheetAndDialogHost(store: AppStore) {
             is SheetRoute.ItemMenu -> ItemMenuSheet(store, sheet.productId)
             is SheetRoute.ImageMore -> ImageMoreSheet(store, sheet.productId)
             is SheetRoute.ImageUrl -> ImageUrlSheet(store, sheet.productId)
-            is SheetRoute.ImageSearch -> ImageSearchSheet(store, sheet.productId)
             is SheetRoute.LogoPick -> LogoPickSheet(store)
             is SheetRoute.TutorialList -> TutorialListSheet(store)
+            is SheetRoute.ChargeEdit -> ChargeEditorSheet(store, sheet.id)
             is SheetRoute.ProductIO -> Unit
         }
     }
@@ -52,14 +52,14 @@ fun SheetAndDialogHost(store: AppStore) {
             is DialogRoute.PaymentConfirm -> PaymentConfirmDialog(store)
             is DialogRoute.PrinterOff -> PrinterOffDialog(store)
             is DialogRoute.BillVoid -> BillVoidDialog(store, dialog.no)
-            is DialogRoute.MarkPaid -> MarkPaidDialog(store, dialog.no)
+            is DialogRoute.MarkPaid -> MarkPaidDialog(store, dialog.no, dialog.methodKey)
+            is DialogRoute.Refund -> RefundDialog(store, dialog.no, dialog.amountPaise, dialog.methodKey)
+            is DialogRoute.BillDelete -> BillDeleteDialog(store, dialog.no)
             is DialogRoute.ArchivedDelete -> ArchivedDeleteDialog(store)
-            is DialogRoute.ImportConfirm -> ImportConfirmDialog(store)
-            is DialogRoute.RestoreConfirm -> RestoreConfirmDialog(store)
-            is DialogRoute.UpdateDownload -> UpdateDownloadDialog(store)
-            is DialogRoute.UpdateInstall -> UpdateInstallDialog(store)
             is DialogRoute.KeepCustomTotal -> KeepCustomTotalDialog(store)
             is DialogRoute.ResetBarcode -> ResetBarcodeDialog(store)
+            is DialogRoute.ClearDemo -> ClearDemoDialog(store)
+            is DialogRoute.ChargeDelete -> ChargeDeleteDialog(store, dialog.id)
         }
     }
 }

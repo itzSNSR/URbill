@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Add the INTERNET permission above <application> in
+  app/src/main/AndroidManifest.xml.
+
+  URbill has no other network permission. This one is needed only for the
+  HTTPS update check and for opening GitHub links.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- existing content stays the same -->
+    </application>
+</manifest>

@@ -15,12 +15,15 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.snsr.urbill.R
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM, AMOLED }
 
@@ -31,11 +34,11 @@ enum class Accent(
     val softLight: Long,
     val softDark: Long
 ) {
-    GREEN("Leaf green", 0xFF246B50, 0xFF8BD5B0, 0xFFD4EAD9, 0xFF1D4C39),
-    TEAL("Lagoon teal", 0xFF00696E, 0xFF80D4D9, 0xFFCDEDEE, 0xFF124B4E),
-    INDIGO("Indigo", 0xFF4355B9, 0xFFBAC3FF, 0xFFDEE0FF, 0xFF2B3A8A),
-    PLUM("Plum", 0xFF8E4585, 0xFFFFAAF0, 0xFFFFD7F3, 0xFF5E2557),
-    TERRACOTTA("Terracotta", 0xFF9C4A23, 0xFFFFB693, 0xFFFFDBCC, 0xFF6B2F12)
+    GREEN("Leaf green", 0xFF1F6B4E, 0xFF74CFA3, 0xFFE1F1E6, 0xFF1B4735),
+    TEAL("Lagoon teal", 0xFF0B686D, 0xFF7BD3D8, 0xFFDDF1F2, 0xFF12484B),
+    INDIGO("Indigo", 0xFF4453A8, 0xFFB9C2FF, 0xFFE6E8FF, 0xFF2A356F),
+    PLUM("Plum", 0xFF8A4579, 0xFFF0A8DE, 0xFFFBE4F4, 0xFF552A4B),
+    TERRACOTTA("Terracotta", 0xFF9A4A24, 0xFFF6B08C, 0xFFFCE6DA, 0xFF5E2E16)
 }
 
 data class UrbColors(
@@ -72,7 +75,7 @@ data class UrbColors(
     /** Ink colour for text on a pastel or custom colour. */
     fun inkOn(key: String): Color {
         if (key.startsWith("#")) {
-            return if (com.snsr.urbill.model.luminance(key) > 0.33) Color(0xFF202420) else Color.White
+            return if (com.snsr.urbill.model.luminance(key) > 0.33) Color(0xFF17211B) else Color.White
         }
         return ink
     }
@@ -80,13 +83,13 @@ data class UrbColors(
 
 val LocalUrb = staticCompositionLocalOf {
     UrbColors(
-        bg = Color(0xFF101310), surface = Color(0xFF1A1E1A), surface2 = Color(0xFF232823),
-        surface3 = Color(0xFF2D332C), line = Color(0xFF353C34), ink = Color(0xFFE6EAE3),
-        ink2 = Color(0xFFB2BAB0), ink3 = Color(0xFF879085), primary = Color(0xFF8BD5B0),
-        onPrimary = Color(0xFF00391F), primarySoft = Color(0xFF1D4C39), onPrimarySoft = Color(0xFFC4F0D8),
-        danger = Color(0xFFFFB4AB), dangerSoft = Color(0xFF47231F), warn = Color(0xFFF5C56B),
-        warnSoft = Color(0xFF45321A), info = Color(0xFFA9C7FF), infoSoft = Color(0xFF1F3149),
-        dark = true, amoled = false
+        bg = Color(0xFFF5F7F2), surface = Color.White, surface2 = Color(0xFFEEF2EB),
+        surface3 = Color(0xFFE3E9DE), line = Color(0xFFE1E7DC), ink = Color(0xFF17211B),
+        ink2 = Color(0xFF4D5B52), ink3 = Color(0xFF7C8A80), primary = Color(0xFF1F6B4E),
+        onPrimary = Color.White, primarySoft = Color(0xFFE1F1E6), onPrimarySoft = Color(0xFF10402E),
+        danger = Color(0xFFB3261E), dangerSoft = Color(0xFFFBEBE9), warn = Color(0xFF8A5A00),
+        warnSoft = Color(0xFFFFF5DB), info = Color(0xFF2A5EA8), infoSoft = Color(0xFFEAF2FF),
+        dark = false, amoled = false
     )
 }
 
@@ -101,53 +104,77 @@ fun buildColors(mode: ThemeMode, accent: Accent, systemDark: Boolean): UrbColors
     val primarySoft = Color(if (dark) accent.softDark else accent.softLight)
     return if (!dark) {
         UrbColors(
-            bg = Color(0xFFF7F8F5), surface = Color.White, surface2 = Color(0xFFEFF2EC),
-            surface3 = Color(0xFFE5E9E1), line = Color(0xFFDCE1D7), ink = Color(0xFF202420),
-            ink2 = Color(0xFF555D54), ink3 = Color(0xFF7D857B),
+            bg = Color(0xFFF5F7F2), surface = Color.White, surface2 = Color(0xFFEEF2EB),
+            surface3 = Color(0xFFE3E9DE), line = Color(0xFFE1E7DC), ink = Color(0xFF17211B),
+            ink2 = Color(0xFF4D5B52), ink3 = Color(0xFF7C8A80),
             primary = primary, onPrimary = Color.White,
             primarySoft = primarySoft,
-            onPrimarySoft = if (accent == Accent.GREEN) Color(0xFF0D3B29) else Color(0xFF202420),
-            danger = Color(0xFFB3261E), dangerSoft = Color(0xFFFDECEA),
-            warn = Color(0xFF8A5A00), warnSoft = Color(0xFFFFF6DC),
-            info = Color(0xFF2A5EA8), infoSoft = Color(0xFFEAF3FF),
+            onPrimarySoft = if (accent == Accent.GREEN) Color(0xFF10402E) else Color(0xFF17211B),
+            danger = Color(0xFFB3261E), dangerSoft = Color(0xFFFBEBE9),
+            warn = Color(0xFF8A5A00), warnSoft = Color(0xFFFFF5DB),
+            info = Color(0xFF2A5EA8), infoSoft = Color(0xFFEAF2FF),
             dark = false, amoled = false
         )
     } else {
         UrbColors(
-            bg = if (amoled) Color.Black else Color(0xFF101310),
-            surface = if (amoled) Color(0xFF0B0D0B) else Color(0xFF1A1E1A),
-            surface2 = if (amoled) Color(0xFF151815) else Color(0xFF232823),
-            surface3 = if (amoled) Color(0xFF202420) else Color(0xFF2D332C),
-            line = if (amoled) Color(0xFF2C312C) else Color(0xFF353C34),
-            ink = Color(0xFFE6EAE3), ink2 = Color(0xFFB2BAB0), ink3 = Color(0xFF879085),
-            primary = primary, onPrimary = Color(0xFF00391F),
-            primarySoft = primarySoft, onPrimarySoft = Color(0xFFC4F0D8),
-            danger = Color(0xFFFFB4AB), dangerSoft = Color(0xFF47231F),
-            warn = Color(0xFFF5C56B), warnSoft = Color(0xFF45321A),
-            info = Color(0xFFA9C7FF), infoSoft = Color(0xFF1F3149),
+            bg = if (amoled) Color.Black else Color(0xFF0F1310),
+            surface = if (amoled) Color(0xFF0A0C0A) else Color(0xFF171C18),
+            surface2 = if (amoled) Color(0xFF141714) else Color(0xFF1F2621),
+            surface3 = if (amoled) Color(0xFF1D211D) else Color(0xFF2A322B),
+            line = if (amoled) Color(0xFF2A2F2A) else Color(0xFF313A32),
+            ink = Color(0xFFE9EEE8), ink2 = Color(0xFFAEB9B0), ink3 = Color(0xFF7E8B80),
+            primary = primary, onPrimary = if (dark && accent == Accent.GREEN) Color(0xFF04321F) else Color(0xFF07130D),
+            primarySoft = primarySoft, onPrimarySoft = Color(0xFFCDEBD8),
+            danger = Color(0xFFFFB4AB), dangerSoft = Color(0xFF40211D),
+            warn = Color(0xFFF2C368), warnSoft = Color(0xFF3C2F14),
+            info = Color(0xFFA6C6FF), infoSoft = Color(0xFF1B2C45),
             dark = true, amoled = amoled
         )
     }
 }
 
+/** Inter is bundled with the app (SIL Open Font License). */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold)
+)
+
+fun moneyStyle(size: Int, weight: FontWeight = FontWeight.SemiBold) = TextStyle(
+    fontFamily = Inter,
+    fontWeight = weight,
+    fontSize = size.sp,
+    fontFeatureSettings = "tnum"
+)
+
 private val UrbShapes = Shapes(
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp)
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp)
+)
+
+private fun t(size: Int, weight: FontWeight, line: Int, tracking: Double = 0.0) = TextStyle(
+    fontFamily = Inter,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false)
 )
 
 private val UrbType = Typography(
-    displayLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 34.sp),
-    headlineLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 26.sp),
-    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp),
-    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 16.sp),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp),
-    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp),
-    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 10.sp)
+    displayLarge = t(34, FontWeight.SemiBold, 40, -0.4),
+    headlineLarge = t(26, FontWeight.SemiBold, 32, -0.3),
+    headlineMedium = t(23, FontWeight.SemiBold, 29, -0.2),
+    titleLarge = t(18, FontWeight.SemiBold, 24, -0.1),
+    titleMedium = t(16, FontWeight.Medium, 22),
+    bodyLarge = t(15, FontWeight.Normal, 22),
+    bodyMedium = t(14, FontWeight.Normal, 20),
+    bodySmall = t(12, FontWeight.Normal, 17),
+    labelLarge = t(14, FontWeight.Medium, 18),
+    labelMedium = t(12, FontWeight.Medium, 16),
+    labelSmall = t(11, FontWeight.Medium, 14)
 )
 
 @Composable

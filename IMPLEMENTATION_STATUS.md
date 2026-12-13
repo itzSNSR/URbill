@@ -1,93 +1,56 @@
-# URbill v1.0 — Implementation status
+# URbill 1.3 — implementation status
 
-UI testing build. Native Kotlin and Jetpack Compose. Date: 12 December 2026.
+Native Kotlin and Jetpack Compose. Date: 13 December 2026.
 
 ## Build facts
 
 | Item | Value |
 | --- | --- |
 | Package | `com.snsr.urbill` |
-| Version name | `1.0` |
-| Version code | `1` |
+| Version name | `1.3` |
+| Version code | `4` |
 | Minimum SDK | 26 |
 | Target SDK | 35 |
-| Signing | Standard Android **debug** key (not the production key) |
-| APK | `Builds/URbill_v1.0_UI_Testing.apk` |
-| APK size | 11,410,648 bytes |
-| SHA-256 | `705242d86c5a34ae0374a09419dc596a894a6d30a3208560ee7a3d4dddb0e4f2` |
-| Signing certificate SHA-256 | `5d4d5e626cf008fda72a515dad093016386f45370f1259459303c63595d0f787` |
-| Release | https://github.com/itzSNSR/URbill/releases/tag/v1.0-ui-testing |
+| Production APK | `Builds/URbill_v1.3_Production_Testing.apk` |
+| Production certificate SHA-256 | `5C:78:2C:4A:7A:B2:D0:FB:46:9D:14:BF:28:11:3A:7E:B8:41:AE:90:8E:B7:F7:2A:AB:E7:3F:E7:4C:E4:B4:78` |
+| APK size | 15,820,009 bytes |
+| APK SHA-256 | `b8461061e14c956448c60c9f03d35d37ac62ac62388ac09bc4823c90232a5b22` |
+| Verification | v2/v3 signature, one signer, zipalign 4, target SDK 35 |
+| Migration APK | `Builds/URbill_v1.3_Migration_DebugSigned.apk` (debug cert `3aaf…04ed`, same as v1.2; not production) |
+| Automated tests | 88 total, 0 failures, 0 errors, 10 skipped |
+| Device tests | **NOT RUN** — see `DEVICE_TEST_CHECKLIST.md` |
 
-## Done
+`UPDATE_FEATURE/update.json` still points at the old testing release. No APK was published.
+The production artifact was built unsigned on the Codespace and signed locally with
+`signing/urbill-release.jks`. The debug key was never used for the production APK.
 
-### Foundation
-- Compose theme with light, dark, follow-system and AMOLED modes.
-- Five accent colours, pastel product cards, shared kit of buttons, bars, sheets and dialogs.
-- Single saved `AppState` with local JSON storage, debounced writes.
-- Android back order: dialog, sheet, search, settings page, screen stack, tab.
-- Splash screen, onboarding flow with store setup, sample choice and restore.
+## Implemented and automatically verified
 
-### Billing
-- Four equal tabs when barcode billing is off; raised scanner button when it is on.
-- Category row with all categories, search, list and grid layouts.
-- Product cards with quantity controls, weighted units and open price.
-- Quantity sheet with exact quantity, unit switch, special prices, custom rate and custom total.
-- Cart, discount sheet, customer sheet, checkout with cash, UPI, credit and custom methods.
-- UPI screen with a demo QR, payment confirmation, complete screen.
-- Bill clear with confirmation and Undo snacks.
-- Categories: create, rename, reorder, delete, add products, remove products.
+- Room database schema 3, financial ledger, payments, taxes and charges, credit balances.
+- Full versioned backup and restore with checksum media, validation, merge/replace and rollback.
+- Real CSV/XLSX/JSON import and export, PDF report and receipt ZIP.
+- Real camera barcode scanner and UPI QR generation.
+- Real receipt PDF, share and Android print services.
+- Live announcements with cache, hourly WorkManager refresh, preferences and dedupe.
+- Manual update check with HTTPS/host/package/size/SHA-256 checks and verified APK install hand-off.
+- Approved 3-second native intro, adaptive icon and brand vector.
+- Correct eight-locale file mapping; shared static labels and 135 screen labels translated.
+- Compact sheets, barcode icon, preserved tab state and interactive tutorials.
+- Production signing and migration bridge.
 
-### Receipts and history
-- Receipt document in modern, minimal and thermal templates, A4, A5, 58 mm and 80 mm.
-- Receipt is always white; store logo, signature and footer blocks.
-- Signature pad with strokes saved in app state.
-- Share sheet for PDF, image, text and WhatsApp (simulated).
-- History list with search, filters, sort, swipe actions, archive and unarchive.
-- Bill detail with received amount, mark as paid and cancel bill.
-- Archived bills screen, history export and import screens, quick guide.
+## Not verified or incomplete
 
-### Items
-- Items list, archive and restore, product editor with unit groups, price, MRP, cost, special pricing, barcodes and categories.
-- Emoji visual picker, simulated gallery, crop and URL steps, simulated online image search.
+- No physical phone or emulator: camera, SAF pickers, notifications, installer, RTL layout,
+  text clipping, themes and all touch timing are unverified.
+- Translation coverage is the 332-string glossary; some dynamic/help/error/accessibility text
+  remains English.
+- Tutorials use the current cart, not an isolated practice database.
+- Some tutorial anchors are missing; those steps show the card without a spotlight.
+- No install, uninstall, push or publication was made.
 
-### Statistics
-- Range switch, totals, method split, top products, day chart and demo-data labels.
+## Upgrade rule
 
-### Settings
-- Store information, logo picker, appearance, billing preferences, barcode, payments, receipt, printer, language.
-- Data and storage, backup and restore, tutorials, announcements, about, check for update.
-- Developer links to `https://github.com/itzSNSR` and `https://github.com/itzSNSR/URbill`.
-- Update flow compares `versionCode` and explains that a newer code installs over this build with the same key.
-
-### Tutorials
-- Eight tutorials with step-by-step coach marks and saved progress.
-
-## Simulated in this build
-
-Each of these says "simulated" in the app.
-
-- Camera barcode scanning, torch and scan results.
-- Online image search, image URL and gallery image import.
-- PDF, image and text share sheets, WhatsApp hand-off.
-- Printing and printer connection.
-- Local backup and restore.
-- Bill and product import and export.
-- GitHub announcements and update download and install.
-- UPI payment QR and confirmation.
-- Store logo image upload (emoji marks are real).
-
-## Known issues and limits
-
-- The APK is signed with the debug key. A production build with a different key cannot install over it without an uninstall. The original URbill keystore was not in the project.
-- Inter is not bundled; the app uses the Android system sans-serif font.
-- The UI was compiled and the APK was built, but the screens were not opened on a phone or emulator by the build agent.
-- Malayalam and Hindi translation cover the bottom tabs and a few labels only.
-- Product images are emoji or initials, because the prototype images were sample files.
-- Data lives on one phone; there is no account or cloud sync.
-
-## Not started
-
-- Production GitHub API for announcements and releases.
-- Real camera, printing, file import and export.
-- Play Store signing and publishing.
-- Analytics, crash reporting and remote config.
+The v1.2 APK is debug-signed. Do **not** uninstall it before a backup exists. Install
+`URbill_v1.3_Migration_DebugSigned.apk` over v1.2, open it, create a full backup, copy that
+backup off the phone, then uninstall, install the production APK and restore. Keep the
+migration APK out of any public release.

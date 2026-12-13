@@ -1,16 +1,21 @@
 package com.snsr.urbill.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -26,22 +31,21 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.List
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.List
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -50,12 +54,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,13 +72,47 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.snsr.urbill.data.loadStoredImage
 import com.snsr.urbill.model.*
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+
+/**
+ * Shows a saved local image, for example the store logo.
+ *
+ * The decode is sampled through [loadStoredImage] so a large picture can never be inflated at full
+ * resolution into a 72 dp thumbnail. Decoding here used to ignore the sample size, which threw
+ * OutOfMemoryError on low-memory phones as soon as a tall photo was saved as the store logo.
+ */
+@Composable
+fun StoredImage(name: String?, size: Dp, radius: Dp = 12.dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(null, name) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            loadStoredImage(context, name, maxPx = 1024)
+        }
+    }
+    val image = bitmap
+    Box(
+        modifier
+            .size(size)
+            .clip(RoundedCornerShape(radius))
+            .background(U.surface2),
+        contentAlignment = Alignment.Center
+    ) {
+        if (image != null) {
+            Image(
+                image.asImageBitmap(),
+                contentDescription = "Saved image",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(Icons.Outlined.Image, contentDescription = null, tint = U.ink3, modifier = Modifier.size(size * 0.4f))
+        }
+    }
+}
 
 /* ------------------------------------------------------------------ */
 /* Tokens                                                             */
@@ -78,7 +121,11 @@ import kotlin.math.roundToInt
 val U: UrbColors
     @Composable get() = LocalUrb.current
 
-val SCANNER_LIFT = 22.dp
+val SCANNER_LIFT = 20.dp
+
+private val R_CARD = 16.dp
+private val R_FIELD = 12.dp
+private val R_CHIP = 10.dp
 
 /* ------------------------------------------------------------------ */
 /* Buttons                                                            */
@@ -118,39 +165,46 @@ fun Btn(
         BtnVariant.DANGER_TONAL -> c.danger
         BtnVariant.SURFACE -> c.ink
     }
-    val height = when (size) { BtnSize.LG -> 56.dp; BtnSize.MD -> 48.dp; BtnSize.SM -> 36.dp }
+    val height = when (size) { BtnSize.LG -> 52.dp; BtnSize.MD -> 46.dp; BtnSize.SM -> 34.dp }
     val pad = when (size) { BtnSize.LG -> 22.dp; BtnSize.MD -> 18.dp; BtnSize.SM -> 13.dp }
-    val iconSize = if (size == BtnSize.SM) 16.dp else 18.dp
+    val iconSize = if (size == BtnSize.SM) 15.dp else 17.dp
+    val radius = if (size == BtnSize.SM) 9.dp else 12.dp
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) 0.975f else 1f, spring(stiffness = 900f), label = "press")
     Row(
         modifier = modifier
             .then(if (full) Modifier.fillMaxWidth() else Modifier)
             .height(height)
-            .alpha(if (enabled) 1f else 0.4f)
-            .clip(CircleShape)
+            .scale(scale)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clip(RoundedCornerShape(radius))
             .background(bg)
-            .then(if (variant == BtnVariant.OUTLINE) Modifier.border(1.dp, c.line, CircleShape) else Modifier)
+            .then(if (variant == BtnVariant.OUTLINE) Modifier.border(1.dp, c.line, RoundedCornerShape(radius)) else Modifier)
             .then(
-                if (variant == BtnVariant.SURFACE) Modifier.shadow(2.dp, CircleShape) else Modifier
+                if (variant == BtnVariant.SURFACE) Modifier.shadow(1.dp, RoundedCornerShape(radius)) else Modifier
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = pad),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(iconSize))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(7.dp))
         }
         Text(
-            text,
+            tr(text),
             color = fg,
-            fontSize = when (size) { BtnSize.LG -> 15.sp; BtnSize.MD -> 14.sp; BtnSize.SM -> 13.sp },
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            fontSize = if (size == BtnSize.LG) 15.sp else 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis
         )
         if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Icon(trailing, contentDescription = null, tint = fg, modifier = Modifier.size(iconSize))
         }
     }
@@ -173,15 +227,19 @@ fun IconBtn(
         "danger" -> c.dangerSoft to c.danger
         else -> Color.Transparent to c.ink
     }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(stiffness = 1000f), label = "iconPress")
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
+            .scale(scale)
+            .clip(RoundedCornerShape(size / 3))
             .background(bg)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(size * 0.48f))
+        Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(size * 0.46f))
     }
 }
 
@@ -200,37 +258,34 @@ fun TopBar(
     val c = U
     Row(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 14.dp)
             .fillMaxWidth()
-            .height(56.dp)
-            .shadow(6.dp, CircleShape)
-            .clip(CircleShape)
-            .background(c.surface)
-            .padding(horizontal = 6.dp),
+            .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            IconBtn(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, size = 44.dp)
+            IconBtn(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack, size = 40.dp, tone = "soft")
+            Spacer(Modifier.width(10.dp))
         } else if (lead != null) {
-            Box(Modifier.padding(start = 3.dp)) { lead() }
+            lead()
+            Spacer(Modifier.width(11.dp))
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = if (onBack == null && lead == null) 14.dp else 10.dp, end = 6.dp)
-        ) {
+        Column(Modifier.weight(1f)) {
             Text(
-                title,
-                fontSize = 16.sp,
+                tr(title),
+                fontFamily = Inter,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
                 color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (sub != null) {
                 Text(
-                    sub,
-                    fontSize = 12.sp,
+                    tr(sub),
+                    fontFamily = Inter,
+                    fontSize = 12.5.sp,
                     color = c.ink3,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -242,19 +297,26 @@ fun TopBar(
 }
 
 @Composable
+fun StoreLogo(store: com.snsr.urbill.model.Store, size: Dp, radius: Dp = size / 3) {
+    // The saved picture always wins over the emoji, so a replaced logo shows at once.
+    if (store.hasLogo && store.logoPath != null) StoredImage(store.logoPath, size, radius)
+    else StoreAvatar(store.logoEmoji.takeIf { store.hasLogo }, size)
+}
+
+@Composable
 fun StoreAvatar(emoji: String?, size: Dp = 40.dp) {
     val c = U
-    if (emoji != null) {
-        Box(
-            Modifier.size(size).clip(CircleShape).background(c.primarySoft),
-            contentAlignment = Alignment.Center
-        ) { Text(emoji, fontSize = (size.value * 0.5).sp) }
-    } else {
-        Box(
-            Modifier.size(size).clip(CircleShape).background(c.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Storefront, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(size * 0.55f))
+    Box(
+        Modifier
+            .size(size)
+            .clip(RoundedCornerShape(size / 3))
+            .background(if (emoji != null) c.primarySoft else c.primary),
+        contentAlignment = Alignment.Center
+    ) {
+        if (emoji != null) {
+            Text(emoji, fontSize = (size.value * 0.46f).sp)
+        } else {
+            Icon(Icons.Filled.Storefront, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(size * 0.5f))
         }
     }
 }
@@ -270,7 +332,7 @@ fun ScreenScaffold(
     onBack: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
-    bottomPad: Dp = 24.dp,
+    bottomPad: Dp = 28.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = U
@@ -280,8 +342,9 @@ fun ScreenScaffold(
             .background(c.bg)
             .statusBarsPadding()
     ) {
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         TopBar(title = title, sub = sub, onBack = onBack, actions = actions)
+        Spacer(Modifier.height(4.dp))
         Column(
             Modifier
                 .weight(1f)
@@ -294,7 +357,6 @@ fun ScreenScaffold(
                 Modifier
                     .fillMaxWidth()
                     .background(c.bg)
-                    .border(0.dp, Color.Transparent)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .navigationBarsPadding()
             ) { footer() }
@@ -318,25 +380,27 @@ fun UrbSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = U
+    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * (if (tall) 0.92f else 0.86f)).dp
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = state,
-        containerColor = c.bg,
-        scrimColor = Color.Black.copy(alpha = 0.45f),
+        containerColor = c.surface,
+        scrimColor = Color.Black.copy(alpha = 0.42f),
         dragHandle = null,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             Modifier
-                .fillMaxHeight(if (tall) 0.92f else 0.86f)
+                .fillMaxWidth()
+                .heightIn(max = maxSheetHeight)
                 .navigationBarsPadding()
         ) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(width = 36.dp, height = 4.dp).clip(CircleShape).background(c.ink3.copy(alpha = 0.5f)))
+                Box(Modifier.size(width = 38.dp, height = 4.dp).clip(CircleShape).background(c.ink3.copy(alpha = 0.35f)))
             }
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (lead != null) {
@@ -344,25 +408,42 @@ fun UrbSheet(
                 }
                 Column(Modifier.weight(1f)) {
                     if (title != null) {
-                        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            tr(title),
+                            fontFamily = Inter,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = c.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     if (sub != null) {
-                        Text(sub, fontSize = 13.sp, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            tr(sub),
+                            fontFamily = Inter,
+                            fontSize = 12.5.sp,
+                            color = c.ink3,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
                 IconBtn(Icons.Filled.Close, "Close", onClose, tone = "soft", size = 36.dp)
             }
+            HorizontalDivider(c.line.copy(alpha = 0.8f))
             Column(
                 Modifier
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
             ) { content() }
             if (footer != null) {
+                HorizontalDivider(c.line.copy(alpha = 0.8f))
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(c.bg)
+                        .background(c.surface)
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                 ) { footer() }
             } else {
@@ -393,39 +474,38 @@ fun UrbDialog(
         Column(
             Modifier
                 .fillMaxWidth()
-                .shadow(24.dp, RoundedCornerShape(28.dp))
-                .clip(RoundedCornerShape(28.dp))
+                .shadow(18.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(c.surface)
-                .padding(24.dp)
+                .padding(22.dp)
         ) {
             if (icon != null) {
                 Box(
                     Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(48.dp)
-                        .clip(CircleShape)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(iconBg),
                     contentAlignment = Alignment.Center
-                ) { Icon(icon, contentDescription = null, tint = iconFg, modifier = Modifier.size(24.dp)) }
+                ) { Icon(icon, contentDescription = null, tint = iconFg, modifier = Modifier.size(22.dp)) }
                 Spacer(Modifier.height(14.dp))
             }
             Text(
-                title,
-                fontSize = 20.sp,
+                tr(title),
+                fontFamily = Inter,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = c.ink,
-                textAlign = if (icon != null) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth()
             )
             if (body != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(body, fontSize = 14.sp, lineHeight = 20.sp, color = c.ink2)
+                Spacer(Modifier.height(7.dp))
+                Text(tr(body), fontFamily = Inter, fontSize = 14.sp, lineHeight = 21.sp, color = c.ink2)
             }
             if (content != null) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 content()
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(20.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -460,34 +540,34 @@ fun Field(
     val c = U
     Column(modifier.fillMaxWidth()) {
         if (label != null) {
-            Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
+            Row(Modifier.padding(start = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = c.ink2)
                 if (optional) {
                     Spacer(Modifier.width(6.dp))
-                    Text("Optional", fontSize = 11.sp, color = c.ink3)
+                    Text("Optional", fontFamily = Inter, fontSize = 11.sp, color = c.ink3)
                 }
             }
         }
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (big) 64.dp else if (multiline) 76.dp else 52.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .heightIn(min = if (big) 60.dp else if (multiline) 74.dp else 50.dp)
+                .clip(RoundedCornerShape(R_FIELD))
                 .background(c.surface)
                 .border(
-                    width = if (error != null) 1.dp else 1.dp,
+                    width = 1.dp,
                     color = if (error != null) c.danger else c.line,
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(R_FIELD)
                 )
-                .padding(horizontal = 14.dp, vertical = if (multiline) 12.dp else 0.dp),
+                .padding(horizontal = 13.dp, vertical = if (multiline) 12.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, tint = c.ink3, modifier = Modifier.size(18.dp))
+                Icon(leadingIcon, contentDescription = null, tint = c.ink3, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(8.dp))
             }
             if (prefix != null) {
-                Text(prefix, fontSize = if (big) 22.sp else 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
+                Text(prefix, fontFamily = Inter, fontSize = if (big) 21.sp else 15.sp, fontWeight = FontWeight.Medium, color = c.ink2)
                 Spacer(Modifier.width(6.dp))
             }
             BasicTextField(
@@ -495,8 +575,9 @@ fun Field(
                 onValueChange = { v -> onChange(if (maxChars != null) v.take(maxChars) else v) },
                 modifier = Modifier.weight(1f),
                 textStyle = TextStyle(
+                    fontFamily = Inter,
                     color = c.ink,
-                    fontSize = if (big) 24.sp else 15.sp,
+                    fontSize = if (big) 23.sp else 15.sp,
                     fontWeight = if (big) FontWeight.SemiBold else FontWeight.Normal
                 ),
                 singleLine = !multiline,
@@ -506,7 +587,14 @@ fun Field(
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) {
-                            Text(placeholder, fontSize = if (big) 24.sp else 15.sp, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                placeholder,
+                                fontFamily = Inter,
+                                fontSize = if (big) 23.sp else 15.sp,
+                                color = c.ink3,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         inner()
                     }
@@ -514,15 +602,16 @@ fun Field(
             )
             if (suffix != null) {
                 Spacer(Modifier.width(6.dp))
-                Text(suffix, fontSize = 14.sp, color = c.ink3, fontWeight = FontWeight.Medium)
+                Text(suffix, fontFamily = Inter, fontSize = 13.sp, color = c.ink3, fontWeight = FontWeight.Medium)
             }
         }
         if (error != null || hint != null) {
             Text(
                 error ?: hint!!,
-                fontSize = 12.sp,
+                fontFamily = Inter,
+                fontSize = 11.5.sp,
                 color = if (error != null) c.danger else c.ink3,
-                modifier = Modifier.padding(start = 4.dp, top = 5.dp),
+                modifier = Modifier.padding(start = 2.dp, top = 5.dp),
                 lineHeight = 16.sp
             )
         }
@@ -540,31 +629,31 @@ fun SearchField(
     Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .shadow(1.dp, CircleShape)
-            .clip(CircleShape)
+            .height(46.dp)
+            .clip(RoundedCornerShape(R_FIELD))
             .background(c.surface)
-            .padding(horizontal = 15.dp),
+            .border(1.dp, c.line, RoundedCornerShape(R_FIELD))
+            .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Filled.Search, contentDescription = null, tint = c.ink3, modifier = Modifier.size(19.dp))
+        Icon(Icons.Filled.Search, contentDescription = null, tint = c.ink3, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(9.dp))
         BasicTextField(
             value = value,
             onValueChange = onChange,
             modifier = Modifier.weight(1f),
             singleLine = true,
-            textStyle = TextStyle(color = c.ink, fontSize = 15.sp),
+            textStyle = TextStyle(fontFamily = Inter, color = c.ink, fontSize = 14.5.sp),
             cursorBrush = SolidColor(c.primary),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, color = c.ink3, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (value.isEmpty()) Text(tr(placeholder), fontFamily = Inter, color = c.ink3, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             }
         )
         if (value.isNotEmpty()) {
-            IconBtn(Icons.Filled.Close, "Clear", { onChange("") }, size = 30.dp, tone = "plain")
+            IconBtn(Icons.Filled.Close, "Clear", { onChange("") }, size = 28.dp, tone = "soft")
         }
     }
 }
@@ -572,27 +661,28 @@ fun SearchField(
 @Composable
 fun UrbSwitch(on: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
     val c = U
+    val track by animateColorAsState(if (on) c.primary else c.surface3, tween(160), label = "track")
+    val thumb by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = 700f), label = "thumb")
     Box(
         Modifier
-            .size(width = 46.dp, height = 28.dp)
+            .size(width = 44.dp, height = 26.dp)
             .clip(CircleShape)
-            .background(if (on) c.primary else c.surface3)
+            .background(track)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onChange(!on) },
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
+        contentAlignment = Alignment.CenterStart
     ) {
         Box(
             Modifier
                 .padding(horizontal = 3.dp)
-                .size(22.dp)
+                .offset(x = (18.dp * thumb))
+                .size(20.dp)
+                .shadow(1.dp, CircleShape)
                 .clip(CircleShape)
-                .background(if (on) c.onPrimary else c.ink3),
-            contentAlignment = Alignment.Center
-        ) {
-            if (on) Icon(Icons.Filled.Check, contentDescription = label, tint = c.primary, modifier = Modifier.size(14.dp))
-        }
+                .background(if (on) Color.White else c.surface)
+        )
     }
 }
 
@@ -608,16 +698,16 @@ fun CheckRow(on: Boolean, onChange: (Boolean) -> Unit, label: String) {
     ) {
         Box(
             Modifier
-                .size(22.dp)
-                .clip(RoundedCornerShape(7.dp))
+                .size(21.dp)
+                .clip(RoundedCornerShape(6.dp))
                 .background(if (on) c.primary else Color.Transparent)
-                .border(2.dp, if (on) c.primary else c.ink3, RoundedCornerShape(7.dp)),
+                .border(1.5.dp, if (on) c.primary else c.ink3, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(14.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Text(label, fontSize = 14.sp, color = c.ink)
+        Spacer(Modifier.width(11.dp))
+        Text(tr(label), fontFamily = Inter, fontSize = 14.sp, color = c.ink)
     }
 }
 
@@ -627,20 +717,24 @@ fun RadioRow(on: Boolean, onClick: () -> Unit, label: String, sub: String? = nul
     Row(
         Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (on) c.primary else c.ink3, CircleShape),
+            Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .border(1.5.dp, if (on) c.primary else c.ink3, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            if (on) Box(Modifier.size(11.dp).clip(CircleShape).background(c.primary))
+            if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(c.primary))
         }
         Spacer(Modifier.width(12.dp))
-        Column {
-            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.ink)
-            if (sub != null) Text(sub, fontSize = 12.sp, color = c.ink3)
+        Column(Modifier.weight(1f)) {
+            Text(tr(label), fontFamily = Inter, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = c.ink)
+            if (sub != null) Text(tr(sub), fontFamily = Inter, fontSize = 12.sp, color = c.ink3, lineHeight = 16.sp)
         }
     }
 }
@@ -650,18 +744,20 @@ fun ChoiceChip(text: String, active: Boolean = false, onClick: () -> Unit) {
     val c = U
     Row(
         Modifier
-            .height(40.dp)
-            .clip(CircleShape)
-            .background(if (active) c.primary else c.surface2)
+            .heightIn(min = 34.dp)
+            .clip(RoundedCornerShape(R_CHIP))
+            .background(if (active) c.primary else c.surface)
+            .border(1.dp, if (active) c.primary else c.line, RoundedCornerShape(R_CHIP))
             .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp),
+            .padding(horizontal = 13.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (active) c.onPrimary else c.ink,
+            fontFamily = Inter,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (active) c.onPrimary else c.ink2,
             maxLines = 1
         )
     }
@@ -670,6 +766,42 @@ fun ChoiceChip(text: String, active: Boolean = false, onClick: () -> Unit) {
 @Composable
 fun FilterChip(text: String, active: Boolean, onClick: () -> Unit) {
     ChoiceChip(text, active, onClick)
+}
+
+/** Compact segmented control. Use it instead of long rows of pills. */
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val c = U
+    Row(
+        modifier
+            .clip(RoundedCornerShape(11.dp))
+            .background(c.surface2)
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEachIndexed { index, label ->
+            val on = index == selected
+            Box(
+                Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(min = 32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (on) c.surface else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    fontFamily = Inter,
+                    fontSize = 12.5.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (on) c.ink else c.ink3,
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -681,16 +813,16 @@ fun CardBox(
     modifier: Modifier = Modifier,
     pad: Dp = 16.dp,
     bg: Color? = null,
-    radius: Dp = 24.dp,
+    radius: Dp = R_CARD,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = U
     Column(
         modifier
             .fillMaxWidth()
-            .shadow(1.5.dp, RoundedCornerShape(radius))
             .clip(RoundedCornerShape(radius))
             .background(bg ?: c.surface)
+            .border(1.dp, c.line.copy(alpha = 0.75f), RoundedCornerShape(radius))
             .padding(pad),
         content = content
     )
@@ -699,12 +831,13 @@ fun CardBox(
 @Composable
 fun SectionLabel(text: String) {
     Text(
-        text.uppercase(),
-        fontSize = 11.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.7.sp,
+        tr(text),
+        fontFamily = Inter,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.1.sp,
         color = U.ink3,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
+        modifier = Modifier.padding(start = 2.dp, top = 12.dp, bottom = 7.dp)
     )
 }
 
@@ -722,26 +855,40 @@ fun RowItem(
     val c = U
     Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(if (danger) c.dangerSoft else (iconBg ?: c.surface2)),
+                    Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (danger) c.dangerSoft else (iconBg ?: c.surface2)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(icon, contentDescription = null, tint = if (danger) c.danger else c.ink, modifier = Modifier.size(19.dp))
+                    Icon(icon, contentDescription = null, tint = if (danger) c.danger else c.ink2, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (danger) c.danger else c.ink
+                    tr(title),
+                    fontFamily = Inter,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (danger) c.danger else c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (sub != null) Text(sub, fontSize = 12.5.sp, color = c.ink3, lineHeight = 17.sp)
+                if (sub != null) Text(
+                    tr(sub),
+                    fontFamily = Inter,
+                    fontSize = 12.sp,
+                    color = c.ink3,
+                    lineHeight = 16.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             if (trailing != null) {
                 Spacer(Modifier.width(8.dp))
@@ -751,19 +898,26 @@ fun RowItem(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = c.ink3,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
         if (showDivider) {
-            HorizontalDivider(c.line.copy(alpha = 0.7f))
+            HorizontalDivider(color = c.line.copy(alpha = 0.7f), startInset = 14.dp)
         }
     }
 }
 
 @Composable
-fun HorizontalDivider(color: Color = U.line) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(color))
+fun HorizontalDivider(color: Color = U.line, startInset: Dp = 0.dp) {
+    Row(Modifier.fillMaxWidth().height(1.dp).padding(start = startInset)) {
+        Box(Modifier.fillMaxSize().background(color))
+    }
+}
+
+@Composable
+fun DividerLine(startInset: Dp = 0.dp) {
+    HorizontalDivider(U.line.copy(alpha = 0.8f), startInset)
 }
 
 @Composable
@@ -778,20 +932,20 @@ fun NoteBox(text: String, tone: String = "blue", icon: ImageVector? = null) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(bg)
-            .padding(horizontal = 14.dp, vertical = 11.dp)
+            .padding(horizontal = 13.dp, vertical = 10.dp)
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-            Spacer(Modifier.width(9.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.padding(top = 1.dp).size(16.dp))
+            Spacer(Modifier.width(8.dp))
         }
-        Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = fg, modifier = Modifier.weight(1f))
+        Text(tr(text), fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 18.sp, color = fg, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-fun TagChip(text: String, tone: String = "neutral") {
+fun TagChip(text: String, tone: String = "neutral", leading: Painter? = null) {
     val c = U
     val (bg, fg) = when (tone) {
         "green" -> c.primarySoft to c.onPrimarySoft
@@ -800,10 +954,15 @@ fun TagChip(text: String, tone: String = "neutral") {
         "blue" -> c.infoSoft to c.info
         else -> c.surface2 to c.ink2
     }
-    Box(
-        Modifier.clip(CircleShape).background(bg).padding(horizontal = 9.dp, vertical = 4.dp)
+    Row(
+        Modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 7.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
+        if (leading != null) {
+            Icon(leading, contentDescription = null, tint = fg, modifier = Modifier.size(11.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, fontFamily = Inter, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1)
     }
 }
 
@@ -823,32 +982,39 @@ fun ProductVisual(
         "emoji" -> Box(
             Modifier
                 .size(size)
-                .clip(CircleShape)
-                .background(if (ring) Color.White.copy(alpha = 0.55f) else Color.Transparent),
+                .clip(RoundedCornerShape(size / 3))
+                .background(if (ring) Color.White.copy(alpha = 0.6f) else Color.Transparent),
             contentAlignment = Alignment.Center
-        ) { Text(visual.value, fontSize = (size.value * 0.56f).sp) }
+        ) { Text(visual.value, fontSize = (size.value * 0.52f).sp) }
 
-        "image" -> Box(
-            Modifier.size(size).clip(CircleShape).background(c.surface2),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Outlined.Image,
-                contentDescription = "Image",
-                tint = c.ink3,
-                modifier = Modifier.size(size * 0.45f)
-            )
+        "image" -> {
+            val file = visual.value
+            if (file.isBlank()) {
+                Box(
+                    Modifier.size(size).clip(RoundedCornerShape(size / 3)).background(c.surface2),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.Image,
+                        contentDescription = "Image",
+                        tint = c.ink3,
+                        modifier = Modifier.size(size * 0.42f)
+                    )
+                }
+            } else {
+                StoredImage(file, size, size / 3)
+            }
         }
 
         else -> Box(
             Modifier
                 .size(size)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = if (c.dark) 0.18f else 0.06f)),
+                .clip(RoundedCornerShape(size / 3))
+                .background(Color.Black.copy(alpha = if (c.dark) 0.18f else 0.05f)),
             contentAlignment = Alignment.Center
         ) {
             val initials = name.filter { it.isLetter() }.take(2).uppercase().ifEmpty { name.take(1).uppercase() }
-            Text(initials, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Text(initials, fontFamily = Inter, fontSize = (size.value * 0.30f).sp, fontWeight = FontWeight.SemiBold, color = c.ink)
         }
     }
 }
@@ -861,28 +1027,29 @@ fun QtyStepper(
     small: Boolean = false
 ) {
     val c = U
-    val size = if (small) 32.dp else 38.dp
+    val size = if (small) 30.dp else 34.dp
     Row(
-        Modifier.clip(CircleShape).background(c.surface2).padding(3.dp),
+        Modifier.clip(RoundedCornerShape(10.dp)).background(c.surface2).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(size).clip(CircleShape).background(c.surface).clickable(onClick = onDec),
+            Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(c.surface).clickable(onClick = onDec),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Remove, "Decrease", tint = c.ink, modifier = Modifier.size(16.dp)) }
+        ) { Icon(Icons.Filled.Remove, "Decrease", tint = c.ink, modifier = Modifier.size(15.dp)) }
         Text(
             value,
-            fontSize = if (small) 12.sp else 14.sp,
+            fontFamily = Inter,
+            fontSize = if (small) 12.sp else 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = c.ink,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            modifier = Modifier.widthIn(min = if (small) 44.dp else 52.dp).padding(horizontal = 4.dp)
+            modifier = Modifier.widthIn(min = if (small) 42.dp else 50.dp).padding(horizontal = 3.dp)
         )
         Box(
-            Modifier.size(size).clip(CircleShape).background(c.primary).clickable(onClick = onInc),
+            Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(c.primary).clickable(onClick = onInc),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Filled.Add, "Increase", tint = c.onPrimary, modifier = Modifier.size(16.dp)) }
+        ) { Icon(Icons.Filled.Add, "Increase", tint = c.onPrimary, modifier = Modifier.size(15.dp)) }
     }
 }
 
@@ -890,10 +1057,22 @@ fun QtyStepper(
 /* Billing product tile                                               */
 /* ------------------------------------------------------------------ */
 
+private fun stockLine(p: Product): String {
+    if (!p.trackStock) return ""
+    val qty = Qty.text(p.stockMilli.coerceAtLeast(0L))
+    val unit = unitShort(p.unit, p.customUnit)
+    val low = p.lowStockMilli
+    return when {
+        p.stockMilli <= 0L -> "Out of stock"
+        low != null && p.stockMilli <= low -> "Low · $qty $unit"
+        else -> "$qty $unit in stock"
+    }
+}
+
 @Composable
 fun ProductTile(
     product: Product,
-    qty: Double,
+    qtyMilli: Long,
     layout: String,
     onTap: () -> Unit,
     onPlus: () -> Unit,
@@ -903,34 +1082,37 @@ fun ProductTile(
     val c = U
     val bg = c.pastel(product.color)
     val ink = c.inkOn(product.color)
-    val shown = if (qty > 0) fmtQty(qty, product.unit, product.customUnit).replace("× ", "") else "0"
+    val shown = if (qtyMilli > 0L) fmtQty(qtyMilli, product.unit, product.customUnit).replace("Ã— ", "") else "0"
     val unitText = if (product.unit == SellUnit.OPEN) "" else unitSuffix(product.unit, product.customUnit)
+    val stock = stockLine(product)
+    val lowStock = product.trackStock &&
+        (product.stockMilli <= 0L || (product.lowStockMilli != null && product.stockMilli <= product.lowStockMilli!!))
 
     @Composable
     fun control() {
         Row(
-            Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.1f)).padding(2.dp),
+            Modifier.clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.09f)).padding(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.55f))
-                    .alpha(if (qty > 0) 1f else 0.35f)
-                    .clickable(enabled = qty > 0, onClick = onMinus),
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.6f))
+                    .alpha(if (qtyMilli > 0L) 1f else 0.4f)
+                    .clickable(enabled = qtyMilli > 0L, onClick = onMinus),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Filled.Remove, "Reduce ${product.name}", tint = ink, modifier = Modifier.size(15.dp)) }
+            ) { Icon(Icons.Filled.Remove, "Reduce ${product.name}", tint = ink, modifier = Modifier.size(14.dp)) }
             Box(
-                Modifier.widthIn(min = 34.dp).clickable(onClick = onTap).padding(horizontal = 3.dp),
+                Modifier.widthIn(min = 32.dp).clickable(onClick = onTap).padding(horizontal = 3.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(shown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+                Text(shown, fontFamily = Inter, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
             }
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(c.primary).clickable(onClick = onPlus),
+                Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(c.primary).clickable(onClick = onPlus),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Filled.Add, "Add ${product.name}", tint = c.onPrimary, modifier = Modifier.size(15.dp)) }
+            ) { Icon(Icons.Filled.Add, "Add ${product.name}", tint = c.onPrimary, modifier = Modifier.size(14.dp)) }
         }
     }
 
@@ -938,30 +1120,51 @@ fun ProductTile(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .shadow(1.5.dp, RoundedCornerShape(24.dp))
-                .clip(RoundedCornerShape(24.dp))
+                .heightIn(min = 74.dp)
+                .clip(RoundedCornerShape(14.dp))
                 .background(bg)
-                .then(if (qty > 0) Modifier.border(2.dp, c.primary.copy(alpha = 0.55f), RoundedCornerShape(24.dp)) else Modifier)
+                .then(if (qtyMilli > 0L) Modifier.border(1.5.dp, c.primary.copy(alpha = 0.5f), RoundedCornerShape(14.dp)) else Modifier)
                 .clickable(onClick = onTap)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ProductVisual(product.visual, 48.dp, product.name)
+            ProductVisual(product.visual, 42.dp, product.name)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(product.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.price)}$unitText",
-                        fontSize = 12.5.sp,
+                        product.name,
+                        fontFamily = Inter,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = ink.copy(alpha = 0.75f)
+                        color = ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (demo) {
                         Spacer(Modifier.width(6.dp))
                         TagChip("Demo", "amber")
                     }
+                }
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise)}$unitText",
+                    fontFamily = Inter,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = ink.copy(alpha = 0.72f),
+                    maxLines = 1
+                )
+                if (stock.isNotEmpty()) {
+                    Text(
+                        stock,
+                        fontFamily = Inter,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (lowStock) Color(0xFF8A3A12) else ink.copy(alpha = 0.6f),
+                        maxLines = 1
+                    )
                 }
             }
             Spacer(Modifier.width(6.dp))
@@ -971,27 +1174,51 @@ fun ProductTile(
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 164.dp)
-                .shadow(1.5.dp, RoundedCornerShape(26.dp))
-                .clip(RoundedCornerShape(26.dp))
+                .height(190.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(bg)
-                .then(if (qty > 0) Modifier.border(2.dp, c.primary.copy(alpha = 0.55f), RoundedCornerShape(26.dp)) else Modifier)
+                .then(if (qtyMilli > 0L) Modifier.border(1.5.dp, c.primary.copy(alpha = 0.5f), RoundedCornerShape(16.dp)) else Modifier)
                 .clickable(onClick = onTap)
-                .padding(12.dp)
+                .padding(11.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ProductVisual(product.visual, 48.dp, product.name)
+            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                ProductVisual(product.visual, 38.dp, product.name)
+                Spacer(Modifier.weight(1f))
                 if (demo) TagChip("Demo", "amber")
+                else if (product.specialPricing && product.rules.isNotEmpty()) TagChip("Offer", "green")
             }
-            Spacer(Modifier.height(6.dp))
-            Text(product.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp)
+            Spacer(Modifier.height(8.dp))
             Text(
-                if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.price)}$unitText",
-                fontSize = 12.5.sp,
-                color = ink.copy(alpha = 0.75f)
+                product.name,
+                fontFamily = Inter,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 18.sp,
+                color = ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 36.dp)
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (product.unit == SellUnit.OPEN) "Open price" else "${inr(product.pricePaise)}$unitText",
+                fontFamily = Inter,
+                fontSize = 12.sp,
+                color = ink.copy(alpha = 0.72f),
+                maxLines = 1
             )
             Spacer(Modifier.weight(1f))
-            Box(Modifier.padding(top = 6.dp)) { control() }
+            Text(
+                stock,
+                fontFamily = Inter,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (lowStock) Color(0xFF8A3A12) else ink.copy(alpha = 0.6f),
+                maxLines = 1,
+                modifier = Modifier.heightIn(min = 14.dp)
+            )
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { control() }
         }
     }
 }
@@ -1008,10 +1235,9 @@ fun ProductPill(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
-            .shadow(1.5.dp, RoundedCornerShape(30.dp))
-            .clip(RoundedCornerShape(30.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(c.pastel(product.color))
-            .then(if (selected) Modifier.border(2.dp, c.primary, RoundedCornerShape(30.dp)) else Modifier)
+            .then(if (selected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(14.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1019,11 +1245,20 @@ fun ProductPill(
         ProductVisual(product.visual, 40.dp, product.name)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(product.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${inr(product.price)}${unitSuffix(product.unit, product.customUnit)}",
+                product.name,
+                fontFamily = Inter,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "${inr(product.pricePaise)}${unitSuffix(product.unit, product.customUnit)}",
+                fontFamily = Inter,
                 fontSize = 12.sp,
-                color = ink.copy(alpha = 0.75f)
+                color = ink.copy(alpha = 0.72f)
             )
         }
     }
@@ -1034,35 +1269,28 @@ fun LayoutSwitch(value: String, onChange: (String) -> Unit) {
     val c = U
     Row(
         Modifier
-            .height(40.dp)
-            .shadow(1.dp, CircleShape)
-            .clip(CircleShape)
+            .height(46.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(c.surface)
-            .padding(4.dp),
+            .border(1.dp, c.line, RoundedCornerShape(12.dp))
+            .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         listOf("list" to Icons.Outlined.List, "grid" to Icons.Outlined.GridView).forEach { (key, icon) ->
-            Row(
+            val on = value == key
+            Box(
                 Modifier
-                    .height(32.dp)
-                    .clip(CircleShape)
-                    .background(if (value == key) c.primarySoft else Color.Transparent)
-                    .clickable { onChange(key) }
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (on) c.primarySoft else Color.Transparent)
+                    .clickable { onChange(key) },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     icon,
-                    contentDescription = null,
-                    tint = if (value == key) c.onPrimarySoft else c.ink3,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    if (key == "list") "List" else "Grid",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (value == key) c.onPrimarySoft else c.ink3
+                    contentDescription = if (key == "list") "List layout" else "Grid layout",
+                    tint = if (on) c.onPrimarySoft else c.ink3,
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
@@ -1074,12 +1302,12 @@ fun LayoutSwitch(value: String, onChange: (String) -> Unit) {
 /* ------------------------------------------------------------------ */
 
 private fun statusTone(tone: String): Triple<Color, Color, Color> = when (tone) {
-    "green" -> Triple(Color(0xFF2E7D4F), Color(0xFF1B6B3C), Color(0xFFEAF6EE))
-    "amber" -> Triple(Color(0xFFB7791F), Color(0xFF8A5A00), Color(0xFFFFF6DC))
-    "blue" -> Triple(Color(0xFF2F6FB0), Color(0xFF22548A), Color(0xFFEAF3FF))
-    "purple" -> Triple(Color(0xFF7E57C2), Color(0xFF5E3A9E), Color(0xFFF3EDFF))
-    "red" -> Triple(Color(0xFFC0392B), Color(0xFF9B2C1F), Color(0xFFFDECEA))
-    else -> Triple(Color(0xFF8A9187), Color(0xFF5C635A), Color(0xFFF1F3EF))
+    "green" -> Triple(Color(0xFF2E7D4F), Color(0xFF17663A), Color(0xFFEAF6EE))
+    "amber" -> Triple(Color(0xFFB7791F), Color(0xFF7F5300), Color(0xFFFFF6DC))
+    "blue" -> Triple(Color(0xFF2F6FB0), Color(0xFF1F5085), Color(0xFFEAF3FF))
+    "purple" -> Triple(Color(0xFF7E57C2), Color(0xFF573A94), Color(0xFFF3EDFF))
+    "red" -> Triple(Color(0xFFC0392B), Color(0xFF91281C), Color(0xFFFDECEA))
+    else -> Triple(Color(0xFF8A9187), Color(0xFF545C53), Color(0xFFF1F3EF))
 }
 
 @Composable
@@ -1087,20 +1315,21 @@ fun StatusStamp(status: BillStatus, small: Boolean = false) {
     val (border, fg, bg) = statusTone(status.tone)
     Row(
         Modifier
-            .rotate(-2f)
-            .clip(RoundedCornerShape(7.dp))
+            .rotate(-1.5f)
+            .clip(RoundedCornerShape(6.dp))
             .background(bg)
-            .border(1.5.dp, border, RoundedCornerShape(7.dp))
-            .padding(horizontal = if (small) 7.dp else 10.dp, vertical = if (small) 2.dp else 4.dp),
+            .border(1.dp, border, RoundedCornerShape(6.dp))
+            .padding(horizontal = if (small) 6.dp else 9.dp, vertical = if (small) 2.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(fg))
-        Spacer(Modifier.width(6.dp))
+        Box(Modifier.size(5.dp).clip(CircleShape).background(fg))
+        Spacer(Modifier.width(5.dp))
         Text(
             status.label,
-            fontSize = if (small) 9.5.sp else 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
+            fontFamily = Inter,
+            fontSize = if (small) 8.5.sp else 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
             color = fg,
             maxLines = 1
         )
@@ -1120,24 +1349,46 @@ fun EmptyState(
     val tones = listOf("mint", "peach", "lavender", "blue", "coral", "yellow")
     val pastel = c.pastel(tones[tone % tones.size])
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (compact) 24.dp else 40.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (compact) 22.dp else 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(Modifier.size(if (compact) 92.dp else 116.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.matchParentSize().clip(CircleShape).background(pastel.copy(alpha = 0.85f)))
+        Box(
+            Modifier
+                .size(if (compact) 68.dp else 80.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(pastel.copy(alpha = if (c.dark) 0.5f else 0.75f)),
+            contentAlignment = Alignment.Center
+        ) {
             Box(
-                Modifier.size(if (compact) 44.dp else 54.dp).clip(RoundedCornerShape(22.dp)).background(c.surface).shadow(3.dp, RoundedCornerShape(22.dp)),
+                Modifier
+                    .size(if (compact) 40.dp else 46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surface),
                 contentAlignment = Alignment.Center
-            ) { Icon(icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(24.dp)) }
+            ) { Icon(icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp)) }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.ink, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(13.dp))
+        Text(
+            tr(title),
+            fontFamily = Inter,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = c.ink,
+            textAlign = TextAlign.Center
+        )
         if (body != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(body, fontSize = 14.sp, lineHeight = 20.sp, color = c.ink2, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(5.dp))
+            Text(
+                tr(body),
+                fontFamily = Inter,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                color = c.ink2,
+                textAlign = TextAlign.Center
+            )
         }
         if (action != null) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             action()
         }
     }
@@ -1146,10 +1397,11 @@ fun EmptyState(
 @Composable
 fun ProgressBar(value: Int) {
     val c = U
-    Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface3)) {
+    val width by animateFloatAsState((value.coerceIn(0, 100)) / 100f, tween(220), label = "progress")
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.surface3)) {
         Box(
             Modifier
-                .fillMaxWidth((value.coerceIn(0, 100)) / 100f)
+                .fillMaxWidth(width)
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(c.primary)
@@ -1170,15 +1422,32 @@ val NAV_ITEMS = listOf(
     NavItem("sales", "Statistics", Icons.Outlined.BarChart)
 )
 
+private val NAV_LABELS = mapOf(
+    "billing" to listOf("Billing", "à´¬à´¿à´²àµà´²à´¿à´‚à´—àµ", "à¤¬à¤¿à¤²à¤¿à¤‚à¤—", "à®ªà®¿à®²à¯à®²à®¿à®™à¯", "à°¬à°¿à°²à±à°²à°¿à°‚à°—à±", "Ø§Ù„ÙÙˆØªØ±Ø©", "FacturaciÃ³n", "Facturation"),
+    "items" to listOf("Items", "à´‰àµ½à´ªàµà´ªà´¨àµà´¨à´™àµà´™àµ¾", "à¤‰à¤¤à¥à¤ªà¤¾à¤¦", "à®ªà¯Šà®°à¯à®Ÿà¯à®•à®³à¯", "à°µà°¸à±à°¤à±à°µà±à°²à±", "Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª", "Productos", "Produits"),
+    "history" to listOf("History", "à´¬à´¿àµ½ à´šà´°à´¿à´¤àµà´°à´‚", "à¤¬à¤¿à¤² à¤‡à¤¤à¤¿à¤¹à¤¾à¤¸", "à®ªà®¿à®²à¯ à®µà®°à®²à®¾à®±à¯", "à°¬à°¿à°²à±à°²à± à°šà°°à°¿à°¤à±à°°", "Ø³Ø¬Ù„ Ø§Ù„ÙÙˆØ§ØªÙŠØ±", "Historial", "Historique"),
+    "sales" to listOf("Statistics", "à´¸àµà´¥à´¿à´¤à´¿à´µà´¿à´µà´°à´•àµà´•à´£à´•àµà´•àµà´•àµ¾", "à¤†à¤à¤•à¤¡à¤¼à¥‡", "à®ªà¯à®³à¯à®³à®¿à®µà®¿à®µà®°à®™à¯à®•à®³à¯", "à°—à°£à°¾à°‚à°•à°¾à°²à±", "Ø§Ù„Ø¥Ø­ØµØ§Ø¡Ø§Øª", "EstadÃ­sticas", "Statistiques")
+)
+
+private val LANG_INDEX = mapOf("en" to 0, "ml" to 1, "hi" to 2, "ta" to 3, "te" to 4, "ar" to 5, "es" to 6, "fr" to 7)
+
 fun navLabel(id: String, base: String, language: String): String {
-    if (language == "en") return base
-    return if (language == "ml") {
-        mapOf("billing" to "ബിൽ", "items" to "സാധനങ്ങൾ", "history" to "ചരിത്രം", "sales" to "സ്ഥിതി")[id] ?: base
-    } else {
-        mapOf("billing" to "बिल", "items" to "सामान", "history" to "इतिहास", "sales" to "आंकड़े")[id] ?: base
-    }
+    val index = LANG_INDEX[language] ?: 0
+    return NAV_LABELS[id]?.getOrNull(index) ?: base
 }
 
+@Composable
+private fun navRes(id: String): String = when (id) {
+    "billing" -> stringResource(com.snsr.urbill.R.string.t_billing)
+    "items" -> stringResource(com.snsr.urbill.R.string.t_items)
+    "history" -> stringResource(com.snsr.urbill.R.string.t_history)
+    else -> stringResource(com.snsr.urbill.R.string.t_statistics)
+}
+
+/**
+ * The bottom bar sits in its own layout row, below the scrolling content.
+ * Products never scroll behind it.
+ */
 @Composable
 fun BottomNav(
     active: String,
@@ -1189,51 +1458,66 @@ fun BottomNav(
     onAdd: () -> Unit
 ) {
     val c = U
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(c.bg)
+            .padding(start = 14.dp, end = 14.dp, top = if (barcode) 26.dp else 8.dp, bottom = 8.dp)
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .shadow(10.dp, CircleShape)
-                .clip(CircleShape)
+                .height(60.dp)
+                .shadow(8.dp, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(c.surface)
-                .padding(horizontal = 4.dp),
+                .border(1.dp, c.line.copy(alpha = 0.8f), RoundedCornerShape(18.dp))
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             @Composable
-            fun item(id: String, label: String, icon: ImageVector, weight: Float) {
+            fun navItem(id: String, label: String, icon: ImageVector) {
                 val on = active == id
+                val tint by animateColorAsState(if (on) c.primary else c.ink3, tween(160), label = "navTint")
+                val pill by animateColorAsState(if (on) c.primarySoft else Color.Transparent, tween(160), label = "navPill")
                 Column(
                     Modifier
-                        .weight(weight)
+                        .weight(1f)
                         .fillMaxHeight()
+                        .clip(RoundedCornerShape(14.dp))
+                        .tutorialAnchor("nav.$id")
                         .clickable { onChange(id) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
                         Modifier
-                            .height(30.dp)
-                            .widthIn(min = 44.dp)
-                            .clip(CircleShape)
-                            .background(if (on) c.primarySoft else Color.Transparent),
+                            .height(26.dp)
+                            .widthIn(min = 40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(pill),
                         contentAlignment = Alignment.Center
-                    ) { Icon(icon, contentDescription = label, tint = if (on) c.onPrimarySoft else c.ink2, modifier = Modifier.size(20.dp)) }
+                    ) {
+                        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(19.dp))
+                    }
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        navLabel(id, label, language),
-                        fontSize = 10.sp,
+                        navRes(id),
+                        fontFamily = Inter,
+                        fontSize = 10.5.sp,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (on) c.ink else c.ink2,
-                        maxLines = 1
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (!barcode) {
-                NAV_ITEMS.forEach { item(it.id, it.label, it.icon, 1f) }
+                NAV_ITEMS.forEach { navItem(it.id, it.label, it.icon) }
             } else {
-                NAV_ITEMS.take(2).forEach { item(it.id, it.label, it.icon, 1f) }
-                Spacer(Modifier.width(76.dp))
-                NAV_ITEMS.drop(2).forEach { item(it.id, it.label, it.icon, 1f) }
+                NAV_ITEMS.take(2).forEach { navItem(it.id, it.label, it.icon) }
+                Spacer(Modifier.width(62.dp))
+                NAV_ITEMS.drop(2).forEach { navItem(it.id, it.label, it.icon) }
             }
         }
         if (barcode) {
@@ -1242,7 +1526,7 @@ fun BottomNav(
                 onClick = if (active == "items") onAdd else onScan,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = (-SCANNER_LIFT).let { it })
+                    .offset(y = -8.dp)
             )
         }
     }
@@ -1253,96 +1537,44 @@ fun ScanButton(mode: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     val c = U
     Box(
         modifier
-            .size(64.dp)
+            .size(56.dp)
+            .shadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(c.bg)
-            .padding(5.dp),
+            .background(c.primary)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(c.primary)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                if (mode == "add") Icons.Filled.Add else Icons.Filled.QrCodeScanner,
-                contentDescription = if (mode == "add") "Add item" else "Scan barcode",
-                tint = c.onPrimary,
-                modifier = Modifier.size(27.dp)
-            )
-        }
+        Icon(
+            if (mode == "add") Icons.Filled.Add else Icons.Filled.QrCodeScanner,
+            contentDescription = if (mode == "add") "Add item" else "Scan barcode",
+            tint = c.onPrimary,
+            modifier = Modifier.size(24.dp)
+        )
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Swipe to reveal                                                    */
-/* ------------------------------------------------------------------ */
-
-data class SwipeAction(
-    val label: String,
-    val icon: ImageVector,
-    val tone: String = "primary",
-    val onClick: () -> Unit
-)
-
+/** Global button while demo data is active. */
 @Composable
-fun SwipeRow(actions: List<SwipeAction>, content: @Composable () -> Unit) {
+fun DemoFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = U
-    val density = LocalDensity.current
-    val widthPx = with(density) { (actions.size * 82).dp.toPx() }
-    val offset = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
-        Row(
-            Modifier.matchParentSize(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            actions.forEach { action ->
-                val bg = when (action.tone) {
-                    "danger" -> Color(0xFFB3261E)
-                    "warn" -> Color(0xFFB7791F)
-                    else -> c.primary
-                }
-                Column(
-                    Modifier
-                        .width(82.dp)
-                        .fillMaxHeight()
-                        .background(bg)
-                        .clickable {
-                            scope.launch { offset.animateTo(0f) }
-                            action.onClick()
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(action.icon, contentDescription = action.label, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.height(3.dp))
-                    Text(action.label, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                }
-            }
-        }
-        Box(
-            Modifier
-                .offset { IntOffset(offset.value.roundToInt(), 0) }
-                .pointerInput(actions) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            val target = if (offset.value < -widthPx * 0.45f) -widthPx else 0f
-                            scope.launch { offset.animateTo(target) }
-                        },
-                        onHorizontalDrag = { change, drag ->
-                            change.consume()
-                            scope.launch {
-                                val next = (offset.value + drag).coerceIn(-widthPx, 0f)
-                                offset.snapTo(next)
-                            }
-                        }
-                    )
-                }
-        ) { content() }
+    Row(
+        modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(c.ink)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.DeleteSweep, contentDescription = null, tint = c.bg, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Clear Demo & Start Fresh",
+            fontFamily = Inter,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = c.bg,
+            maxLines = 1
+        )
     }
 }
 
@@ -1360,18 +1592,26 @@ fun SnackbarBar(message: String, action: String?, onAction: () -> Unit, onDismis
     Row(
         Modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
+            .shadow(10.dp, RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(13.dp))
             .background(c.ink)
-            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 15.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(message, fontSize = 14.sp, color = c.bg, modifier = Modifier.weight(1f), maxLines = 3)
+        Text(
+            message,
+            fontFamily = Inter,
+            fontSize = 13.5.sp,
+            color = c.bg,
+            modifier = Modifier.weight(1f),
+            maxLines = 3
+        )
         if (action != null) {
             Text(
                 action,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                fontFamily = Inter,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = c.primarySoft,
                 modifier = Modifier.clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp)
             )
@@ -1392,8 +1632,9 @@ fun FadeBox(visible: Boolean, content: @Composable () -> Unit) {
 fun LinkText(text: String, onClick: () -> Unit) {
     Text(
         text,
+        fontFamily = Inter,
         fontSize = 14.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         color = U.primary,
         textDecoration = TextDecoration.Underline,
         modifier = Modifier.clickable(onClick = onClick).padding(vertical = 6.dp)
