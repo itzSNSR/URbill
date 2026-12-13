@@ -1,14 +1,14 @@
 {
-  "versionCode": 6,
-  "versionName": "1.4.1",
-  "apkUrl": "https://github.com/itzSNSR/URbill/releases/download/v1.4-testing/URbill_v1.4.1_Testing_DebugSigned.apk",
-  "releaseUrl": "https://github.com/itzSNSR/URbill/releases/tag/v1.4-testing",
-  "notes": "TESTING BUILD - known bugs: crash in a non-English language when opening Settings -> store info or the scanner; incomplete translations; some tutorial cards point nowhere. Do not use for real billing. Same package and signing key as the installed app, so it installs over it without uninstalling.",
+  "versionCode": 7,
+  "versionName": "1.5",
+  "apkUrl": "https://github.com/itzSNSR/URbill/releases/download/v1.5/URbill_v1.5.apk",
+  "releaseUrl": "https://github.com/itzSNSR/URbill/releases/tag/v1.5",
+  "notes": "URbill 1.5 is the first production release. New: choose your shop currency, with every saved bill and product keeping the currency it was recorded in. Existing data upgrades automatically and backups remain compatible. All seven languages are now complete. Known issue: uploading a signature image can crash the signature sheet; add the signature from an existing image until a later update fixes it.",
   "mandatory": false,
   "publishedAt": "2026-12-13",
   "packageName": "com.snsr.urbill",
-  "sha256": "dc45dbaf9ad0398846ca6f58bf764b88ec230a9ba393ea8a7c3ff85aec9e32b4",
-  "sizeBytes": 15832301,
-  "certSha256": "3aaf2b8094cf222cabdd68060b7cc5d5abdf1786b79fdac8c644b880cde104ed",
+  "sha256": "c7b97ae7922b928b2acd2b99f5a5a061870e0bced503e689bbf83042539abb79",
+  "sizeBytes": 15971656,
+  "certSha256": "5c782c4a7ab2d0fb469d14bf28113a7eb841ae908eb7f72aabe73fe74ce4b478",
   "minVersionCode": 0
 }
