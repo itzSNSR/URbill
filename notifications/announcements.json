@@ -1,5 +1,13 @@
 [
   {
+    "id": "v1-5-1-fix-on-the-way",
+    "title": "A fix is on the way!",
+    "body": "We're working on fixes and improvements to make your URbill experience even better. Thank you for your patience and support. Stay tuned! — Team URbill",
+    "publishedAt": 1797270300000,
+    "level": "info",
+    "minVersionCode": 0
+  },
+  {
     "id": "welcome-1-3",
     "title": "URbill 1.3 is ready",
     "body": "Bills, payments and your shop data are now stored in a proper local database. Back up from Settings before you clear app data.",
