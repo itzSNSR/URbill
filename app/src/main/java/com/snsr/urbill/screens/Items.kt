@@ -1,13 +1,16 @@
 package com.snsr.urbill.screens
 
 import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,14 +26,23 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.RotateLeft
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
+import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -45,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -55,36 +69,52 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snsr.urbill.R
-import com.snsr.urbill.data.RemoteImage
-import com.snsr.urbill.data.cropStoredImage
-import com.snsr.urbill.data.deleteStoredImage
-import com.snsr.urbill.data.fetchImageToStorage
 import com.snsr.urbill.data.imageUrlProblem
-import com.snsr.urbill.data.importProductImage
 import com.snsr.urbill.data.loadStoredImage
 import com.snsr.urbill.model.*
 import com.snsr.urbill.state.*
 import com.snsr.urbill.ui.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /* ------------------------------------------------------------------ */
 /* Items tab                                                          */
 /* ------------------------------------------------------------------ */
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemsTab(store: AppStore) {
     val c = U
     val s = store.state
     var search by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("all") }
+    // Multi-selection is local to this tab. Ids are kept as one saveable string, so a rotation
+    // keeps the selection and a deleted product is dropped automatically.
+    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selectedKey by rememberSaveable { mutableStateOf("") }
+    val selectedIds = remember(selectedKey) { selectedKey.split("\n").filter { it.isNotBlank() }.toSet() }
+    fun setSelected(ids: Set<String>) {
+        selectedKey = ids.joinToString("\n")
+        selecting = ids.isNotEmpty()
+    }
     val all = s.products
-    val archivedCount = all.count { it.archived }
-    val list = all
-        .filter { if (filter == "archived") it.archived else !it.archived }
-        .filter { filter == "all" || filter == "archived" || it.cats.contains(filter) }
-        .filter { search.isBlank() || it.name.contains(search, true) || it.barcodes.any { b -> b.contains(search) } }
+    val hiddenCount = all.count { it.archived }
+    val list = ItemsFilter.visible(all, filter, search)
+
+    // The Hidden filter never becomes a dead end: after the last hidden product is unhidden, or
+    // after its category is removed, the list returns to All so the owner always sees products.
+    val categoryIds = s.categories.mapTo(hashSetOf()) { it.id }
+    LaunchedEffect(filter, hiddenCount, s.categories.size) {
+        val target = ItemsFilter.nextFilter(filter, hiddenCount, categoryIds)
+        if (target != filter) filter = target
+    }
+    val productIdsKey = all.joinToString("\n") { it.id }
+    LaunchedEffect(productIdsKey) {
+        val alive = selectedIds.filter { id -> all.any { it.id == id } }.toSet()
+        if (alive != selectedIds) setSelected(alive)
+    }
+    LaunchedEffect(Unit) { store.offerHideTutorial() }
+    BackHandler(enabled = selecting) { setSelected(emptySet()) }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -107,54 +137,152 @@ fun ItemsTab(store: AppStore) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
             ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { SearchField(search, { search = it }, "Search products or barcode") }
-                        Spacer(Modifier.width(8.dp))
-                        Btn("Add Item", { store.push(Route.Editor()) },
-                            modifier = Modifier.tutorialAnchor("items.add"),
-                            icon = Icons.Filled.Add, size = BtnSize.MD)
+                if (selecting && selectedIds.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconBtn(Icons.Filled.Close, "Clear selection", { setSelected(emptySet()) }, size = 40.dp)
+                        Text(
+                            "${selectedIds.size} selected",
+                            fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink
+                        )
+                        Spacer(Modifier.weight(1f))
+                        val allVisibleSelected = list.isNotEmpty() && list.all { it.id in selectedIds }
+                        Btn(
+                            if (allVisibleSelected) "Clear all" else "Select all",
+                            { setSelected(if (allVisibleSelected) emptySet() else list.mapTo(hashSetOf()) { it.id }) },
+                            variant = BtnVariant.TEXT, size = BtnSize.SM, enabled = list.isNotEmpty()
+                        )
+                    }
+                    val targets = all.filter { it.id in selectedIds }
+                    val hidable = targets.count { !it.archived }
+                    val unhidable = targets.count { it.archived }
+                    ChipFlow(modifier = Modifier.padding(horizontal = 12.dp), spacing = 6.dp) {
+                        Btn(
+                            "${tr("Hide")} ($hidable)",
+                            {
+                                val ids = selectedIds
+                                if (store.setProductsHidden(ids, true) > 0) setSelected(emptySet())
+                            },
+                            variant = BtnVariant.TONAL, icon = Icons.Filled.VisibilityOff, enabled = hidable > 0
+                        )
+                        Btn(
+                            "${tr("Unhide")} ($unhidable)",
+                            {
+                                val ids = selectedIds
+                                if (store.setProductsHidden(ids, false) > 0) setSelected(emptySet())
+                            },
+                            variant = BtnVariant.TONAL, icon = Icons.Filled.Visibility, enabled = unhidable > 0
+                        )
+                        Btn(
+                            "${tr("Delete")} (${targets.size})",
+                            { store.openDialog(DialogRoute.ProductsDelete(targets.map { it.id })) },
+                            variant = BtnVariant.DANGER, icon = Icons.Filled.Delete
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
-                    ChipFlow {
-                        ChoiceChip("All", filter == "all") { filter = "all" }
-                        s.categories.filter { it.id != "all" }.forEach { cat ->
-                            ChoiceChip(cat.name, filter == cat.id) { filter = cat.id }
+                } else {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { SearchField(search, { search = it }, "Search products or barcode") }
+                            Spacer(Modifier.width(8.dp))
+                            Btn("Add Item", { store.push(Route.Editor()) },
+                                modifier = Modifier.tutorialAnchor("items.add"),
+                                icon = Icons.Filled.Add, size = BtnSize.MD)
                         }
-                        if (archivedCount > 0) ChoiceChip("Archived ($archivedCount)", filter == "archived") { filter = "archived" }
+                        Spacer(Modifier.height(8.dp))
+                        ChipFlow {
+                            ChoiceChip("All", filter == "all") { filter = "all" }
+                            s.categories.filter { it.id != "all" }.forEach { cat ->
+                                ChoiceChip(cat.name, filter == cat.id) { filter = cat.id }
+                            }
+                            if (hiddenCount > 0) {
+                                ChoiceChip(
+                                    "${tr("Hidden")} ($hiddenCount)", filter == "hidden",
+                                    modifier = Modifier.tutorialAnchor("items.hidden"),
+                                    icon = Icons.Filled.VisibilityOff
+                                ) { filter = "hidden" }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
                 if (list.isEmpty()) {
-                    EmptyState(
-                        icon = Icons.Outlined.Inventory2,
-                        title = if (search.isBlank()) "No products here" else "No matches",
-                        body = if (search.isBlank()) "Add a product to start billing." else "Nothing called “$search”.",
-                        action = { Btn("Add Item", { store.push(Route.Editor(name = search)) }, icon = Icons.Filled.Add) }
-                    )
+                    val searching = search.isNotBlank()
+                    when (ItemsFilter.emptyState(filter, searching)) {
+                        "search" -> EmptyState(
+                            icon = Icons.Outlined.Search,
+                            title = "No matches",
+                            body = if (filter == "hidden") "No hidden product called “$search”." else "Nothing called “$search”.",
+                            action = { Btn("Clear search", { search = "" }, variant = BtnVariant.TONAL) }
+                        )
+                        "hidden" -> EmptyState(
+                            icon = Icons.Filled.VisibilityOff,
+                            title = "No hidden products",
+                            body = "Tap ⋮ on a product and choose Hide to keep it out of Billing."
+                        )
+                        "category" -> EmptyState(
+                            icon = Icons.Outlined.Inventory2,
+                            title = "No products in this category",
+                            body = "Add a product or choose another category.",
+                            action = { Btn("Add Item", { store.push(Route.Editor(name = search)) }, icon = Icons.Filled.Add) }
+                        )
+                        else -> EmptyState(
+                            icon = Icons.Outlined.Inventory2,
+                            title = "No products yet",
+                            body = "Add a product to start billing.",
+                            action = { Btn("Add Item", { store.push(Route.Editor()) }, icon = Icons.Filled.Add) }
+                        )
+                    }
                 }
-                list.forEach { p ->
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                list.forEachIndexed { index, p ->
+                    val isSelected = p.id in selectedIds
+                    Box(
+                        Modifier
+                            .padding(horizontal = 12.dp, vertical = 3.dp)
+                            .then(if (index == 0) Modifier.tutorialAnchor("items.first") else Modifier)
+                    ) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(c.surface)
-                                .clickable { store.push(Route.Editor(p.id)) }
+                                .background(if (isSelected) c.primarySoft else c.surface)
+                                .then(if (isSelected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(24.dp)) else Modifier)
+                                .combinedClickable(
+                                    onClick = {
+                                        if (selecting) {
+                                            setSelected(if (isSelected) selectedIds - p.id else selectedIds + p.id)
+                                        } else {
+                                            store.push(Route.Editor(p.id))
+                                        }
+                                    },
+                                    onLongClick = {
+                                        if (selecting) {
+                                            setSelected(if (isSelected) selectedIds - p.id else selectedIds + p.id)
+                                        } else {
+                                            setSelected(selectedIds + p.id)
+                                        }
+                                    }
+                                )
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
-                                Modifier.size(46.dp).clip(CircleShape).background(c.pastel(p.color)),
+                                Modifier.size(VisualSizing.ITEMS_BOX_DP.dp).clip(CircleShape).background(c.pastel(p.color)),
                                 contentAlignment = Alignment.Center
-                            ) { ProductVisual(p.visual, 38.dp, p.name, ring = false) }
-                            Spacer(Modifier.width(10.dp))
+                            ) { ProductVisual(p.visual, VisualSizing.ITEMS_ART_DP.dp, p.name, ring = false) }
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(p.name, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (p.id in s.demoProducts) {
+                                        Spacer(Modifier.width(5.dp))
+                                        TagChip("Demo", "amber")
+                                    }
                                     if (p.archived) {
                                         Spacer(Modifier.width(5.dp))
-                                        TagChip("Archived", "amber")
+                                        TagChip("Hidden", "amber", icon = Icons.Filled.VisibilityOff)
                                     }
                                 }
                                 Text(
@@ -188,13 +316,24 @@ fun ItemsTab(store: AppStore) {
                                     }
                                 }
                             }
-                            IconBtn(Icons.Filled.MoreVert, "Item actions", { store.openSheet(SheetRoute.ItemMenu(p.id)) }, size = 34.dp)
+                            if (selecting) {
+                                Box(
+                                    Modifier.size(26.dp).clip(CircleShape)
+                                        .background(if (isSelected) c.primary else c.surface2)
+                                        .border(1.5.dp, if (isSelected) c.primary else c.line, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isSelected) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = c.onPrimary, modifier = Modifier.size(16.dp))
+                                }
+                            } else {
+                                IconBtn(Icons.Filled.MoreVert, "Item actions", { store.openSheet(SheetRoute.ItemMenu(p.id)) }, size = 34.dp)
+                            }
                         }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.Center) {
-                    Text(tr("Tap a product to edit. Long actions are in the three-dot menu."),
+                    Text(tr("Tap a product to edit. Long press to select and hide, unhide or delete."),
                         fontSize = 11.5.sp, color = c.ink3
                     )
                 }
@@ -208,173 +347,102 @@ fun ItemsTab(store: AppStore) {
 /* Product editor                                                     */
 /* ------------------------------------------------------------------ */
 
-private val UNIT_GROUPS = listOf(
-    "Item" to listOf(SellUnit.PC, SellUnit.PACKET, SellUnit.BOX, SellUnit.DOZEN, SellUnit.PAIR),
-    "Weight" to listOf(SellUnit.KG, SellUnit.G, SellUnit.MG),
-    "Volume" to listOf(SellUnit.L, SellUnit.ML),
-    "Length" to listOf(SellUnit.M, SellUnit.CM, SellUnit.FT),
-    "Time" to listOf(SellUnit.MINUTE, SellUnit.HOUR, SellUnit.DAY),
-    "Custom" to listOf(SellUnit.CUSTOM, SellUnit.OPEN)
-)
-
-private fun groupOf(unit: SellUnit): String = UNIT_GROUPS.firstOrNull { it.second.contains(unit) }?.first ?: "Item"
+/**
+ * Tappable emoji tiles. It wraps, so a long library never hides options off the right edge.
+ */
+@Composable
+private fun EmojiMarkGrid(emojis: List<String>, selected: String, onPick: (String) -> Unit) {
+    val c = U
+    ChipFlow(spacing = 6.dp) {
+        emojis.forEach { emoji ->
+            Box(
+                Modifier.size(40.dp).clip(CircleShape)
+                    .background(if (selected == emoji) c.primarySoft else c.surface2)
+                    .border(if (selected == emoji) 1.5.dp else 0.dp, if (selected == emoji) c.primary else Color.Transparent, CircleShape)
+                    .clickable { onPick(emoji) },
+                contentAlignment = Alignment.Center
+            ) { Text(emoji, fontSize = 19.sp, maxLines = 1) }
+        }
+    }
+}
 
 @Composable
-fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
+fun ProductEditorScreen(store: AppStore) {
+    store.editor?.EditorForm(store)
+}
+
+@Composable
+private fun ProductEditorSession.EditorForm(store: AppStore) {
+    val session = this
     val c = U
     val s = store.state
+    val picker = rememberPicturePicker(store) { store.pickProductPhoto(session, it) }
 
-    LaunchedEffect(productId) {
-        val existing = productId?.let { id -> s.products.firstOrNull { it.id == id } }
-        store.draft = existing ?: Product(
-            id = "p-${System.currentTimeMillis().toString(36)}",
-            name = nameArg, currency = s.currency,
-            pricePaise = 0L,
-            unit = SellUnit.PC,
-            visual = Visual("emoji", suggestEmojis(nameArg).first()),
-            color = "mint",
-            cats = if (s.activeCat != "all") listOf(s.activeCat) else emptyList()
-        )
-        store.draftIsNew = existing == null
-    }
-    val draft = store.draft
-    if (draft == null) {
-        Box(Modifier.fillMaxSize().background(c.bg))
-        return
-    }
-
-    var name by remember(draft.id) { mutableStateOf(draft.name) }
-    var price by remember(draft.id) { mutableStateOf(Moneys.text(draft.pricePaise, draft.currency)) }
-    var mrp by remember(draft.id) { mutableStateOf(draft.mrpPaise?.let { Moneys.text(it, draft.currency) } ?: "") }
-    var cost by remember(draft.id) { mutableStateOf(draft.costPaise?.let { Moneys.text(it, draft.currency) } ?: "") }
-    var customUnit by remember(draft.id) { mutableStateOf(draft.customUnit ?: "") }
-    var group by remember(draft.id) { mutableStateOf(groupOf(draft.unit)) }
-    var hex by remember(draft.id) { mutableStateOf(if (draft.color.startsWith("#")) draft.color else "") }
-    var special by remember(draft.id) { mutableStateOf(draft.specialPricing) }
-    var rules by remember(draft.id) { mutableStateOf(draft.rules) }
-    var barcodeInput by remember { mutableStateOf("") }
-    var dupCode by remember { mutableStateOf<String?>(null) }
-    var showDelete by remember { mutableStateOf(false) }
-    var newRuleQty by remember { mutableStateOf("") }
-    var newRulePrice by remember { mutableStateOf("") }
-    var trackStock by remember(draft.id) { mutableStateOf(draft.trackStock) }
-    var stockStr by remember(draft.id) { mutableStateOf(Qty.text(draft.stockMilli)) }
-    var lowStr by remember(draft.id) { mutableStateOf(draft.lowStockMilli?.let(Qty::text) ?: "") }
-    var advancedColor by remember { mutableStateOf(false) }
-
-    fun patch(block: (Product) -> Product) {
-        store.draft = (store.draft ?: draft).let(block)
-    }
-
-    // The system photo picker gives one readable URI and needs no storage permission. The picture is
-    // copied into app storage straight away, so the product keeps its own file even if the gallery
-    // changes later.
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var picking by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        picking = true
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { importProductImage(context, uri) }
-            picking = false
-            if (saved != null) {
-                val old = (store.draft ?: draft).visual.takeIf { it.kind == "image" }?.value
-                patch { it.copy(visual = Visual("image", saved)) }
-                if (old != null && old != saved) withContext(Dispatchers.IO) { deleteStoredImage(context, old) }
-            } else {
-                store.toast("Could not read that picture")
-            }
+    fun chooseEmoji(emoji: String) {
+        chooseMark(Visual("emoji", emoji))
+        store.set { st ->
+            st.copy(recentEmojis = (listOf(emoji) + st.recentEmojis.filter { it != emoji }).take(18))
         }
     }
 
-    LaunchedEffect(store.pendingBarcode) {
-        val code = store.pendingBarcode ?: return@LaunchedEffect
-        if (!(store.draft?.barcodes ?: emptyList()).contains(code)) patch { it.copy(barcodes = it.barcodes + code) }
-        store.pendingBarcode = null
-    }
-
-    val preview = draft.copy(
+    val billingPreview = draft.copy(
         name = name.ifBlank { "New product" },
         pricePaise = Money.parse(price, currency = draft.currency) ?: 0L,
         unit = draft.unit,
         customUnit = customUnit.ifBlank { null },
-        color = if (hex.length == 7) hex else draft.color
+        color = hex.takeIf(::isHexColor) ?: draft.color
     )
 
     ScreenScaffold(
-        title = if (store.draftIsNew) "New product" else "Edit product",
-        sub = if (store.draftIsNew) "Add an item to your catalogue" else "${draft.name} · ${draft.currency.code}",
-        onBack = { store.draft = null; store.pop() },
+        title = if (isNew) "New product" else "Edit product",
+        sub = if (isNew) "Add an item to your catalogue" else "${draft.name} · ${draft.currency.code}",
+        onBack = store::pop,
+        scrollState = scroll,
         actions = {
-            if (!store.draftIsNew) IconBtn(Icons.Filled.Delete, "Delete product", { showDelete = true }, tone = "danger", size = 42.dp)
+            if (!isNew) IconBtn(Icons.Filled.Delete, "Delete product", { showDelete = true }, tone = "danger", size = 48.dp)
         },
         footer = {
             Btn(
-                if (store.draftIsNew) "Save product" else "Save changes",
-                {
-                    val finalPrice = Money.parse(if (draft.unit == SellUnit.OPEN && price.isBlank()) "0" else price, currency = draft.currency)
-                    val stock = Qty.stock(stockStr)
-                    val low = Qty.parse(lowStr)
-                    if (name.isBlank()) store.toast("Enter a product name")
-                    else if (finalPrice == null || (finalPrice == 0L && draft.unit != SellUnit.OPEN) ||
-                        listOf(mrp, cost).any { it.isNotBlank() && Money.parse(it, currency = draft.currency) == null }) store.toast("Check prices")
-                    else if (stock == null || (lowStr.isNotBlank() && low == null)) store.toast("Check stock")
-                    else {
-                        if (!store.saveProduct(
-                            (store.draft ?: draft).copy(
-                                name = name.trim(),
-                                pricePaise = finalPrice,
-                                unit = draft.unit,
-                                customUnit = if (draft.unit == SellUnit.CUSTOM) customUnit.ifBlank { "unit" } else null,
-                                mrpPaise = Money.parse(mrp, currency = draft.currency),
-                                costPaise = Money.parse(cost, currency = draft.currency),
-                                color = if (hex.length == 7) hex else draft.color,
-                                specialPricing = special,
-                                rules = if (special) rules else emptyList(),
-                                trackStock = trackStock,
-                                stockMilli = stock,
-                                lowStockMilli = low
-                            )
-                        )) return@Btn
-                        store.draft = null
-                        store.pop()
-                        store.toast("${name.trim()} saved")
-                    }
-                },
+                if (isNew) "Save product" else "Save changes",
+                { store.saveEditor(session) },
+                icon = Icons.Filled.Check,
+                enabled = !picking && !store.saving,
                 full = true,
                 size = BtnSize.LG
             )
         }
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             SectionLabel("Billing preview")
             Box(Modifier.padding(horizontal = 4.dp)) {
-                ProductPill(preview, selected = true, onClick = {})
+                ProductPill(billingPreview, selected = true, onClick = {})
             }
             Spacer(Modifier.height(12.dp))
 
-            Field("Product name", name, {
-                name = it
-                if (draft.visual.kind == "emoji" && (draft.visual.value.isEmpty() || suggestEmojis(name).contains(draft.visual.value))) {
-                    patch { p -> p.copy(visual = Visual("emoji", suggestEmojis(it).first())) }
-                }
-            }, placeholder = "e.g. Chicken")
+            Field("Product name", name, { rename(it) }, placeholder = "e.g. Chicken")
             Spacer(Modifier.height(10.dp))
 
             CardBox {
                 Text(tr("Sell By"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
                 Spacer(Modifier.height(8.dp))
-                // Wrapped, not scrolled: every unit stays readable on a narrow phone.
-                ChipFlow {
-                    UNIT_GROUPS.forEach { pair ->
-                        val label = pair.first
-                        ChoiceChip(label, group == label) {
-                            group = label
-                            val firstUnit = pair.second.first()
-                            patch { it.copy(unit = firstUnit) }
+                // Two balanced rows of three, not five chips plus a lone Custom. Equal widths keep
+                // the group buttons aligned with the unit chips and the price fields below.
+                UNIT_GROUPS.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { pair ->
+                            val label = pair.first
+                            ChoiceChip(
+                                label,
+                                group == label,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                val firstUnit = pair.second.first()
+                                patch { it.copy(unit = firstUnit) }
+                            }
                         }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
+                    Spacer(Modifier.height(6.dp))
                 }
                 Spacer(Modifier.height(8.dp))
                 ChipFlow {
@@ -413,66 +481,123 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
             Spacer(Modifier.height(14.dp))
 
             SectionLabel("Categories")
-            ChipFlow {
-                s.categories.filter { it.id != "all" }.forEach { cat ->
-                    ChoiceChip(cat.name, draft.cats.contains(cat.id)) {
-                        patch { p -> p.copy(cats = if (p.cats.contains(cat.id)) p.cats - cat.id else p.cats + cat.id) }
+            val knownCats = s.categories.filter { it.id != "all" }
+            if (knownCats.isEmpty()) {
+                // Compact: no empty chip row and no blank card. A product with no category already
+                // belongs to All, so nothing is missing and no workflow is invented here.
+                Text(
+                    tr("No categories yet. Every product is in All."),
+                    fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3
+                )
+            } else {
+                ChipFlow {
+                    knownCats.forEach { cat ->
+                        ChoiceChip(cat.name, draft.cats.contains(cat.id)) {
+                            patch { p -> p.copy(cats = if (p.cats.contains(cat.id)) p.cats - cat.id else p.cats + cat.id) }
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(14.dp))
 
             SectionLabel("Photo or mark")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProductVisual(draft.visual, 54.dp, name, ring = false)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            draft.visual.kind == "image" -> "Picture saved on this phone"
-                            draft.visual.kind == "emoji" -> "Emoji mark"
-                            else -> "No picture"
-                        },
-                        fontFamily = Inter, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = c.ink
-                    )
-                    Text(
-                        if (draft.visual.kind == "image") "Cropped square and kept in app storage"
-                        else "Pick a photo from this phone, or keep an emoji mark",
-                        fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3
-                    )
-                }
-            }
+            MarkSelector(store, picker)
             Spacer(Modifier.height(10.dp))
-            // Wrapped so the five actions never get cut off at the screen edge.
-            ChipFlow {
-                ChoiceChip(if (picking) "Adding…" else "Pick photo", draft.visual.kind == "image") {
-                    if (!picking) picker.launchPicturePicker(store)
+            when (markMode) {
+                "photo" -> Unit
+                "text" -> {
+                    Field(
+                        "Text mark",
+                        markText,
+                        { value ->
+                            val clean = fitGraphemes(value, 4)
+                            markText = clean
+                            if (clean.isNotBlank()) {
+                                chooseMark(Visual("text", clean))
+                            }
+                        },
+                        placeholder = "AB",
+                        maxChars = 12,
+                        hint = "Up to 4 letters, numbers or symbols. The preview above updates at once."
+                    )
                 }
-                ChoiceChip("More pictures", false) { store.push(Route.Gallery) }
-                ChoiceChip("Image URL", false) { store.openSheet(SheetRoute.ImageUrl(draft.id)) }
-                if (draft.visual.kind == "image") {
-                    ChoiceChip("Crop", false) { store.push(Route.Crop) }
-                }
-                if (draft.visual.kind != "none") {
-                    ChoiceChip("Remove", false) { patch { it.copy(visual = Visual("none", "")) } }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            // Emoji marks wrap onto a second line instead of hiding off-screen.
-            ChipFlow(spacing = 8.dp) {
-                suggestEmojis(name).forEach { emoji ->
-                    Box(
-                        Modifier.size(42.dp).clip(CircleShape)
-                            .background(if (draft.visual.kind == "emoji" && draft.visual.value == emoji) c.primarySoft else c.surface)
-                            .clickable { patch { it.copy(visual = Visual("emoji", emoji)) } },
-                        contentAlignment = Alignment.Center
-                    ) { Text(emoji, fontSize = 20.sp) }
+
+                else -> {
+                    val selectedEmoji = draft.visual.value.takeIf { draft.visual.kind == "emoji" } ?: ""
+                    val suggestions = suggestEmojis(name)
+                    Text(tr("For this name"), fontFamily = Inter, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+                    Spacer(Modifier.height(4.dp))
+                    if (suggestions.isEmpty()) {
+                        // No emoji matches the name. The product's own initials are offered instead
+                        // of an unrelated mark, and the full library is one tap away.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ChoiceChip(initialsMark(name), draft.visual.kind == "text") {
+                                chooseMark(Visual("text", initialsMark(name)))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                tr("No emoji for that word. Type or paste one below."),
+                                fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3
+                            )
+                        }
+                    } else {
+                        EmojiMarkGrid(suggestions, selectedEmoji) { chooseEmoji(it) }
+                    }
+                    if (s.recentEmojis.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(tr("Recent"), fontFamily = Inter, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.ink2)
+                        Spacer(Modifier.height(4.dp))
+                        EmojiMarkGrid(s.recentEmojis, selectedEmoji) { chooseEmoji(it) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    ChoiceChip(
+                        if (showLibrary) "Hide emoji library" else "Browse all emoji",
+                        showLibrary
+                    ) { showLibrary = !showLibrary }
+                    if (showLibrary) {
+                        Spacer(Modifier.height(8.dp))
+                        Field(
+                            "Search emoji",
+                            emojiQuery,
+                            { emojiQuery = it },
+                            placeholder = "milk, book, moon, parking…"
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        ChipFlow {
+                            ChoiceChip("All", emojiGroup == "All") { emojiGroup = "All" }
+                            EMOJI_GROUPS.forEach { g ->
+                                ChoiceChip(g.name, emojiGroup == g.name) { emojiGroup = g.name }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        val results = searchEmojis(emojiQuery, emojiGroup, 120)
+                        if (results.isEmpty()) {
+                            Text(
+                                tr("No emoji for that word. Type or paste one below."),
+                                fontFamily = Inter, fontSize = 11.5.sp, color = c.ink3
+                            )
+                        } else {
+                            EmojiMarkGrid(results, selectedEmoji) { chooseEmoji(it) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Field(
+                        "Type or paste an emoji",
+                        emojiInput,
+                        { value ->
+                            val clean = fitGraphemes(value, 4)
+                            emojiInput = clean
+                            if (clean.isNotBlank() && isEmojiMark(clean)) chooseEmoji(clean)
+                        },
+                        placeholder = "😊",
+                        hint = "Use the phone keyboard or paste. Joined emoji are accepted."
+                    )
                 }
             }
             Spacer(Modifier.height(10.dp))
             Text(tr("Colour"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.ink2)
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ChipFlow {
                 COLOR_KEYS.forEach { key ->
                     Box(
                         Modifier.size(34.dp).clip(CircleShape)
@@ -629,7 +754,6 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Btn("Scan Barcode", {
-                    store.draft = store.draft
                     store.openScanner("assign")
                 }, variant = BtnVariant.TONAL, full = true, icon = Icons.Filled.QrCodeScanner)
                 Spacer(Modifier.height(4.dp))
@@ -650,9 +774,7 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                 Btn("Keep", { showDelete = false }, variant = BtnVariant.TEXT)
                 Btn("Delete", {
                     showDelete = false
-                    store.deleteProduct(draft.id)
-                    store.draft = null
-                    store.pop()
+                    if (store.deleteProducts(setOf(draft.id)) == 1) store.pop()
                 }, variant = BtnVariant.DANGER)
             }
         )
@@ -670,7 +792,6 @@ fun ProductEditorScreen(store: AppStore, productId: String?, nameArg: String) {
                 Btn("Open ${owner?.name ?: "product"}", {
                     dupCode = null
                     barcodeInput = ""
-                    store.draft = null
                     if (owner != null) store.replace(Route.Editor(owner.id))
                 }, variant = BtnVariant.TONAL)
             }
@@ -692,43 +813,98 @@ private fun storedProductImages(context: Context): List<String> = try {
     emptyList()
 }
 
-/** The picture a product currently uses, if it is a stored file. */
-private fun pickableVisual(product: Product?): String? =
-    product?.visual?.takeIf { it.kind == "image" }?.value?.takeIf { it.isNotBlank() }
-
-/** Writes a freshly picked picture onto the open draft and drops the file it replaced. */
-private fun applyPickedPhoto(store: AppStore, context: Context, name: String) {
-    val draft = store.draft ?: return
-    val old = pickableVisual(draft)
-    store.draft = draft.copy(visual = Visual("image", name))
-    if (old != null && old != name) deleteStoredImage(context, old)
+@Composable
+private fun ProductEditorSession.MarkSelector(store: AppStore, pick: () -> Unit) {
+    val session = this
+    val c = U
+    val isPhoto = markMode == "photo"
+    val current = photo
+    val showingMark = markMode == draft.visual.kind
+    val heading = when (markMode) {
+        "photo" -> "Product photo"
+        "emoji" -> "Emoji mark"
+        else -> "Text mark"
+    }
+    val hint = when (markMode) {
+        "photo" -> if (current == null) "Add a picture of your product" else "Cropped square and kept in app storage"
+        "emoji" -> "From the library, the keyboard or a paste"
+        else -> "Short letters, numbers or symbols"
+    }
+    CardBox(pad = 12.dp) {
+        ChipFlow {
+            ChoiceChip("Photo", isPhoto, icon = Icons.Filled.Image) { markMode = "photo" }
+            ChoiceChip("Emoji", markMode == "emoji", icon = Icons.Filled.SentimentSatisfiedAlt) { markMode = "emoji" }
+            ChoiceChip("Text", markMode == "text", icon = Icons.Filled.Title) { markMode = "text" }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(90.dp).clip(RoundedCornerShape(16.dp)).background(c.surface2),
+                contentAlignment = Alignment.Center) {
+                val ready = preview
+                when {
+                    isPhoto && current != null && ready != null ->
+                        Image(ready.asImageBitmap(), tr("Product photo"), Modifier.fillMaxSize())
+                    isPhoto && current != null -> StoredImageCover(current, Modifier.fillMaxSize())
+                    showingMark -> ProductVisual(draft.visual, 80.dp, name, ring = false)
+                    else -> Icon(when (markMode) {
+                        "photo" -> Icons.Outlined.Image
+                        "emoji" -> Icons.Filled.SentimentSatisfiedAlt
+                        else -> Icons.Filled.Title
+                    }, null, Modifier.size(40.dp), tint = c.primary)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr(heading), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+                Spacer(Modifier.height(4.dp))
+                Text(tr(hint), fontSize = 13.sp, lineHeight = 18.sp, color = c.ink2)
+            }
+        }
+        if (isPhoto) {
+            Spacer(Modifier.height(14.dp))
+            Btn(if (picking) "Adding…" else if (current == null) "Pick photo" else "Replace photo",
+                pick, full = true, icon = Icons.Filled.AddPhotoAlternate, enabled = !picking)
+            Spacer(Modifier.height(8.dp))
+            ActionPair({
+                Btn("More pictures", { store.push(Route.Gallery) }, variant = BtnVariant.OUTLINE,
+                    full = true, icon = Icons.Filled.PhotoLibrary, enabled = !picking)
+            }, {
+                Btn("Image URL", { store.openSheet(SheetRoute.ImageUrl(draft.id)) }, variant = BtnVariant.OUTLINE,
+                    full = true, icon = Icons.Filled.Link, enabled = !picking)
+            })
+            if (current != null) {
+                Spacer(Modifier.height(8.dp))
+                ActionPair({
+                    Btn("Crop", { store.openProductCrop(session, current) }, variant = BtnVariant.TONAL,
+                        full = true, icon = Icons.Filled.Crop, enabled = !picking)
+                }, {
+                    Btn("Remove photo", { chooseMark(Visual("none", "")) }, variant = BtnVariant.DANGER_TONAL,
+                        full = true, icon = Icons.Filled.Delete, enabled = !picking)
+                })
+            }
+        } else if (showingMark) {
+            Spacer(Modifier.height(8.dp))
+            Btn("Remove mark", {
+                if (markMode == "text") markText = "" else emojiInput = ""
+                chooseMark(Visual("none", ""))
+            }, full = true, variant = BtnVariant.TEXT, icon = Icons.Filled.Delete)
+        }
+    }
 }
 
 @Composable
 fun GalleryScreen(store: AppStore) {
     val c = U
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var names by remember { mutableStateOf(emptyList<String>()) }
-    var busy by remember { mutableStateOf(false) }
-    val current = pickableVisual(store.draft)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        busy = true
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { importProductImage(context, uri) }
-            busy = false
-            if (saved == null) {
-                store.toast("Could not read that picture")
-            } else {
-                applyPickedPhoto(store, context, saved)
-                store.pop()
-                store.toast("Picture added")
-            }
+    val session = store.editor ?: return
+    var names by remember(session) { mutableStateOf(emptyList<String>()) }
+    val busy = session.picking
+    val current = session.photo
+    val pick = rememberPicturePicker(store) { store.pickProductPhoto(session, it) }
+    LaunchedEffect(session) {
+        names = withContext(Dispatchers.IO) {
+            storedProductImages(context).filterNot { it.startsWith(session.filePrefix) }
         }
-    }
-    LaunchedEffect(Unit) {
-        names = withContext(Dispatchers.IO) { storedProductImages(context) }
     }
 
     ScreenScaffold(title = "Pictures", sub = "Photos kept on this phone", onBack = store::pop) {
@@ -736,7 +912,7 @@ fun GalleryScreen(store: AppStore) {
             Btn(
                 if (busy) "Adding…" else "Pick from gallery",
                 {
-                    if (!busy) picker.launchPicturePicker(store)
+                    if (!busy) pick()
                 },
                 full = true,
                 icon = Icons.Filled.PhotoLibrary,
@@ -764,15 +940,14 @@ fun GalleryScreen(store: AppStore) {
                                     .background(if (picked) c.primarySoft else c.surface)
                                     .border(1.dp, if (picked) c.primary else c.line, RoundedCornerShape(16.dp))
                                     .clickable(enabled = !busy) {
-                                        store.draft = store.draft?.copy(visual = Visual("image", name))
-                                        store.pop()
+                                        store.openProductCrop(session, name)
                                     }
                                     .padding(8.dp)
                             ) {
                                 StoredImage(name, 132.dp, 12.dp, Modifier.fillMaxWidth())
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    if (picked) "In use" else "Use this picture",
+                                    tr(if (picked) "In use" else "Use this picture"),
                                     fontFamily = Inter, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                                     color = if (picked) c.primary else c.ink2
                                 )
@@ -790,233 +965,177 @@ fun GalleryScreen(store: AppStore) {
 
 @Composable
 fun CropScreen(store: AppStore) {
+    val session = store.editor ?: return
+    val crop = session.crop ?: return
+    crop.CropBody(store, session)
+}
+
+@Composable
+private fun ProductCrop.CropBody(store: AppStore, session: ProductEditorSession) {
     val c = U
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val source = pickableVisual(store.draft)
-
-    var zoom by remember(source) { mutableStateOf(1f) }
-    var cx by remember(source) { mutableStateOf(0.5f) }
-    var cy by remember(source) { mutableStateOf(0.5f) }
-    var busy by remember { mutableStateOf(false) }
-    var loaded by remember(source) { mutableStateOf<ImageBitmap?>(null) }
-    var shown by remember(source) { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(source) {
-        loaded = withContext(Dispatchers.IO) { loadStoredImage(context, source, 1400)?.asImageBitmap() }
-        shown = loaded
+    val crop = this
+    var bitmap by remember(crop) { mutableStateOf<ImageBitmap?>(null) }
+    var loaded by remember(crop) { mutableStateOf(false) }
+    LaunchedEffect(crop) {
+        bitmap = withContext(Dispatchers.IO) { loadStoredImage(context, source, 1600)?.asImageBitmap() }
+        loaded = true
     }
 
-    fun applyAndClose() {
-        val name = source ?: return
-        if (busy) return
-        busy = true
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { cropStoredImage(context, name, cx, cy, zoom) }
-            busy = false
-            if (saved == null) {
-                store.toast("Could not crop that picture")
-                return@launch
-            }
-            store.draft = store.draft?.copy(visual = Visual("image", saved))
-            deleteStoredImage(context, name)
-            store.pop()
-            store.toast("Crop saved")
-        }
+    fun clampFor(rot: Float, z: Float, ox: Float, oy: Float): Pair<Float, Float> {
+        val img = bitmap ?: return ox to oy
+        val clamped = SquareCrop.clampPan(img.width.toFloat(), img.height.toFloat(), rot, 1f, z, ox, oy)
+        return clamped[0] to clamped[1]
+    }
+
+    fun rotateTo(value: Float) {
+        val next = SquareCrop.normalizeRotation(value)
+        rotation = next
+        val (cx, cy) = clampFor(next, zoom, offX, offY)
+        offX = cx
+        offY = cy
+    }
+
+    fun reset() {
+        rotation = 0f
+        zoom = 1f
+        offX = 0f
+        offY = 0f
     }
 
     ScreenScaffold(
         title = "Crop picture",
-        sub = "Square picture for this product",
         onBack = store::pop,
         footer = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Btn(
-                    "Reset",
-                    { zoom = 1f; cx = 0.5f; cy = 0.5f },
-                    variant = BtnVariant.OUTLINE,
-                    size = BtnSize.LG,
-                    enabled = !busy && source != null
-                )
-                Btn(
-                    if (busy) "Saving…" else "Use this crop",
-                    { applyAndClose() },
-                    size = BtnSize.LG,
-                    modifier = Modifier.weight(1f),
-                    enabled = !busy && source != null && loaded != null
-                )
-            }
+            ActionPair({
+                Btn("Cancel", store::pop, variant = BtnVariant.OUTLINE, full = true, icon = Icons.Filled.Close)
+            }, {
+                Btn(if (busy) "Saving…" else "Done", { store.finishProductCrop(session, crop) },
+                    full = true, icon = Icons.Filled.Check, enabled = !busy && bitmap != null)
+            })
         }
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            val bitmap = shown
-            if (source == null || bitmap == null) {
-                NoteBox("Choose a photo for this product first, then crop it here.", tone = "amber")
-                Spacer(Modifier.height(20.dp))
+            val image = bitmap
+            if (loaded && image == null) {
+                NoteBox("Could not read that picture", tone = "amber")
                 return@Column
             }
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .aspectRatio(1f)
                     .background(Color(0xFF1E1E1E)),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .pointerInput(bitmap) {
-                            detectDragGestures { change, drag ->
-                                change.consume()
-                                val spanX = size.width.toFloat().coerceAtLeast(1f)
-                                val spanY = size.height.toFloat().coerceAtLeast(1f)
-                                cx = (cx + drag.x / (spanX * zoom)).coerceIn(0f, 1f)
-                                cy = (cy + drag.y / (spanY * zoom)).coerceIn(0f, 1f)
-                                shown = loaded
+                if (image == null) {
+                    Text(
+                        tr("Loading picture…"),
+                        fontFamily = Inter, fontSize = 13.sp, color = Color.White
+                    )
+                } else {
+                    Canvas(
+                        Modifier
+                            .fillMaxSize()
+                            .pointerInput(image, busy) {
+                                if (busy) return@pointerInput
+                                detectTransformGestures { centroid, pan, gestureZoom, gestureRotate ->
+                                    val w = image.width.toFloat()
+                                    val h = image.height.toFloat()
+                                    val viewSize = minOf(size.width, size.height).toFloat().coerceAtLeast(1f)
+                                    val centerX = size.width / 2f
+                                    val centerY = size.height / 2f
+                                    val oldZoom = zoom
+                                    val nextRotation = SquareCrop.normalizeRotation(rotation + gestureRotate)
+                                    val nextZoom = SquareCrop.zoomOf(zoom * gestureZoom)
+                                    val oldScale = SquareCrop.totalScale(w, h, rotation, viewSize, oldZoom)
+                                    val newScale = SquareCrop.totalScale(w, h, nextRotation, viewSize, nextZoom)
+                                    val factor = if (oldScale > 0f) newScale / oldScale else 1f
+                                    // Keep the image point under the pinch centre fixed while zooming,
+                                    // then apply pan and clamp so no blank edge enters the square.
+                                    val relX = centroid.x - centerX
+                                    val relY = centroid.y - centerY
+                                    val curX = offX * viewSize
+                                    val curY = offY * viewSize
+                                    val radians = Math.toRadians(gestureRotate.toDouble())
+                                    val cos = kotlin.math.cos(radians).toFloat()
+                                    val sin = kotlin.math.sin(radians).toFloat()
+                                    val dx = (relX - curX) * factor
+                                    val dy = (relY - curY) * factor
+                                    val rawX = relX - dx * cos + dy * sin + pan.x
+                                    val rawY = relY - dx * sin - dy * cos + pan.y
+                                    val clamped = SquareCrop.clampPan(w, h, nextRotation, viewSize, nextZoom, rawX, rawY)
+                                    rotation = nextRotation
+                                    zoom = nextZoom
+                                    offX = clamped[0] / viewSize
+                                    offY = clamped[1] / viewSize
+                                }
+                            }
+                    ) {
+                        val w = image.width.toFloat()
+                        val h = image.height.toFloat()
+                        val side = minOf(size.width, size.height)
+                        val scale = SquareCrop.totalScale(w, h, rotation, side, zoom)
+                        clipRect(0f, 0f, size.width, size.height) {
+                            withTransform({
+                                translate(size.width / 2f + offX * side, size.height / 2f + offY * side)
+                                rotate(rotation, pivot = Offset.Zero)
+                                scale(scale, scale, pivot = Offset.Zero)
+                            }) {
+                                drawImage(image, topLeft = Offset(-w / 2f, -h / 2f))
                             }
                         }
-                ) {
-                    // The box is square, so the crop window is a square of side `side` whose centre
-                    // follows the drag. The picture is drawn larger than the window by `zoom`.
-                    val side = minOf(size.width, size.height)
-                    val drawSide = side / zoom
-                    val left = side / 2f - drawSide / 2f + (0.5f - cx) * drawSide
-                    val top = side / 2f - drawSide / 2f + (0.5f - cy) * drawSide
-                    val offsetX = (size.width - side) / 2f
-                    val offsetY = (size.height - side) / 2f
-                    drawImage(
-                        image = bitmap,
-                        dstOffset = androidx.compose.ui.unit.IntOffset(
-                            (offsetX + left).toInt(),
-                            (offsetY + top).toInt()
-                        ),
-                        dstSize = androidx.compose.ui.unit.IntSize(
-                            drawSide.toInt().coerceAtLeast(8),
-                            drawSide.toInt().coerceAtLeast(8)
+                        drawRect(
+                            color = Color.White.copy(alpha = 0.9f),
+                            topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                            size = androidx.compose.ui.geometry.Size(side, side),
+                            style = Stroke(width = 2f)
                         )
-                    )
-                    drawRect(
-                        color = Color.White.copy(alpha = 0.9f),
-                        topLeft = Offset(offsetX, offsetY),
-                        size = androidx.compose.ui.geometry.Size(side, side),
-                        style = Stroke(width = 2f)
-                    )
+                    }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Zoom ${(zoom * 100).toInt()}% · drag the picture to move the square",
-                fontFamily = Inter, fontSize = 12.5.sp, color = c.ink2
-            )
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                IconBtn(Icons.Filled.RotateLeft, "Rotate left", { if (!busy) rotateTo(rotation - 90f) },
+                    size = 48.dp, tone = "soft")
+                IconBtn(Icons.Filled.RestartAlt, "Reset", { if (!busy) reset() }, size = 48.dp, tone = "soft")
+                IconBtn(Icons.Filled.RotateRight, "Rotate right", { if (!busy) rotateTo(rotation + 90f) },
+                    size = 48.dp, tone = "soft")
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("${kotlin.math.round(rotation).toInt()}°  ·  ${kotlin.math.round(zoom * 100).toInt()}%  ·  " +
+                tr("Drag to move, pinch to zoom"), fontSize = 13.sp, color = c.ink2)
             androidx.compose.material3.Slider(
-                value = zoom,
-                onValueChange = { zoom = it },
-                valueRange = 1f..3f
+                value = rotation,
+                onValueChange = { rotateTo(it) },
+                valueRange = 0f..360f,
+                enabled = image != null && !busy
             )
-            Spacer(Modifier.height(6.dp))
-            NoteBox("Saving makes a square copy for this product. The photo on your phone is not changed.")
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(4.dp))
         }
     }
 }
 
 @Composable
 fun ImageMoreSheet(store: AppStore, productId: String) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val product = store.draft ?: store.state.products.firstOrNull { it.id == productId }
-    val current = pickableVisual(product)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { importProductImage(context, uri) }
-            val draft = store.draft
-            if (saved == null || draft == null) {
-                store.toast("Could not read that picture")
-                return@launch
-            }
-            applyPickedPhoto(store, context, saved)
-            store.closeSheet()
-        }
-    }
-    UrbSheet(title = "Product photo", sub = "Kept on this phone", onClose = store::closeSheet) {
-        CardBox(pad = 0.dp) {
-            RowItem(
-                "Pick from gallery",
-                sub = "Opens the phone photo picker",
-                icon = Icons.Filled.PhotoLibrary,
-                onClick = { picker.launchPicturePicker(store) },
-                showDivider = true
-            )
-            RowItem(
-                "More pictures",
-                sub = "Pictures already kept for products",
-                icon = Icons.Filled.Image,
-                onClick = { store.closeSheet(); store.push(Route.Gallery) },
-                showDivider = true
-            )
-            RowItem(
-                "Crop picture",
-                sub = "Square crop for the billing list",
-                icon = Icons.Filled.Edit,
-                onClick = { store.closeSheet(); store.push(Route.Crop) },
-                showDivider = true
-            )
-            RowItem("Remove image", icon = Icons.Filled.Close, danger = true, onClick = {
-                val draft = store.draft
-                if (draft != null) {
-                    store.draft = draft.copy(visual = Visual("none", ""))
-                    if (current != null) scope.launch { withContext(Dispatchers.IO) { deleteStoredImage(context, current) } }
-                }
-                store.closeSheet()
-            })
-        }
-        Spacer(Modifier.height(10.dp))
-        NoteBox("Pictures are copied into the app with the system picker. No storage permission is needed and no picture leaves the phone.")
-        Spacer(Modifier.height(10.dp))
-    }
+    val session = store.editor?.takeIf { it.draft.id == productId } ?: return
+    val picker = rememberPicturePicker(store) { store.pickProductPhoto(session, it) }
+    UrbSheet(title = "Product photo", onClose = store::closeSheet) { session.MarkSelector(store, picker) }
 }
 
 @Composable
 fun ImageUrlSheet(store: AppStore, productId: String) {
+    val session = store.editor?.takeIf { it.draft.id == productId } ?: return
+    val busy = session.picking
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var url by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
     fun start() {
-        val problem = imageUrlProblem(url)
-        if (problem != null) {
-            error = problem
-            return
-        }
-        error = null
-        val draft = store.draft ?: store.state.products.firstOrNull { it.id == productId }
-        if (draft == null) {
-            store.toast("Open the product first")
-            return
-        }
-        if (store.draft == null) store.draft = draft
-        busy = true
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { fetchImageToStorage(context, url) }
-            busy = false
-            when (result) {
-                is RemoteImage.Saved -> {
-                    applyPickedPhoto(store, context, result.name)
-                    store.closeSheet()
-                    store.toast("Picture saved")
-                }
-                is RemoteImage.Failed -> error = result.reason
-            }
-        }
+        session.imageError = imageUrlProblem(session.imageUrl)
+        if (session.imageError == null) store.downloadProductPhoto(session)
     }
 
     UrbSheet(
         title = "Image URL",
-        sub = "Download one picture",
+
         onClose = store::closeSheet,
         footer = {
             Btn(
@@ -1024,17 +1143,34 @@ fun ImageUrlSheet(store: AppStore, productId: String) {
                 { start() },
                 full = true,
                 size = BtnSize.LG,
-                enabled = url.isNotBlank() && !busy
+                enabled = session.imageUrl.isNotBlank() && !busy,
+                icon = Icons.Filled.Download
             )
         }
     ) {
-        Field("Image URL", url, { url = it; error = null }, placeholder = "https://")
+        Field("Image URL", session.imageUrl, { session.imageUrl = it; session.imageError = null },
+            placeholder = "https://", enabled = !busy)
         Spacer(Modifier.height(10.dp))
-        error?.let {
+        session.imageError?.let {
             NoteBox(it, tone = "amber")
             Spacer(Modifier.height(10.dp))
         }
-        NoteBox("Only an https picture address works. The picture is downloaded once and kept in the app, so the product needs no connection later.")
+        NoteBox("Paste an HTTPS image link. The photo stays available offline.")
+        Spacer(Modifier.height(12.dp))
+        Field("Search images", session.imageQuery, { session.imageQuery = it })
+        Spacer(Modifier.height(8.dp))
+        Btn("Search in browser", {
+            val target = android.net.Uri.parse("https://www.google.com/search").buildUpon()
+                .appendQueryParameter("tbm", "isch").appendQueryParameter("q", session.imageQuery.trim()).build()
+            try {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, target))
+            } catch (_: android.content.ActivityNotFoundException) {
+                session.imageError = "No browser available"
+            } catch (_: SecurityException) {
+                session.imageError = "No browser available"
+            }
+        }, full = true, enabled = !busy && session.imageQuery.isNotBlank(),
+            icon = Icons.Outlined.Search, variant = BtnVariant.OUTLINE)
         Spacer(Modifier.height(10.dp))
     }
 }
@@ -1045,25 +1181,50 @@ fun ImageUrlSheet(store: AppStore, productId: String) {
 @Composable
 fun ItemMenuSheet(store: AppStore, productId: String) {
     val p = store.state.products.firstOrNull { it.id == productId } ?: return
+    LaunchedEffect(productId) { store.noteTutorialAction("items.first") }
     UrbSheet(title = p.name, sub = "${inr(p.pricePaise, currency = p.currency)}${unitSuffix(p.unit, p.customUnit)}", onClose = store::closeSheet) {
         CardBox(pad = 0.dp) {
             RowItem("Edit product", icon = Icons.Filled.Edit, onClick = { store.closeSheet(); store.push(Route.Editor(p.id)) }, showDivider = true)
             RowItem("Duplicate", icon = Icons.Filled.ContentCopy, onClick = { store.closeSheet(); store.duplicateProduct(p) }, showDivider = true)
-            RowItem("Manage image", icon = Icons.Filled.Image, onClick = { store.openSheet(SheetRoute.ImageMore(p.id)) }, showDivider = true)
+            // "Manage image" is gone: every photo, emoji and text option is in Edit product now.
             RowItem(
-                if (p.archived) "Unarchive product" else "Archive product",
-                sub = if (p.archived) "Return to the billing catalogue" else "Hide from billing, keep in old bills",
-                icon = if (p.archived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                if (p.archived) "Unhide product" else "Hide product",
+                sub = if (p.archived) "Return to the billing catalogue" else "Hide from billing, keep in old bills and Items",
+                icon = if (p.archived) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                 onClick = {
                     store.closeSheet()
-                    store.archiveProduct(p.id, !p.archived)
+                    store.setProductHidden(p.id, !p.archived)
                 },
-                showDivider = true
+                showDivider = true,
+                modifier = Modifier.tutorialAnchor("items.menu.hide")
             )
             RowItem("Delete product", icon = Icons.Filled.Delete, danger = true, onClick = { store.openDialog(DialogRoute.ProductDelete(p.id)) })
         }
         Spacer(Modifier.height(10.dp))
     }
+}
+
+/** Confirms a bulk delete of selected products. Old bills keep their line snapshots. */
+@Composable
+fun ProductsDeleteDialog(store: AppStore, ids: List<String>) {
+    val s = store.state
+    val names = s.products.filter { it.id in ids }.map { it.name }
+    val inCart = s.cart.any { it.productId in ids }
+    UrbDialog(
+        title = if (names.size == 1) "Delete ${names.first()}?" else "Delete ${names.size} products?",
+        body = if (inCart) "Some of these products are on the open bill. Remove them from the bill first, then delete."
+        else "Old bills keep their lines. The products leave Items and Billing.",
+        icon = Icons.Filled.Delete,
+        tone = "danger",
+        onDismiss = store::closeDialog,
+        actions = {
+            Btn("Keep", store::closeDialog, variant = BtnVariant.TEXT)
+            Btn("Delete", {
+                store.deleteProducts(ids.toSet())
+                store.closeDialog()
+            }, variant = BtnVariant.DANGER, enabled = !inCart)
+        }
+    )
 }
 
 @Composable

@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOn
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.NoPhotography
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -73,6 +75,8 @@ fun ScannerScreen(store: AppStore, mode: String) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = remember(context) { context.findActivity() }
+    val scanner = store.stack.lastOrNull() as? Route.Scanner
+    val assignment = store.editor
 
     var granted by remember {
         mutableStateOf(
@@ -87,6 +91,8 @@ fun ScannerScreen(store: AppStore, mode: String) {
     var manual by remember { mutableStateOf("") }
     var unknown by remember { mutableStateOf<String?>(null) }
     var linkCode by remember { mutableStateOf<String?>(null) }
+    // A barcode that belongs to a hidden product: the scanner never adds it silently.
+    var hiddenMatch by remember { mutableStateOf<Pair<String, String>?>(null) }
     var lastMessage by remember { mutableStateOf<String?>(null) }
     val debounce = remember { ScanDebounce() }
 
@@ -172,16 +178,17 @@ fun ScannerScreen(store: AppStore, mode: String) {
         val code = normBarcode(raw)
         if (code.isBlank()) return
         if (mode == "assign") {
-            store.pendingBarcode = code
-            feedback(true)
-            store.toast("Barcode $code added to the product")
-            store.pop()
+            if (assignment != null && scanner != null && store.acceptBarcode(assignment, scanner, code)) {
+                feedback(true)
+                store.toast("Barcode $code added to the product")
+            }
             return
         }
         val product = findProductByBarcode(s.products, code)
         if (product == null) {
             feedback(false)
-            unknown = code
+            val hiddenProduct = findProductByBarcodeIncludingHidden(s.products, code)
+            if (hiddenProduct != null) hiddenMatch = hiddenProduct.id to code else unknown = code
             return
         }
         if (product.currency != s.currency) {
@@ -204,7 +211,7 @@ fun ScannerScreen(store: AppStore, mode: String) {
 
     fun handleRead(read: BarcodeRead) {
         // A dialog is open: hold the scan until the owner answers, never queue a second code.
-        if (scanPaused(unknown, linkCode)) return
+        if (scanPaused(unknown, linkCode, hiddenMatch?.first)) return
         val code = normBarcode(read.text)
         if (code.isBlank()) return
         if (!debounce.accept(code, SystemClock.elapsedRealtime())) return
@@ -261,7 +268,7 @@ fun ScannerScreen(store: AppStore, mode: String) {
                         onBarcode = { handleRead(it) },
                         onCameraError = { cameraError = it },
                         // Hold the camera while a correction dialog is open, then resume.
-                        paused = scanPaused(unknown, linkCode)
+                        paused = scanPaused(unknown, linkCode, hiddenMatch?.first)
                     )
                     Canvas(Modifier.fillMaxSize()) {
                         val inset = size.width * 0.12f
@@ -507,6 +514,50 @@ fun ScannerScreen(store: AppStore, mode: String) {
         }
     }
 
+    hiddenMatch?.let { match ->
+        val product = store.state.products.firstOrNull { it.id == match.first }
+        if (product == null) {
+            hiddenMatch = null
+        } else {
+            val code = match.second
+            val sameCurrency = product.currency == s.currency
+            UrbDialog(
+                title = "${product.name} is hidden",
+                body = "$code belongs to ${product.name}, which is hidden from Billing. " +
+                    if (sameCurrency) "Unhide it to add it to this bill."
+                    else "Unhide it to use it again. Its price is in ${product.currency.code}, not ${s.currency.code}.",
+                icon = Icons.Filled.VisibilityOff,
+                tone = "warn",
+                onDismiss = { hiddenMatch = null },
+                actions = {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Btn(
+                            if (sameCurrency) "Unhide and add" else "Unhide product",
+                            {
+                                hiddenMatch = null
+                                if (store.setProductsHidden(setOf(product.id), false) == 0) return@Btn
+                                val unhidden = store.state.products.firstOrNull { it.id == product.id } ?: product
+                                if (!sameCurrency) return@Btn
+                                if (isWeighted(unhidden.unit)) {
+                                    val line = store.state.linesOf(unhidden.id).firstOrNull()
+                                    feedback(true)
+                                    store.openSheet(SheetRoute.Qty(unhidden.id, line?.id, fromScan = code))
+                                } else if (store.addToCart(unhidden)) {
+                                    store.set { it.copy(lastScan = LastScan(unhidden.id, code, 1000L, System.currentTimeMillis())) }
+                                    feedback(true)
+                                    lastMessage = "${unhidden.name} added · ${inr(unhidden.pricePaise)}"
+                                    if (!s.barcode.continuous) store.pop()
+                                }
+                            },
+                            size = BtnSize.MD, full = true
+                        )
+                        Btn("Cancel", { hiddenMatch = null }, variant = BtnVariant.TEXT, size = BtnSize.MD, full = true)
+                    }
+                }
+            )
+        }
+    }
+
     unknown?.let { code ->
         UrbDialog(
             title = "Unknown barcode",
@@ -519,13 +570,12 @@ fun ScannerScreen(store: AppStore, mode: String) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Btn("Create product", {
                         unknown = null
-                        store.pendingBarcode = code
-                        store.push(Route.Editor(name = ""))
-                    }, size = BtnSize.MD, full = true)
+                        store.push(Route.Editor(barcode = code))
+                    }, icon = Icons.Filled.Add, size = BtnSize.MD, full = true)
                     Btn("Link existing", {
                         unknown = null
                         linkCode = code
-                    }, variant = BtnVariant.OUTLINE, size = BtnSize.MD, full = true)
+                    }, icon = Icons.Filled.Link, variant = BtnVariant.OUTLINE, size = BtnSize.MD, full = true)
                     Btn("Cancel", { unknown = null }, variant = BtnVariant.TEXT, size = BtnSize.MD, full = true)
                 }
             }
@@ -675,4 +725,5 @@ private fun ScanLineRow(store: AppStore, line: CartLine, stepFor: () -> Long) {
     }
 }
 
-internal fun scanPaused(unknown: String?, linking: String?) = unknown != null || linking != null
+internal fun scanPaused(unknown: String?, linking: String?, hidden: String? = null) =
+    unknown != null || linking != null || hidden != null

@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  Android 12+ system splash icon (Section 12).
+
+  The system masks a plain splash drawable to a circle of 72 x 72 units inside this 108 x 108
+  viewport (the 288 dp icon window shows a 192 dp inner icon). Build 9 filled the whole viewport,
+  so the phone cut the corners off and showed a plain circle. This version keeps the approved
+  rounded-square logo completely inside that circle:
+
+    - paper background #FAFCF9 matches the splash window and the Compose intro background;
+    - the green rounded square is 37.5 units wide, centred at (54, 54), with the same 27% corner
+      radius as the approved logo and the Compose intro tile;
+    - the receipt is the same artwork at 0.375 scale, the same proportion as the intro's first
+      settled frame (logo layer at scale 100 in the 360 x 284 artboard, frame 52 of 180).
+
+  The launcher, adaptive and monochrome icons are not modified.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M0,0 H108 V108 H0 Z"
+        android:fillColor="#FAFCF9" />
+    <path
+        android:pathData="M45.375,35.25 H62.625 A10.125,10.125 0 0 1 72.75,45.375 V62.625 A10.125,10.125 0 0 1 62.625,72.75 H45.375 A10.125,10.125 0 0 1 35.25,62.625 V45.375 A10.125,10.125 0 0 1 45.375,35.25 Z"
+        android:fillColor="#21664E" />
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="0.375"
+        android:scaleY="0.375">
+        <path
+            android:pathData="M-25 -29 C-25 -29 25 -29 25 -29 C25 -29 25 28 25 28 C25 28 16 22 16 22 C16 22 8 28 8 28 C8 28 0 22 0 22 C0 22 -8 28 -8 28 C-8 28 -16 22 -16 22 C-16 22 -25 28 -25 28 C-25 28 -25 -29 -25 -29 Z"
+            android:fillColor="#D8F4E4" />
+        <path
+            android:pathData="M-13 -15 C-13 -15 -13 -10 -13 -3 C-13 4 -7 10 0 10 C7 10 13 4 13 -3 C13 -10 13 -15 13 -15"
+            android:fillColor="#00000000"
+            android:strokeColor="#21664E"
+            android:strokeWidth="5.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M-7 17 C-7 17 7 17 7 17"
+            android:fillColor="#00000000"
+            android:strokeColor="#21664E"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

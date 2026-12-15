@@ -13,6 +13,7 @@ import com.snsr.urbill.model.BillStatus
 import com.snsr.urbill.model.Money
 import com.snsr.urbill.model.PaperSize
 import com.snsr.urbill.model.PayMethod
+import com.snsr.urbill.model.ReceiptOptions
 import com.snsr.urbill.model.ReceiptTemplate
 import com.snsr.urbill.model.fmtQty
 import com.snsr.urbill.model.CartLine
@@ -41,6 +42,9 @@ private const val SOFT_LINE = 0xFFEEF1EA.toInt()
 
 /** Faint footer text. */
 private const val FAINT = 0xFF9AA096.toInt()
+
+/** Modern template accent: the brand green, used for the header bar and the total band. */
+private const val MODERN_GREEN = 0xFF21664E.toInt()
 
 /**
  * Renders a bill to a real PDF with Android's own [PdfDocument].
@@ -118,23 +122,46 @@ object ReceiptPdf {
         return "URbill-$safeNo.pdf"
     }
 
+    /**
+     * Output file name for one render. A request key gives the action its own file, so a new
+     * template or paper choice never overwrites a PDF another app may still have open.
+     */
+    fun outputName(bill: Bill, requestKey: String? = null): String {
+        val base = fileName(bill).removeSuffix(".pdf")
+        val key = requestKey
+            ?.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            ?.take(32)
+            ?.takeIf { it.isNotEmpty() }
+        return if (key == null) "$base.pdf" else "$base-$key.pdf"
+    }
+
     /** Builds the PDF and returns the written file. Throws only if the file cannot be written. */
-    fun build(context: Context, state: AppState, bill: Bill): File {
+    fun build(
+        context: Context,
+        state: AppState,
+        bill: Bill,
+        options: ReceiptOptions? = null,
+        requestKey: String? = null
+    ): File {
         fun inr(amount: Long, exact: Boolean = false) = Money.inr(amount, exact, bill.currency)
-        val template = bill.details?.template ?: state.receiptTemplate
-        val paper = bill.details?.paper ?: state.paper
+        // One option set drives the preview and every export. A null set means the bill's own
+        // saved options, or the Settings defaults.
+        val chosen = options ?: ReceiptOptions.of(state, bill)
+        val template = chosen.template
+        val paper = chosen.paper
         val shop = bill.details?.store ?: state.store
         val showLogo = bill.details?.showLogo ?: state.showLogo
         val footer = bill.details?.footer
             ?: state.thanks.takeIf { state.showReceiptFooter }.orEmpty()
         val signature = bill.details?.let { d -> d.signature.map { Stroke(it) } } ?: state.signature
         val signatureImage = bill.details?.signatureImage ?: state.signatureImage
-        val showSignature = (bill.details?.showSignature ?: state.showSignature) &&
+        val showSignature = chosen.showSignature &&
             (signature.isNotEmpty() || signatureImage != null) &&
-            (!(bill.details?.signaturePaidOnly ?: state.signaturePaidOnly) || bill.status == BillStatus.PAID)
+            (!chosen.signaturePaidOnly || bill.status == BillStatus.PAID)
 
         val thermal = template == ReceiptTemplate.THERMAL
         val minimal = template == ReceiptTemplate.MINIMAL
+        val modern = template == ReceiptTemplate.MODERN
         val roll = paper == PaperSize.MM58 || paper == PaperSize.MM80
 
         val sheet = pageSize(paper)
@@ -151,6 +178,10 @@ object ReceiptPdf {
         val header = ArrayList<Block>()
         val body = ArrayList<Block>()
         val taxLines = registrationLines(bill.charges).joinToString("\n")
+        // Filled while drawing: the page and the rectangle of the optional receipt mark.
+        var drawnPage = 1
+        var watermarkPage = 0
+        var watermarkRect: RectF? = null
 
         // --- Shop header -------------------------------------------------
         if (roll) {
@@ -170,6 +201,13 @@ object ReceiptPdf {
             header += Block(2f * scale) { _, _ -> }
             header += column.stamp(bill.status, 8.5f * scale)
         } else {
+            // Modern gets a green accent bar above the header. Minimal stays plain white with
+            // thin rules, and Thermal keeps its monochrome strip, so the three templates are
+            // visibly different instead of the same page with one line recoloured.
+            if (modern) {
+                header += column.accentBar(MODERN_GREEN, 4f * scale)
+                header += Block(9f * scale) { _, _ -> }
+            }
             val leftWidth = contentWidth * 0.62f
             val rightWidth = contentWidth - leftWidth
             val left = Column(leftWidth, false)
@@ -181,7 +219,9 @@ object ReceiptPdf {
                 leftBlocks += left.logo(logo, 36f * scale, center = false)
                 leftBlocks += Block(6f * scale) { _, _ -> }
             }
-            leftBlocks += left.paragraph(shop.name, 16f * scale, true, INK, Align.START, false)
+            leftBlocks += left.paragraph(
+                shop.name, 16f * scale, true, if (modern) MODERN_GREEN else INK, Align.START, false
+            )
             if (shop.address.isNotBlank()) {
                 leftBlocks += left.paragraph(shop.address, 9.5f * scale, false, MUTED, Align.START, false)
             }
@@ -194,7 +234,8 @@ object ReceiptPdf {
 
             rightBlocks += right.paragraph(
                 if (bill.charges.any { it.kind == "tax" }) "TAX INVOICE" else "BILL",
-                13f * scale, true, INK, Align.END, false, letterSpacingEm = 0.11f
+                13f * scale, true, if (modern) MODERN_GREEN else INK, Align.END, false,
+                letterSpacingEm = 0.11f
             )
             rightBlocks += right.paragraph(bill.no, 10.5f * scale, false, MUTED, Align.END, false)
             rightBlocks += right.paragraph(
@@ -202,12 +243,6 @@ object ReceiptPdf {
             )
             rightBlocks += Block(6f * scale) { _, _ -> }
             rightBlocks += right.stamp(bill.status, 8.5f * scale, Align.END)
-            if (showSignature) {
-                rightBlocks += Block(5f * scale) { _, _ -> }
-                rightBlocks += right.signature(
-                    signature, signatureBitmap, 84f * scale, 32f * scale, Align.END
-                )
-            }
 
             header += column.pair(leftBlocks, rightBlocks, rightWidth)
             header += Block(10f * scale) { _, _ -> }
@@ -265,47 +300,60 @@ object ReceiptPdf {
         body += Block(4f * scale) { _, _ -> }
         body += column.rule(if (minimal) INK else LINE)
         body += Block(5f * scale) { _, _ -> }
-        body += column.grandTotal(inr(bill.totalPaise, true), scale)
+        body += column.grandTotal(inr(bill.totalPaise, true), scale, if (modern) MODERN_GREEN else null)
 
         body += Block(9f * scale) { _, _ -> }
         body += column.rule(LINE)
         body += Block(7f * scale) { _, _ -> }
 
         // --- Payment -----------------------------------------------------
+        // Section 10 moved the signature from the header to the bottom-right of the payment facts.
+        // It shares a row with them on A4/A5, where two columns fit, and stacks right-aligned on a
+        // 58/80 mm roll. The payment column narrows by the signature width so a long "UPI confirmed
+        // by shopkeeper" line wraps instead of running under the signature.
         val paymentLabel = if (bill.method == PayMethod.CREDIT) bill.methodName ?: bill.method.label
         else bill.settledMethodName ?: bill.settledMethod?.label ?: bill.methodName ?: bill.method.label
-        body += column.textLine("Payment: $paymentLabel", 10f * scale, MUTED, thermal)
+        val sigGap = 10f * scale
+        val sigWidth = min(contentWidth * 0.34f, 120f * scale)
+        val sigHeight = sigWidth / 3.2f
+        val paymentBlocks = ArrayList<Block>()
+        val payColumn = if (showSignature && !roll) Column(contentWidth - sigWidth - sigGap, thermal) else column
+        fun pay(text: String, size: Float = 10f, color: Int = MUTED) {
+            paymentBlocks += payColumn.paragraph(text, size * scale, false, color, Align.START, thermal)
+        }
+        pay("Payment: $paymentLabel")
         if (bill.method == PayMethod.CASH) {
             bill.details?.receivedPaise?.let { received ->
-                body += column.textLine("Cash received: ${inr(received, true)}", 10f * scale, MUTED, thermal)
-                if (received > bill.totalPaise) {
-                    body += column.textLine("Change: ${inr(received - bill.totalPaise, true)}", 10f * scale, MUTED, thermal)
-                }
+                pay("Cash received: ${inr(received, true)}")
+                if (received > bill.totalPaise) pay("Change: ${inr(received - bill.totalPaise, true)}")
             }
         }
         if (bill.method == PayMethod.CREDIT) {
-            body += column.textLine("Paid: ${inr(bill.paid, true)}", 10f * scale, MUTED, thermal)
-            body += column.textLine("Outstanding: ${inr(bill.outstanding, true)}", 10f * scale, MUTED, thermal)
+            pay("Paid: ${inr(bill.paid, true)}")
+            pay("Outstanding: ${inr(bill.outstanding, true)}")
         }
-        if (bill.refunded > 0) {
-            body += column.textLine("Refunded ${inr(bill.refunded, true)}", 10f * scale, MUTED, thermal)
-        }
-        if (bill.details?.uncertainDemo == true) {
-            body += column.textLine("Legacy demo flag · review required", 9f * scale, MUTED, thermal)
-        }
-        if (bill.manualConfirm) {
-            body += column.textLine("UPI confirmed by shopkeeper. Not bank verified.", 8.5f * scale, MUTED, thermal)
-        }
-        if (bill.demo) {
-            body += column.textLine("Demonstration bill · not a real sale", 8.5f * scale, 0xFF8A5A00.toInt(), thermal)
-        }
+        if (bill.refunded > 0) pay("Refunded ${inr(bill.refunded, true)}")
+        if (bill.details?.uncertainDemo == true) pay("Legacy demo flag · review required", 9f)
+        if (bill.manualConfirm) pay("UPI confirmed by shopkeeper. Not bank verified.", 8.5f)
+        if (bill.demo) pay("Demonstration bill · not a real sale", 8.5f, 0xFF8A5A00.toInt())
 
-        if (showSignature && roll) {
-            body += Block(8f * scale) { _, _ -> }
-            body += column.signature(signature, signatureBitmap, 96f * scale, 30f * scale)
+        if (showSignature && !roll) {
+            val sigColumn = Column(sigWidth, thermal)
+            body += column.pair(
+                paymentBlocks,
+                listOf(sigColumn.signature(signature, signatureBitmap, sigWidth, sigHeight, Align.START)),
+                sigWidth + sigGap
+            )
+        } else {
+            body += paymentBlocks
+            if (showSignature) {
+                body += Block(8f * scale) { _, _ -> }
+                body += column.signature(signature, signatureBitmap, 96f * scale, 30f * scale, Align.END)
+            }
         }
 
         // --- Footer ------------------------------------------------------
+        // No compulsory app credit: the shop sets its own footer or leaves it empty.
         if (footer.isNotBlank()) {
             body += Block(12f * scale) { _, _ -> }
             body += column.rule(LINE)
@@ -314,8 +362,24 @@ object ReceiptPdf {
                 footer,
                 (if (thermal) 9.5f else 10.5f) * scale, false, MUTED, Align.CENTER, thermal
             )
-            body += column.paragraph("URbill by SNSR", 8f * scale, false, FAINT, Align.CENTER, false)
         }
+
+        // The optional "Made with URbill" mark. Its rectangle is remembered so the same area can
+        // carry a real PDF URI link after the document is written.
+        val markShown = chosen.showWatermark
+        if (markShown) {
+            body += Block(10f * scale) { _, _ -> }
+            body += column.watermark(8f * scale, 7.5f * scale) { rect ->
+                watermarkRect = rect
+                watermarkPage = drawnPage
+            }
+        }
+
+        val dir = File(context.filesDir, "receipts").apply { mkdirs() }
+        val out = File(dir, outputName(bill, requestKey))
+        // The same action retried after a rotation reuses its finished file instead of rendering
+        // and overwriting it again.
+        if (requestKey != null && out.exists() && out.length() > 0L) return out
 
         val document = PdfDocument()
         try {
@@ -334,6 +398,7 @@ object ReceiptPdf {
                 page.canvas.save()
                 page.canvas.translate(margin, 0f)
                 var y = margin
+                drawnPage = 1
                 header.forEach { it.draw(page.canvas, y); y += it.height }
                 body.forEach { it.draw(page.canvas, y); y += it.height }
                 page.canvas.restore()
@@ -351,6 +416,7 @@ object ReceiptPdf {
                     page.canvas.save()
                     page.canvas.translate(margin, 0f)
                     var y = margin
+                    drawnPage = pageNo
                     header.forEach { it.draw(page.canvas, y); y += it.height }
                     var guard = 0
                     while (index < body.size && y + body[index].height <= sheet.heightPt - bottomMargin && guard < 4000) {
@@ -366,9 +432,7 @@ object ReceiptPdf {
                 }
             }
 
-            val dir = File(context.filesDir, "receipts").apply { mkdirs() }
-            val out = File(dir, fileName(bill))
-            val temp = File(dir, "${fileName(bill)}.tmp")
+            val temp = File(dir, "${out.name}.${System.nanoTime()}.tmp")
             java.io.FileOutputStream(temp).use { stream ->
                 document.writeTo(stream)
                 stream.flush()
@@ -376,6 +440,20 @@ object ReceiptPdf {
             }
             if (out.exists()) out.delete()
             check(temp.renameTo(out)) { "Could not finish the PDF file" }
+            // A drawn mark is not a link. The finished file gets a real Link annotation over the
+            // mark rectangle. Failure is harmless: the receipt is complete, the mark is not clickable.
+            val markRect = watermarkRect
+            if (markShown && markRect != null && watermarkPage > 0) {
+                PdfLink.addUriLink(
+                    out,
+                    watermarkPage - 1,
+                    margin + markRect.left,
+                    markRect.top,
+                    margin + markRect.right,
+                    markRect.bottom,
+                    BrandArt.SITE_URL
+                )
+            }
             return out
         } finally {
             document.close()
@@ -385,11 +463,12 @@ object ReceiptPdf {
     }
 
     /** Plain-text receipt used by the text share, with the same wording as the PDF. */
-    fun plainText(state: AppState, bill: Bill): String {
+    fun plainText(state: AppState, bill: Bill, options: ReceiptOptions? = null): String {
         fun inr(amount: Long, exact: Boolean = false) = Money.inr(amount, exact, bill.currency)
+        val chosen = options ?: ReceiptOptions.of(state, bill)
         val shop = bill.details?.store ?: state.store
         val footer = bill.details?.footer ?: state.thanks.takeIf { state.showReceiptFooter }.orEmpty()
-        val thermal = (bill.details?.template ?: state.receiptTemplate) == ReceiptTemplate.THERMAL
+        val thermal = chosen.template == ReceiptTemplate.THERMAL
         val out = StringBuilder()
         out.appendLine(shop.name)
         if (shop.address.isNotBlank()) out.appendLine(shop.address)
@@ -438,7 +517,10 @@ object ReceiptPdf {
             out.appendLine()
             out.appendLine(footer)
         }
-        out.append("URbill by SNSR")
+        if (chosen.showWatermark) {
+            out.appendLine()
+            out.append(BrandArt.MARK_TEXT)
+        }
         return out.toString()
     }
 
@@ -577,6 +659,35 @@ private class Column(private val width: Float, private val thermal: Boolean) {
             val x = if (center) (width - side) / 2f else 0f
             canvas.drawBitmap(bitmap, null, RectF(x, y, x + side, y + side), null)
         }
+    }
+
+    /**
+     * The optional "Made with URbill" mark: the vector logo and its text, centred.
+     *
+     * The text is real text, not an image, so it stays selectable and printable. The rectangle is
+     * reported so the caller can place a PDF link annotation over exactly this area.
+     */
+    fun watermark(markSize: Float, textSize: Float, onRect: (RectF) -> Unit): Block {
+        val p = paint(textSize, false, FAINT, false)
+        val gap = markSize * 0.55f
+        val textWidth = p.measureText(BrandArt.MARK_TEXT)
+        val total = markSize + gap + textWidth
+        return Block(markSize + 2f) { canvas, y ->
+            val x = (width - total) / 2f
+            BrandArt.drawMark(canvas, x, y + 1f, markSize)
+            canvas.drawText(BrandArt.MARK_TEXT, x + markSize + gap, y + markSize * 0.8f, p)
+            // The link rectangle covers the whole mark row, from the logo to the right edge of
+            // the content column, with a small padding. The old rectangle ended exactly on the
+            // last glyph, so a tap on the text could miss it; a wider target makes both the logo
+            // and the words clickable in a real viewer.
+            onRect(RectF(x - 2f, y - 2f, width + 2f, y + markSize + 4f))
+        }
+    }
+
+    /** A solid accent bar across the content width, used by the Modern header. */
+    fun accentBar(color: Int, height: Float): Block = Block(height) { canvas, y ->
+        val p = Paint().apply { this.color = color }
+        canvas.drawRect(0f, y, width, y + height, p)
     }
 
     /** Two columns side by side, like the preview header. */
@@ -775,16 +886,34 @@ private class Column(private val width: Float, private val thermal: Boolean) {
         }
     }
 
-    fun grandTotal(value: String, scale: Float): Block {
+    /**
+     * The grand total. [accent] fills a rounded band behind it and switches the text to white,
+     * which is the Modern template's second accent after the header bar.
+     */
+    fun grandTotal(value: String, scale: Float, accent: Int? = null): Block {
         val labelSize = 13f * scale
         val valueSize = 16f * scale
-        val labelPaint = paint(labelSize, true, INK, thermal)
-        val valuePaint = paint(valueSize, true, INK, thermal)
+        val textColor = if (accent != null) 0xFFFFFFFF.toInt() else INK
+        val labelPaint = paint(labelSize, true, textColor, thermal)
+        val valuePaint = paint(valueSize, true, textColor, thermal)
         val gap = 14f * scale
-        return Block(valueSize * 1.5f) { canvas, y ->
-            val valueX = width - valuePaint.measureText(value)
-            canvas.drawText("TOTAL", valueX - gap - labelPaint.measureText("TOTAL"), y + valueSize, labelPaint)
-            canvas.drawText(value, valueX, y + valueSize, valuePaint)
+        val bandHeight = valueSize * 1.9f
+        val inset = if (accent != null) 8f * scale else 0f
+        return Block(bandHeight) { canvas, y ->
+            if (accent != null) {
+                val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = accent
+                    style = Paint.Style.FILL
+                }
+                canvas.drawRoundRect(
+                    RectF(-6f * scale, y, width + 6f * scale, y + bandHeight),
+                    6f * scale, 6f * scale, bg
+                )
+            }
+            val baseline = y + valueSize + (bandHeight - valueSize) / 2f
+            val valueX = width - valuePaint.measureText(value) - inset
+            canvas.drawText("TOTAL", valueX - gap - labelPaint.measureText("TOTAL"), baseline, labelPaint)
+            canvas.drawText(value, valueX, baseline, valuePaint)
         }
     }
 }

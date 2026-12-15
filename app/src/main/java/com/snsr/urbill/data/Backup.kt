@@ -1,5 +1,6 @@
 package com.snsr.urbill.data
 
+import com.snsr.urbill.model.CartLine
 import android.content.Context
 import com.snsr.urbill.model.Bill
 import com.snsr.urbill.model.Currencies
@@ -370,14 +371,21 @@ fun validateBackupPayload(payload: BackupPayload) {
 }
 
 /** Pictures that belong to the current data, so a backup can include every referenced file. */
-fun mediaNamesOf(payload: BackupPayload): Set<String> {
+fun mediaNamesOf(payload: BackupPayload, includeLines: Boolean = true): Set<String> {
+    fun MutableSet<String>.addLines(lines: List<CartLine>) {
+        if (includeLines) lines.forEach {
+            if (it.visual.kind == "image" && BackupCodec.safeMediaName(it.visual.value)) add(it.visual.value)
+        }
+    }
     val names = LinkedHashSet<String>()
     payload.settings.store.logoPath?.takeIf { BackupCodec.safeMediaName(it) }?.let { names.add(it) }
     payload.settings.signatureImage?.takeIf { BackupCodec.safeMediaName(it) }?.let { names.add(it) }
     payload.products.filter { it.visual.kind == "image" }.forEach {
         if (BackupCodec.safeMediaName(it.visual.value)) names.add(it.visual.value)
     }
+    names.addLines(payload.draft.cart)
     payload.bills.forEach { bill ->
+        names.addLines(bill.items)
         bill.details?.signatureImage?.takeIf { BackupCodec.safeMediaName(it) }?.let { names.add(it) }
         // A bill keeps its own logo snapshot, so that file must travel in the backup too.
         bill.details?.store?.logoPath?.takeIf { BackupCodec.safeMediaName(it) }?.let { names.add(it) }
@@ -392,6 +400,9 @@ object BackupFiles {
     /** Reads every referenced picture. A missing file is reported, never silently ignored. */
     fun collect(context: Context, payload: BackupPayload): Map<String, ByteArray> {
         val names = mediaNamesOf(payload).toMutableSet()
+        // Legacy imports can contain historical line snapshots without their photos. Preserve
+        // available line art without making such a shop impossible to back up.
+        val required = mediaNamesOf(payload, includeLines = false)
         // v1.2 kept these two fixed names; include them when they still exist.
         for (legacy in listOf("store_logo.png", "signature.png")) {
             if (File(context.filesDir, legacy).isFile) names.add(legacy)
@@ -399,6 +410,7 @@ object BackupFiles {
         val files = LinkedHashMap<String, ByteArray>()
         for (name in names) {
             val file = File(context.filesDir, name)
+            if (!file.isFile && name !in required) continue
             if (!file.isFile) throw BackupException("A saved picture is missing: $name")
             if (file.length() > MAX_MEDIA) throw BackupException("A saved picture is too large for a backup.")
             files[name] = file.readBytes()

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">आप तैयार हैं</string>
+    <string name="s12_four_samples" formatted="false">चार नमूना उत्पाद तैयार हैं</string>
+    <string name="s12_sample_note" formatted="false">अपना बनाने के लिए एक नमूना संपादित करें. बदलाव सहेजने पर Demo बैज चला जाएगा.</string>
+    <string name="s12_get_started" formatted="false">शुरू करें</string>
+    <string name="s12_start_tutorial" formatted="false">ट्यूटोरियल शुरू करें</string>
+    <string name="s12_hide_tour_title" formatted="false">उत्पाद छिपाएँ और दिखाएँ</string>
+    <string name="s12_hide_tour_sub" formatted="false">बिना हटाए उत्पाद को बिलिंग से बाहर रखें.</string>
+    <string name="s12_hide_step1_title" formatted="false">उत्पाद मेनू खोलें</string>
+    <string name="s12_hide_step1_body" formatted="false">क्रियाएँ देखने के लिए उत्पाद पर ⋮ दबाएँ.</string>
+    <string name="s12_hide_step2_title" formatted="false">बिलिंग से छिपाएँ</string>
+    <string name="s12_hide_step2_body" formatted="false">Hide दबाएँ. उत्पाद बिलिंग से हटता है, पर Items और पुराने बिलों में रहता है.</string>
+    <string name="s12_hide_step3_title" formatted="false">छिपे उत्पाद</string>
+    <string name="s12_hide_step3_body" formatted="false">फिर देखने के लिए Hidden खोलें. वापस लाने के लिए ⋮ फिर Unhide दबाएँ.</string>
+    <string name="s12_hide" formatted="false">छिपाएँ</string>
+    <string name="s12_unhide" formatted="false">दिखाएँ</string>
+    <string name="s12_hidden" formatted="false">छिपा हुआ</string>
+    <string name="s12_hide_product" formatted="false">उत्पाद छिपाएँ</string>
+    <string name="s12_unhide_product" formatted="false">उत्पाद दिखाएँ</string>
+    <string name="s12_hide_sub" formatted="false">बिलिंग से छिपाएँ, पुराने बिलों और Items में रखें</string>
+    <string name="s12_unhide_sub" formatted="false">बिलिंग सूची में वापस लाएँ</string>
+    <string name="s12_select_all" formatted="false">सभी चुनें</string>
+    <string name="s12_clear_search" formatted="false">खोज साफ़ करें</string>
+    <string name="s12_no_matches" formatted="false">कोई मेल नहीं</string>
+    <string name="s12_no_hidden" formatted="false">कोई छिपा उत्पाद नहीं</string>
+    <string name="s12_no_category" formatted="false">इस श्रेणी में कोई उत्पाद नहीं</string>
+    <string name="s12_no_products" formatted="false">अभी कोई उत्पाद नहीं</string>
+    <string name="s12_add_first" formatted="false">बिलिंग शुरू करने के लिए उत्पाद जोड़ें.</string>
+    <string name="s12_add_category" formatted="false">उत्पाद जोड़ें या दूसरी श्रेणी चुनें.</string>
+    <string name="s12_hidden_hint" formatted="false">बिलिंग से हटाने के लिए उत्पाद पर ⋮ दबाकर Hide चुनें.</string>
+    <string name="s12_items_hint" formatted="false">संपादन के लिए उत्पाद दबाएँ. चुनने, छिपाने, दिखाने या हटाने के लिए देर तक दबाएँ.</string>
+    <string name="s12_delete_cart" formatted="false">इनमें से कुछ उत्पाद खुले बिल में हैं. पहले उन्हें बिल से हटाएँ, फिर मिटाएँ.</string>
+    <string name="s12_delete_note" formatted="false">पुराने बिल अपनी पंक्तियाँ रखते हैं. उत्पाद Items और बिलिंग से हट जाते हैं.</string>
+    <string name="s12_unhide_add" formatted="false">दिखाकर जोड़ें</string>
+    <string name="s12_convert_title" formatted="false">नमूनों को अपना बनाकर बिल करें?</string>
+    <string name="s12_convert_body" formatted="false">इस बिल में नमूना उत्पाद हैं. पुष्टि करने पर Demo बैज हटेगा और यह वास्तविक बिल बनेगा. स्टॉक, बिक्री और रिपोर्ट में यह शामिल होगा.</string>
+    <string name="s12_convert_note" formatted="false">इस बिल में नहीं वाले नमूने नमूने ही रहेंगे.</string>
+    <string name="s12_convert_cta" formatted="false">बदलें और बिल करें</string>
+    <string name="s12_sample_checkout_note" formatted="false">चेकआउट की पुष्टि पर इस बिल के नमूना उत्पाद आपके अपने उत्पाद बन जाएँगे.</string>
+    <string name="s12_temp_sub" formatted="false">केवल इस बिल के लिए. स्टॉक नहीं बदलता.</string>
+    <string name="s12_temp_note" formatted="false">केवल इस बिल के लिए. स्टॉक नहीं बदलता. लागत के बिना लाभ अज्ञात है.</string>
+    <string name="s12_err_name" formatted="false">वस्तु का नाम लिखें</string>
+    <string name="s12_err_unit" formatted="false">इकाई का नाम लिखें</string>
+    <string name="s12_err_qty" formatted="false">0 से अधिक मात्रा लिखें</string>
+    <string name="s12_err_whole" formatted="false">इस इकाई के लिए पूर्ण संख्याएँ उपयोग करें</string>
+    <string name="s12_err_rate" formatted="false">दर लिखें</string>
+    <string name="s12_err_rate_valid" formatted="false">0 से अधिक वैध दर लिखें</string>
+    <string name="s12_err_total" formatted="false">ग्राहक द्वारा दी जाने वाली अंतिम राशि लिखें</string>
+    <string name="s12_country_code" formatted="false">देश का कॉलिंग कोड</string>
+    <string name="s12_use_custom_code" formatted="false">कस्टम कॉलिंग कोड उपयोग करें</string>
+    <string name="s12_use_custom_currency" formatted="false">कस्टम मुद्रा उपयोग करें</string>
+    <string name="s12_err_calling_code" formatted="false">बिना शुरुआती शून्य का कॉलिंग कोड लिखें.</string>
+    <string name="s12_err_currency" formatted="false">मुद्रा कोड और चिह्न जाँचें.</string>
+    <string name="s12_err_country" formatted="false">देश का नाम लिखें.</string>
+    <string name="s12_err_open_bill" formatted="false">पहले खुला बिल पूरा करें या साफ़ करें.</string>
+    <string name="s12_custom_currency" formatted="false">कस्टम मुद्रा</string>
+    <string name="s12_currency_code" formatted="false">मुद्रा कोड</string>
+    <string name="s12_currency_symbol" formatted="false">मुद्रा चिह्न</string>
+    <string name="s12_decimals" formatted="false">दशमलव स्थान</string>
+    <string name="s12_share_urbill" formatted="false">URbill साझा करें</string>
+    <string name="s12_share_sub" formatted="false">दोस्तों के लिए पोस्टर और कैप्शन</string>
+    <string name="s12_share_sheet_sub" formatted="false">पोस्टर और कैप्शन. कोई व्यावसायिक डेटा शामिल नहीं.</string>
+    <string name="s12_poster_preview" formatted="false">पोस्टर पूर्वावलोकन</string>
+    <string name="s12_caption" formatted="false">कैप्शन</string>
+    <string name="s12_share_poster" formatted="false">पोस्टर साझा करें</string>
+    <string name="s12_copy_caption" formatted="false">कैप्शन कॉपी करें</string>
+    <string name="s12_share_text_only" formatted="false">केवल टेक्स्ट साझा करें</string>
+    <string name="s12_caption_copied" formatted="false">कैप्शन कॉपी हो गया</string>
+    <string name="s12_poster_error" formatted="false">पोस्टर तैयार नहीं हो सका.</string>
+    <string name="s12_no_poster_target" formatted="false">कोई ऐप पोस्टर नहीं ले सकता. कैप्शन कॉपी करें या केवल टेक्स्ट साझा करें.</string>
+    <string name="s12_no_text_target" formatted="false">कोई ऐप साझा टेक्स्ट नहीं ले सकता.</string>
+    <string name="s12_share_note" formatted="false">कुछ ऐप केवल चित्र साझा करते हैं और कैप्शन अनदेखा करते हैं. कैप्शन कॉपी करना हमेशा उपलब्ध है. URbill इस शेयर में कोई व्यक्तिगत या व्यावसायिक डेटा नहीं भेजता.</string>
+</resources>

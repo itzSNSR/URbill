@@ -1,13 +1,10 @@
 package com.snsr.urbill.data
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import java.io.ByteArrayOutputStream
+import android.net.Uri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.UUID
 
 /**
  * Optional product picture from a web address.
@@ -38,13 +35,19 @@ sealed interface RemoteImage {
 }
 
 /** Downloads one image into private storage. Never throws: every failure is a shop-readable note. */
-fun fetchImageToStorage(context: Context, raw: String): RemoteImage {
+fun fetchImageToStorage(
+    context: Context,
+    raw: String,
+    prefix: String = "img-",
+    connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+): RemoteImage {
     val problem = imageUrlProblem(raw)
     if (problem != null) return RemoteImage.Failed(problem)
     var connection: HttpURLConnection? = null
+    var download: File? = null
     return try {
         val url = URL(raw.trim())
-        connection = (url.openConnection() as HttpURLConnection).apply {
+        connection = connect(url).apply {
             connectTimeout = 8000
             readTimeout = 12000
             instanceFollowRedirects = true
@@ -58,49 +61,28 @@ fun fetchImageToStorage(context: Context, raw: String): RemoteImage {
         if (!type.startsWith("image/")) return RemoteImage.Failed("That address is not an image")
         val declared = connection.contentLengthLong
         if (declared > MAX_IMAGE_BYTES) return RemoteImage.Failed("That image is larger than 8 MB")
-        val bytes = ByteArrayOutputStream()
+        val file = File.createTempFile("download", ".tmp", context.cacheDir)
+        download = file
         connection.inputStream.use { input ->
-            val buffer = ByteArray(16 * 1024)
-            var total = 0
-            while (true) {
-                val read = input.read(buffer)
-                if (read <= 0) break
-                total += read
-                if (total > MAX_IMAGE_BYTES) return RemoteImage.Failed("That image is larger than 8 MB")
-                bytes.write(buffer, 0, read)
+            file.outputStream().use { output ->
+                val buffer = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_IMAGE_BYTES) return RemoteImage.Failed("That image is larger than 8 MB")
+                    output.write(buffer, 0, read)
+                }
             }
         }
-        val data = bytes.toByteArray()
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return RemoteImage.Failed("The picture could not be read")
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
-        val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
-            ?: return RemoteImage.Failed("The picture could not be read")
-        val longest = maxOf(decoded.width, decoded.height)
-        val ready = if (longest > 1600) {
-            val scale = 1600f / longest
-            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
-        } else decoded
-        val output = File(context.filesDir, "img-" + UUID.randomUUID() + ".jpg")
-        val ok = try {
-            output.outputStream().use { ready.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        } catch (_: Exception) {
-            false
-        }
-        if (!ok) {
-            output.delete()
-            RemoteImage.Failed("The picture could not be saved")
-        } else {
-            RemoteImage.Saved(output.name)
-        }
+        // Use the same EXIF handling, allocation bounds and atomic writer as the photo picker.
+        importProductImage(context, Uri.fromFile(file), prefix)?.let { RemoteImage.Saved(it) }
+            ?: RemoteImage.Failed("The picture could not be read")
     } catch (_: Exception) {
         RemoteImage.Failed("The picture could not be downloaded")
     } finally {
-        try {
-            connection?.disconnect()
-        } catch (_: Exception) {
-        }
+        download?.delete()
+        connection?.disconnect()
     }
 }

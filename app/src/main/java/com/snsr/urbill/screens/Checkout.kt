@@ -488,10 +488,13 @@ fun CheckoutScreen(store: AppStore) {
     // its own minor unit, so a dollar bill offers whole dollars and a yen bill offers hundreds of
     // yen — never a rupee-sized amount relabelled into another currency.
     val roundUps = cashRounds(s.currency, total)
+    // Sample products no longer mark the bill as a demo. A short note tells the owner that
+    // checkout will convert them, and the confirmation dialog asks before anything is saved.
+    val hasSamples = s.cart.any { !it.isTemporary && it.productId in s.demoProducts }
 
     ScreenScaffold(
         title = "Checkout",
-        sub = (if (s.cart.any { it.productId in s.demoProducts }) "Demo bill " else "Bill ") + "${s.billPrefix}${s.billSeq}",
+        sub = "Bill ${s.billPrefix}${s.billSeq}",
         onBack = store::pop,
         footer = {
             Column(Modifier.tutorialAnchor("checkout.complete")) {
@@ -563,6 +566,11 @@ fun CheckoutScreen(store: AppStore) {
                 HorizontalDivider(c.line.copy(alpha = 0.7f))
                 Spacer(Modifier.height(10.dp))
                 TotalsBlock(store, big = true)
+            }
+
+            if (hasSamples) {
+                Spacer(Modifier.height(10.dp))
+                NoteBox("Sample products in this bill become your own products when you confirm checkout.", icon = Icons.Filled.Info, tone = "blue")
             }
 
             SectionLabel("Payment method")
@@ -943,6 +951,38 @@ fun PaymentConfirmDialog(store: AppStore) {
                 store.closeDialog()
                 store.complete(PayMethod.UPI, manualConfirm = true)
             })
+        }
+    )
+}
+
+/**
+ * Asked once per sample checkout. Cancel returns to Checkout without changing anything; confirm
+ * converts the samples and records a real bill in one save.
+ */
+@Composable
+fun SampleCheckoutDialog(store: AppStore) {
+    val s = store.state
+    val names = s.cart.filter { !it.isTemporary && it.productId in s.demoProducts }
+        .mapNotNull { line -> s.products.firstOrNull { it.id == line.productId }?.name ?: line.name }
+        .distinct()
+    UrbDialog(
+        title = "Convert samples and bill?",
+        body = "This bill has sample products. Confirming removes their Demo badge and saves this as a real bill. Stock, sales and reports will include it.",
+        icon = Icons.Filled.Info,
+        tone = "primary",
+        onDismiss = store::cancelSampleCheckout,
+        content = {
+            if (names.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    names.forEach { name -> Text("• $name", fontSize = 13.sp, color = U.ink) }
+                    Spacer(Modifier.height(2.dp))
+                    Text(tr("Samples not in this bill stay samples."), fontSize = 12.sp, color = U.ink3)
+                }
+            }
+        },
+        actions = {
+            Btn("Cancel", store::cancelSampleCheckout, variant = BtnVariant.TEXT)
+            Btn("Convert and bill", store::confirmSampleCheckout)
         }
     )
 }

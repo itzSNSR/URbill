@@ -110,7 +110,20 @@ class ReceiptPdfTest {
         assertTrue(text.contains("TOTAL"))
         assertTrue("Discount must appear", text.contains("Discount"))
         assertTrue("Payment line must appear", text.contains("Payment: Cash"))
-        assertTrue(text.contains("URbill by SNSR"))
+        // Section 10 removed the compulsory app credit from every receipt.
+        assertFalse("A receipt must not carry a compulsory app credit", text.contains("URbill by SNSR"))
+        assertTrue("The optional mark is on by default", text.contains("Made with URbill"))
+    }
+
+    @Test
+    fun theOptionalMarkIsOnForANewInstall() {
+        assertTrue("A fresh install shows the small mark", AppState().showWatermark)
+    }
+
+    @Test
+    fun theOptionalMarkCanBeSwitchedOff() {
+        val text = ReceiptPdf.plainText(state().copy(showWatermark = false), bill())
+        assertFalse("No mark text when the switch is off", text.contains("Made with URbill"))
     }
 
     @Test

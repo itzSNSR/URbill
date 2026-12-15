@@ -39,6 +39,11 @@ fun AppState.draft() = Draft(cart, discount, customer, manualCharges, payMethod,
 
 class Repository(private val context: Context, private val db: UrbillDatabase = UrbillDatabase.get(context)) {
     private val dao = db.dao()
+    private var checkedOrphans = false
+
+    private fun AppState.pictureReferences() = mediaNamesOf(BackupPayload(
+        settings = this, products = products, draft = draft(), bills = bills + deletedSales
+    ))
     private val prefs = AppPreferences(context)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -115,6 +120,11 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
                 billSeq = checkNotNull(dao.meta(COUNTER_BILL)).toLong(),
                 revision = checkNotNull(dao.meta(REVISION)).toLong()
             ).also { it.totals }
+        }.also { loaded ->
+            if (!checkedOrphans) {
+                recoverProductPhotos(context, loaded.pictureReferences())
+                checkedOrphans = true
+            }
         }
     }
 
@@ -147,10 +157,23 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         publishSettings()
     }
 
-    suspend fun save(before: AppState, after: AppState) = mutate(before) {
+    suspend fun save(before: AppState, after: AppState) {
+        saveRecords(before, after)
+        // Both the Room transaction and the settings handoff succeeded. Only collect superseded
+        // product files, including after bulk delete. Tombstoned sales and the open cart count.
+        if (before.products !== after.products) withContext(Dispatchers.IO) {
+            val remaining = after.products.mapTo(hashSetOf()) { it.visual }
+            val used by lazy { after.pictureReferences() }
+            before.products.forEach { product ->
+                val visual = product.visual
+                if (visual.kind == "image" && visual !in remaining && visual.value.startsWith("img-") &&
+                    visual.value !in used) deleteStoredImage(context, visual.value)
+            }
+        }
+    }
+
+    private suspend fun saveRecords(before: AppState, after: AppState) = mutate(before) {
         require(before.bills === after.bills && before.billSeq == after.billSeq)
-        require(before.demoProducts == after.demoProducts && before.demoCategories == after.demoCategories)
-        require(after.cart.map { it.productId in after.demoProducts }.distinct().size <= 1)
         require(before.currency == after.currency || (!before.hasPricedDraft && !after.hasPricedDraft)) {
             "Finish or clear the current bill first"
         }
@@ -164,10 +187,21 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         after
     }
 
-    suspend fun recordSale(s: AppState, method: PayMethod, manual: Boolean = false) = mutate(s) {
+    /**
+     * Records a real sale. [convertSampleIds] must list every sample product in the cart: the
+     * owner confirmed the Demo badge comes off and the bill is a real financial record. Nothing
+     * is converted silently, and a sample cart is never saved as a demonstration bill.
+     */
+    suspend fun recordSale(
+        s: AppState,
+        method: PayMethod,
+        manual: Boolean = false,
+        convertSampleIds: Set<String> = emptySet()
+    ) = mutate(s) {
         require(s.cart.isNotEmpty() && s.draft() == json.decodeFromString<Draft>(checkNotNull(dao.meta(DRAFT))))
-        val demo = s.cart.first().productId in s.demoProducts
-        require(s.cart.all { (it.productId in s.demoProducts) == demo })
+        val sampleIds = s.cart.filter { !it.isTemporary && it.productId in s.demoProducts }
+            .map { it.productId }.toSet()
+        require(sampleIds.isEmpty() || sampleIds == convertSampleIds) { "Confirm sample products before billing" }
         val products = dao.products().associateBy { it.id }
         require(dao.charges().map { it.toDomain() } == s.charges) { "Charges changed during checkout" }
         val lines = s.cart.map { line ->
@@ -202,7 +236,7 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
             discountPaise = totals.discountPaise, discountKind = s.discount?.kind,
             discountValue = s.discount?.value ?: 0L, charges = totals.charges, chargesPaise = totals.chargesPaise,
             totalPaise = total, customer = s.customer.name.trim().ifBlank { null },
-            phone = s.customer.phone.trim().ifBlank { null }, demo = demo,
+            phone = s.customer.phone.trim().ifBlank { null }, demo = false,
             details = SaleDetails(method, custom, tender, manualConfirm = manual, store = s.store,
                 footer = if (s.showReceiptFooter) s.thanks else "", showLogo = s.showLogo,
                 template = s.receiptTemplate, paper = s.paper, zoneId = zone().id,
@@ -216,6 +250,8 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
         if (paid > 0) append(bill.id, LedgerKind.PAYMENT, paid, method, custom, manual, at)
         val updated = moveStock(s.products, lines, false)
         s.resetDraft().copy(products = updated, lastBill = bill.no,
+            // Only the samples named in the confirmation lose their Demo badge.
+            demoProducts = s.demoProducts - convertSampleIds - sampleIds,
             customPayMethods = if (custom != null && s.customPayMethods.none { it.equals(custom, true) })
                 s.customPayMethods + custom else s.customPayMethods)
     }
@@ -621,23 +657,21 @@ class Repository(private val context: Context, private val db: UrbillDatabase = 
             }
         }
 
-    suspend fun finishSetup(s: AppState, keep: Boolean, demo: Boolean) = mutate(s) {
-        val base = s.copy(setupDone = true)
-        if (!keep && !demo) return@mutate base
+    /**
+     * Finishes a fresh setup. Exactly four editable sample products are seeded once, with the
+     * existing Demo badge. No demo bill, payment, stock movement or counter is created, and a
+     * shop that is already set up (an upgrade or a restore) is never touched.
+     */
+    suspend fun finishSetup(s: AppState) = mutate(s) {
+        if (s.setupDone) return@mutate s
         val usedCodes = s.products.flatMap { it.barcodes }.toSet()
-        val products = SAMPLE_PRODUCTS.filter { p -> s.products.none { it.id == p.id } }
+        val products = FRESH_SAMPLE_PRODUCTS.filter { p -> s.products.none { it.id == p.id } }
             .map { it.sampleFor(s.currency).copy(barcodes = it.barcodes - usedCodes) }
-        val categories = SAMPLE_CATEGORIES.filter { c -> s.categories.none { it.id == c.id } }
-        if (demo && !s.sampleMode) {
-            val (bills, ledger) = demoBillsAndLedger()
-            val used = (s.bills.map { it.no } + dao.tombstones().map { it.no }).toSet()
-            for (bill in bills.filterNot { it.no in used }) {
-                dao.insertBill(bill.toEntity())
-                dao.putLedger(ledger[bill.id].orEmpty().map { it.toEntity(bill.id) })
-            }
+        val categories = SAMPLE_CATEGORIES.filter { c ->
+            s.categories.none { it.id == c.id } && products.any { c.id in it.cats }
         }
-        base.copy(sampleMode = true, keepSamples = true,
-            products = s.products + products, categories = s.categories + categories,
+        s.copy(setupDone = true, products = s.products + products,
+            categories = s.categories + categories,
             demoProducts = s.demoProducts + products.map { it.id },
             demoCategories = s.demoCategories + categories.map { it.id })
     }

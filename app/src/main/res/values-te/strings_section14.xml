@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">ఉత్పత్తి ఫోటో</string>
+    <string name="s14_add_picture">ఉత్పత్తి ఫోటో జోడించండి</string>
+    <string name="s14_replace_photo">ఫోటో మార్చండి</string>
+    <string name="s14_remove_photo">ఫోటో తొలగించండి</string>
+    <string name="s14_remove_mark">గుర్తును తొలగించండి</string>
+    <string name="s14_saved_image">సేవ్ చేసిన చిత్రం</string>
+    <string name="s14_rotate_left">ఎడమకు తిప్పండి</string>
+    <string name="s14_rotate_right">కుడికి తిప్పండి</string>
+    <string name="s14_crop">ఫోటో కత్తిరించండి</string>
+    <string name="s14_gesture">జరపడానికి లాగండి, జూమ్ చేయడానికి రెండు వేళ్లు వాడండి</string>
+    <string name="s14_loading">ఫోటో తెరుస్తోంది…</string>
+    <string name="s14_saving">సేవ్ చేస్తోంది…</string>
+    <string name="s14_read_error">ఫోటో తెరవలేకపోయాము</string>
+    <string name="s14_crop_error">ఫోటో కత్తిరించలేకపోయాము</string>
+    <string name="s14_search">చిత్రాలు వెతకండి</string>
+    <string name="s14_browser">బ్రౌజర్‌లో వెతకండి</string>
+    <string name="s14_no_browser">బ్రౌజర్ అందుబాటులో లేదు</string>
+    <string name="s14_hint">HTTPS చిత్రం లింక్ అతికించండి. ఫోటో ఆఫ్‌లైన్‌లో కూడా అందుబాటులో ఉంటుంది.</string>
+    <string name="s14_use_image">చిత్రాన్ని వాడండి</string>
+    <string name="s14_downloading">డౌన్‌లోడ్ అవుతోంది…</string>
+    <string name="s14_folder">ఫోల్డర్ ఎంచుకోండి</string>
+    <string name="s14_save_name">పేరు సేవ్ చేయండి</string>
+    <string name="s14_pick_gallery">గ్యాలరీ నుండి ఎంచుకోండి</string>
+    <string name="s14_pictures">చిత్రాలు</string>
+    <string name="s14_use_picture">ఈ ఫోటో వాడండి</string>
+    <string name="s14_in_use">వాడుకలో ఉంది</string>
+</resources>

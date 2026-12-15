@@ -247,18 +247,28 @@ fun RegionScreen(store: AppStore) {
 @Composable
 internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
     val s = store.state
+    // The country's own calling code, independent of a saved custom override.
+    val catalogDial = RegionForm.defaultDial(s.countryIso, s.country.dial)
     var country by remember { mutableStateOf(s.country) }
     var custom by remember { mutableStateOf(s.customCountry != null) }
     var name by remember { mutableStateOf(s.customCountry.orEmpty()) }
-    var dial by remember { mutableStateOf(country.dial) }
+    // A saved override from an older version is kept as an explicit custom code, never dropped.
+    var customDial by remember {
+        mutableStateOf(RegionForm.customDialSelected(s.countryIso, s.customCountry, s.callingCode))
+    }
+    var defaultDial by remember { mutableStateOf(catalogDial) }
+    var dial by remember { mutableStateOf(s.callingCode?.takeIf { Countries.validDial(it) } ?: catalogDial) }
     var code by remember { mutableStateOf(s.currency.code) }
     var symbol by remember { mutableStateOf(s.currency.symbol) }
     var places by remember { mutableStateOf(s.currency.decimals) }
+    // Custom currency fields appear only when the shop already uses one or the owner asks for one.
+    var customCurrency by remember { mutableStateOf(RegionForm.customCurrencySelected(s.currency)) }
     var picker by remember { mutableStateOf("") }
     fun choose(c: Currency) {
         code = c.code
         symbol = c.symbol
         places = c.decimals
+        if (Currencies.all.any { it.code == c.code && it.symbol == c.symbol && it.decimals == c.decimals }) customCurrency = false
     }
     val known = Currencies.all.firstOrNull { it.code == code }
     val currency = Currencies.entry(code, symbol, places)
@@ -273,16 +283,44 @@ internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
         RowItem(if (custom) tr("Choose country") else country.name, tr("Search country or code"),
             Icons.Filled.Public, U.pastel("mint"), onClick = { picker = "country" })
     }
-    CheckRow(custom, { custom = it }, "Enter country manually")
+    CheckRow(custom, { checked ->
+        custom = checked
+        if (checked) {
+            customDial = true
+        } else {
+            customDial = false
+            dial = Countries.of(country.iso)?.dial ?: dial
+            defaultDial = dial
+        }
+    }, "Enter country manually")
     if (custom) Field("Country or region", name, { name = it }, maxChars = 60)
     Spacer(Modifier.height(8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Field("Calling code", dial, { dial = it.removePrefix("+").take(5) }, prefix = "+",
-            keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        Btn("Choose code", { picker = "dial" }, variant = BtnVariant.OUTLINE)
+    // A compact, clearly labelled calling code. It is filled from the chosen country, faded and
+    // not editable until the owner ticks "Use custom calling code".
+    Row(verticalAlignment = Alignment.Bottom) {
+        Box(Modifier.width(170.dp)) {
+            Field(
+                label = "Country calling code",
+                value = if (customDial) dial else defaultDial,
+                onChange = { raw -> if (customDial) dial = raw.filter { it.isDigit() }.take(4) },
+                prefix = "+",
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                enabled = customDial,
+                error = if (customDial && !Countries.validDial(dial)) "Enter a calling code without a leading zero." else null
+            )
+        }
     }
-    Spacer(Modifier.height(16.dp))
+    CheckRow(customDial, { checked ->
+        customDial = checked
+        if (checked) {
+            if (custom) defaultDial = dial
+        } else {
+            // Unchecked always returns to the chosen country's own code.
+            dial = Countries.of(country.iso)?.dial ?: defaultDial
+            defaultDial = dial
+        }
+    }, "Use custom calling code")
+    Spacer(Modifier.height(8.dp))
     SectionLabel("Billing currency")
     CardBox(pad = 0.dp) {
         RowItem(known?.name ?: tr("Custom currency"), tr("Search currency or code"),
@@ -291,15 +329,27 @@ internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
     if (otherPrices.isNotEmpty()) ChipFlow {
         otherPrices.forEach { c -> ChoiceChip("$c · ${c.decimals}", c == currency) { choose(c) } }
     }
-    Spacer(Modifier.height(10.dp))
-    Field("Currency code", code, { raw ->
-        code = raw.uppercase(java.util.Locale.ROOT)
-        Currencies.all.firstOrNull { it.code == code }?.let(::choose) ?: run { symbol = "" }
-    }, maxChars = 3, hint = "Use three letters. For a new code, set a symbol and decimals.")
-    if (known == null) {
-        Field("Currency symbol", symbol, { symbol = it }, maxChars = 8, hint = "Use letters or a currency sign.")
-        SectionLabel("Decimal places")
-        ChipFlow { (0..3).forEach { n -> ChoiceChip(n.toString(), places == n) { places = n } } }
+    Spacer(Modifier.height(6.dp))
+    CheckRow(customCurrency, { checked ->
+        customCurrency = checked
+        if (!checked) {
+            // Back to a bundled currency: keep a known code, otherwise fall back to INR.
+            choose(Currencies.all.firstOrNull { it.code == code } ?: Currencies.INR)
+        }
+    }, "Use custom currency")
+    if (customCurrency) {
+        Field("Currency code", code, { raw ->
+            code = raw.uppercase(java.util.Locale.ROOT).filter { it.isLetter() }.take(3)
+            Currencies.all.firstOrNull { it.code == code }?.let { c ->
+                symbol = c.symbol
+                places = c.decimals
+            }
+        }, maxChars = 3, hint = "Use three letters. For a new code, set a symbol and decimals.")
+        if (known == null) {
+            Field("Currency symbol", symbol, { symbol = it.take(8) }, maxChars = 8, hint = "Use letters or a currency sign.")
+            SectionLabel("Decimal places")
+            ChipFlow { (0..3).forEach { n -> ChoiceChip(n.toString(), places == n) { places = n } } }
+        }
     }
     Spacer(Modifier.height(12.dp))
     if (currency != null) Text("${currency.code} · ${Money.inr(12_345, true, currency)}", color = U.ink)
@@ -320,15 +370,16 @@ internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
         if (currency != null && selected != null && store.saveRegion(selected, currency)) done()
     }, full = true, size = BtnSize.LG, enabled = selected != null && !blocked)
     Spacer(Modifier.height(20.dp))
-    if (picker == "country" || picker == "dial") {
-        CountryPickerSheet(title = if (picker == "country") "Country or region" else "Calling code",
+    if (picker == "country") {
+        CountryPickerSheet(title = "Country or region",
             onPick = {
+                country = it
+                custom = false
+                name = ""
+                defaultDial = it.dial
                 dial = it.dial
-                if (picker == "country") {
-                    country = it
-                    custom = false
-                    choose(it.currency)
-                }
+                customDial = false
+                choose(it.currency)
                 picker = ""
             }, onClose = { picker = "" })
     }
@@ -336,32 +387,33 @@ internal fun RegionFields(store: AppStore, action: String, done: () -> Unit) {
 }
 
 @Composable
-fun SamplesScreen(store: AppStore) {    val c = U
-    var keep by remember { mutableStateOf(true) }
+fun SamplesScreen(store: AppStore) {
+    val c = U
+    val s = store.state
     Column(
         Modifier
             .fillMaxSize()
             .background(c.bg)
             .statusBarsPadding()
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            OnboardingBack(store, 2)
-            Column {
-                Text(tr("Sample catalogue"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                Text(tr("Try the app before you add real items"), fontSize = 12.sp, color = c.ink3)
-            }
-        }
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
-            NoteBox("Demo bills carry a Demo label. Clear the samples when you start real billing.", tone = "blue")
+            Spacer(Modifier.height(10.dp))
+            Text(tr("You're ready"), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+            Spacer(Modifier.height(6.dp))
+            Text(tr("Four sample products are ready"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.ink)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tr("Edit a sample to make it yours. Its Demo badge goes away after you save changes."),
+                fontSize = 13.sp, lineHeight = 19.sp, color = c.ink2
+            )
             Spacer(Modifier.height(14.dp))
-            val list = listOf("chicken", "milk", "tomato", "fish", "bread", "egg")
-            list.forEach { id ->
-                val p = SAMPLE_PRODUCTS.first { it.id == "demo-$id" }.sampleFor(store.state.currency)
+            FRESH_SAMPLE_PRODUCTS.forEach { sample ->
+                val p = sample.sampleFor(s.currency)
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -372,31 +424,26 @@ fun SamplesScreen(store: AppStore) {    val c = U
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        Modifier.size(44.dp).clip(CircleShape).background(c.pastel(p.color)),
+                        Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(c.pastel(p.color)),
                         contentAlignment = Alignment.Center
-                    ) { Text(p.visual.value, fontSize = 22.sp) }
+                    ) { ProductVisual(p.visual, 44.dp, p.name, ring = false) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
-                        Text("${inr(p.pricePaise)}${unitSuffix(p.unit)}",
-                            fontSize = 12.sp,
-                            color = c.ink3
-                        )
+                        Text("${inr(p.pricePaise)}${unitSuffix(p.unit)}", fontSize = 12.sp, color = c.ink3)
                     }
-                    Text(tr("Sample"), fontSize = 10.sp, color = c.ink3)
+                    TagChip("Demo", "amber")
                 }
             }
             Spacer(Modifier.height(8.dp))
-            CheckRow(keep, { keep = it }, "Keep sample products with my own products")
-            Spacer(Modifier.height(10.dp))
             NoteBox("Barcode scanning uses the camera. PDF, sharing, backup and update checks run on this phone; updates need internet.", tone = "amber", icon = Icons.Outlined.Info)
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).navigationBarsPadding()) {
-            Btn("Explore demo", { store.startRealBilling(true, true) }, full = true, size = BtnSize.LG, icon = Icons.Filled.Star)
+            Btn("Get started", { store.finishOnboarding(false) }, full = true, size = BtnSize.LG, icon = Icons.Filled.Storefront)
             Spacer(Modifier.height(8.dp))
             Btn(
-                "Start real billing",
-                { store.startRealBilling(keep, false) },
+                "Start tutorial",
+                { store.finishOnboarding(true) },
                 full = true,
                 size = BtnSize.LG,
                 variant = BtnVariant.OUTLINE

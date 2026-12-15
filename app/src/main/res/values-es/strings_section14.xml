@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">Foto del producto</string>
+    <string name="s14_add_picture">Añade una foto del producto</string>
+    <string name="s14_replace_photo">Cambiar foto</string>
+    <string name="s14_remove_photo">Quitar foto</string>
+    <string name="s14_remove_mark">Quitar marca</string>
+    <string name="s14_saved_image">Imagen guardada</string>
+    <string name="s14_rotate_left">Girar a la izquierda</string>
+    <string name="s14_rotate_right">Girar a la derecha</string>
+    <string name="s14_crop">Recortar foto</string>
+    <string name="s14_gesture">Arrastra para mover y pellizca para ampliar</string>
+    <string name="s14_loading">Cargando foto…</string>
+    <string name="s14_saving">Guardando…</string>
+    <string name="s14_read_error">No se pudo abrir la foto</string>
+    <string name="s14_crop_error">No se pudo recortar la foto</string>
+    <string name="s14_search">Buscar imágenes</string>
+    <string name="s14_browser">Buscar en el navegador</string>
+    <string name="s14_no_browser">No hay navegador</string>
+    <string name="s14_hint">Pega un enlace HTTPS a una imagen. La foto estará disponible sin conexión.</string>
+    <string name="s14_use_image">Usar imagen</string>
+    <string name="s14_downloading">Descargando…</string>
+    <string name="s14_folder">Elegir carpeta</string>
+    <string name="s14_save_name">Guardar nombre</string>
+    <string name="s14_pick_gallery">Elegir en la galería</string>
+    <string name="s14_pictures">Imágenes</string>
+    <string name="s14_use_picture">Usar esta foto</string>
+    <string name="s14_in_use">En uso</string>
+</resources>

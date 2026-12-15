@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">ഉൽപ്പന്ന ചിത്രം</string>
+    <string name="s14_add_picture">ഉൽപ്പന്നത്തിന്റെ ചിത്രം ചേർക്കുക</string>
+    <string name="s14_replace_photo">ചിത്രം മാറ്റുക</string>
+    <string name="s14_remove_photo">ചിത്രം നീക്കുക</string>
+    <string name="s14_remove_mark">അടയാളം നീക്കുക</string>
+    <string name="s14_saved_image">സൂക്ഷിച്ച ചിത്രം</string>
+    <string name="s14_rotate_left">ഇടത്തേക്ക് തിരിക്കുക</string>
+    <string name="s14_rotate_right">വലത്തേക്ക് തിരിക്കുക</string>
+    <string name="s14_crop">ചിത്രം മുറിക്കുക</string>
+    <string name="s14_gesture">നീക്കാൻ വലിക്കുക, സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ ഉപയോഗിക്കുക</string>
+    <string name="s14_loading">ചിത്രം തുറക്കുന്നു…</string>
+    <string name="s14_saving">സൂക്ഷിക്കുന്നു…</string>
+    <string name="s14_read_error">ചിത്രം തുറക്കാനായില്ല</string>
+    <string name="s14_crop_error">ചിത്രം മുറിക്കാനായില്ല</string>
+    <string name="s14_search">ചിത്രങ്ങൾ തിരയുക</string>
+    <string name="s14_browser">ബ്രൗസറിൽ തിരയുക</string>
+    <string name="s14_no_browser">ബ്രൗസർ ലഭ്യമല്ല</string>
+    <string name="s14_hint">HTTPS ചിത്ര ലിങ്ക് ഒട്ടിക്കുക. ചിത്രം ഓഫ്‌ലൈനിലും ലഭിക്കും.</string>
+    <string name="s14_use_image">ചിത്രം ഉപയോഗിക്കുക</string>
+    <string name="s14_downloading">ഡൗൺലോഡ് ചെയ്യുന്നു…</string>
+    <string name="s14_folder">ഫോൾഡർ തിരഞ്ഞെടുക്കുക</string>
+    <string name="s14_save_name">പേര് സൂക്ഷിക്കുക</string>
+    <string name="s14_pick_gallery">ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക</string>
+    <string name="s14_pictures">ചിത്രങ്ങൾ</string>
+    <string name="s14_use_picture">ഈ ചിത്രം ഉപയോഗിക്കുക</string>
+    <string name="s14_in_use">ഉപയോഗത്തിലാണ്</string>
+</resources>

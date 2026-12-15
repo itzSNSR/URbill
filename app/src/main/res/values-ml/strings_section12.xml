@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">നിങ്ങൾ തയ്യാറാണ്</string>
+    <string name="s12_four_samples" formatted="false">നാല് സാംപിൾ ഉൽപ്പന്നങ്ങൾ തയ്യാറാണ്</string>
+    <string name="s12_sample_note" formatted="false">നിങ്ങളുടേതാക്കാൻ ഒരു സാംപിൾ എഡിറ്റ് ചെയ്യുക. മാറ്റം സേവ് ചെയ്താൽ Demo ബാഡ്ജ് പോകും.</string>
+    <string name="s12_get_started" formatted="false">ആരംഭിക്കുക</string>
+    <string name="s12_start_tutorial" formatted="false">ട്യൂട്ടോറിയൽ തുടങ്ങുക</string>
+    <string name="s12_hide_tour_title" formatted="false">ഉൽപ്പന്നങ്ങൾ മറയ്ക്കുകയും കാണിക്കുകയും ചെയ്യുക</string>
+    <string name="s12_hide_tour_sub" formatted="false">നീക്കം ചെയ്യാതെ ബില്ലിംഗിൽ നിന്ന് മാറ്റിവയ്ക്കുക.</string>
+    <string name="s12_hide_step1_title" formatted="false">ഉൽപ്പന്ന മെനു തുറക്കുക</string>
+    <string name="s12_hide_step1_body" formatted="false">പ്രവർത്തനങ്ങൾ കാണാൻ ഉൽപ്പന്നത്തിലെ ⋮ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="s12_hide_step2_title" formatted="false">ബില്ലിംഗിൽ നിന്ന് മറയ്ക്കുക</string>
+    <string name="s12_hide_step2_body" formatted="false">Hide ടാപ്പ് ചെയ്യുക. ഉൽപ്പന്നം ബില്ലിംഗിൽ നിന്ന് മാറും, പഴയ ബില്ലുകളിലും Items-ലും നിലനിൽക്കും.</string>
+    <string name="s12_hide_step3_title" formatted="false">മറച്ച ഉൽപ്പന്നങ്ങൾ</string>
+    <string name="s12_hide_step3_body" formatted="false">വീണ്ടും കാണാൻ Hidden തുറക്കുക. തിരികെ കൊണ്ടുവരാൻ ⋮ ശേഷം Unhide ടാപ്പ് ചെയ്യുക.</string>
+    <string name="s12_hide" formatted="false">മറയ്ക്കുക</string>
+    <string name="s12_unhide" formatted="false">കാണിക്കുക</string>
+    <string name="s12_hidden" formatted="false">മറച്ചത്</string>
+    <string name="s12_hide_product" formatted="false">ഉൽപ്പന്നം മറയ്ക്കുക</string>
+    <string name="s12_unhide_product" formatted="false">ഉൽപ്പന്നം കാണിക്കുക</string>
+    <string name="s12_hide_sub" formatted="false">ബില്ലിംഗിൽ നിന്ന് മറയ്ക്കുക, പഴയ ബില്ലുകളിലും Items-ലും നിലനിർത്തുക</string>
+    <string name="s12_unhide_sub" formatted="false">ബില്ലിംഗ് കാറ്റലോഗിലേക്ക് തിരികെ കൊണ്ടുവരിക</string>
+    <string name="s12_select_all" formatted="false">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
+    <string name="s12_clear_search" formatted="false">തിരയൽ മായ്ക്കുക</string>
+    <string name="s12_no_matches" formatted="false">പൊരുത്തങ്ങളില്ല</string>
+    <string name="s12_no_hidden" formatted="false">മറച്ച ഉൽപ്പന്നങ്ങളില്ല</string>
+    <string name="s12_no_category" formatted="false">ഈ വിഭാഗത്തിൽ ഉൽപ്പന്നങ്ങളില്ല</string>
+    <string name="s12_no_products" formatted="false">ഇനിയും ഉൽപ്പന്നങ്ങളില്ല</string>
+    <string name="s12_add_first" formatted="false">ബില്ലിംഗ് തുടങ്ങാൻ ഒരു ഉൽപ്പന്നം ചേർക്കുക.</string>
+    <string name="s12_add_category" formatted="false">ഒരു ഉൽപ്പന്നം ചേർക്കുക അല്ലെങ്കിൽ മറ്റൊരു വിഭാഗം തിരഞ്ഞെടുക്കുക.</string>
+    <string name="s12_hidden_hint" formatted="false">ബില്ലിംഗിൽ നിന്ന് മാറ്റാൻ ഉൽപ്പന്നത്തിലെ ⋮ ടാപ്പ് ചെയ്ത് Hide തിരഞ്ഞെടുക്കുക.</string>
+    <string name="s12_items_hint" formatted="false">എഡിറ്റ് ചെയ്യാൻ ഉൽപ്പന്നം ടാപ്പ് ചെയ്യുക. തിരഞ്ഞെടുക്കാനും മറയ്ക്കാനും കാണിക്കാനും നീക്കാനും ദീർഘമായി അമർത്തുക.</string>
+    <string name="s12_delete_cart" formatted="false">ഈ ഉൽപ്പന്നങ്ങളിൽ ചിലത് തുറന്ന ബില്ലിലുണ്ട്. ആദ്യം ബില്ലിൽ നിന്ന് നീക്കി പിന്നീട് ഡിലീറ്റ് ചെയ്യുക.</string>
+    <string name="s12_delete_note" formatted="false">പഴയ ബില്ലുകളിൽ അവയുടെ വരികൾ നിലനിൽക്കും. ഉൽപ്പന്നങ്ങൾ Items-ൽ നിന്നും ബില്ലിംഗിൽ നിന്നും മാറും.</string>
+    <string name="s12_unhide_add" formatted="false">കാണിച്ച് ചേർക്കുക</string>
+    <string name="s12_convert_title" formatted="false">സാംപിളുകൾ സ്വന്തമാക്കി ബിൽ ചെയ്യണോ?</string>
+    <string name="s12_convert_body" formatted="false">ഈ ബില്ലിൽ സാംപിൾ ഉൽപ്പന്നങ്ങളുണ്ട്. സ്ഥിരീകരിച്ചാൽ അവയുടെ Demo ബാഡ്ജ് പോകും, ഇത് യഥാർത്ഥ ബില്ലായി സേവ് ചെയ്യും. സ്റ്റോക്ക്, വിൽപ്പന, റിപ്പോർട്ടുകളിൽ ഇത് ഉൾപ്പെടും.</string>
+    <string name="s12_convert_note" formatted="false">ഈ ബില്ലിലില്ലാത്ത സാംപിളുകൾ സാംപിളുകളായി തന്നെ തുടരും.</string>
+    <string name="s12_convert_cta" formatted="false">സ്വന്തമാക്കി ബിൽ ചെയ്യുക</string>
+    <string name="s12_sample_checkout_note" formatted="false">സ്ഥിരീകരിക്കുമ്പോൾ ഈ ബില്ലിലെ സാംപിൾ ഉൽപ്പന്നങ്ങൾ നിങ്ങളുടെ സ്വന്തം ഉൽപ്പന്നങ്ങളാകും.</string>
+    <string name="s12_temp_sub" formatted="false">ഈ ബില്ലിൽ മാത്രം. സ്റ്റോക്ക് മാറില്ല.</string>
+    <string name="s12_temp_note" formatted="false">ഈ ബില്ലിൽ മാത്രം. സ്റ്റോക്ക് മാറില്ല. വില ഇല്ലാതെ ലാഭം അറിയില്ല.</string>
+    <string name="s12_err_name" formatted="false">ഇനത്തിന്റെ പേര് നൽകുക</string>
+    <string name="s12_err_unit" formatted="false">യൂണിറ്റ് പേര് നൽകുക</string>
+    <string name="s12_err_qty" formatted="false">0-ൽ കൂടുതലുള്ള അളവ് നൽകുക</string>
+    <string name="s12_err_whole" formatted="false">ഈ യൂണിറ്റിന് പൂർണ സംഖ്യകൾ ഉപയോഗിക്കുക</string>
+    <string name="s12_err_rate" formatted="false">നിരക്ക് നൽകുക</string>
+    <string name="s12_err_rate_valid" formatted="false">0-ൽ കൂടുതലുള്ള സാധുവായ നിരക്ക് നൽകുക</string>
+    <string name="s12_err_total" formatted="false">ഉപഭോക്താവ് നൽകുന്ന അന്തിമ തുക നൽകുക</string>
+    <string name="s12_country_code" formatted="false">രാജ്യ കോളിംഗ് കോഡ്</string>
+    <string name="s12_use_custom_code" formatted="false">ഇഷ്ടാനുസൃത കോളിംഗ് കോഡ് ഉപയോഗിക്കുക</string>
+    <string name="s12_use_custom_currency" formatted="false">ഇഷ്ടാനുസൃത കറൻസി ഉപയോഗിക്കുക</string>
+    <string name="s12_err_calling_code" formatted="false">ആദ്യ പൂജ്യമില്ലാത്ത കോളിംഗ് കോഡ് നൽകുക.</string>
+    <string name="s12_err_currency" formatted="false">കറൻസി കോഡും ചിഹ്നവും പരിശോധിക്കുക.</string>
+    <string name="s12_err_country" formatted="false">രാജ്യത്തിന്റെ പേര് നൽകുക.</string>
+    <string name="s12_err_open_bill" formatted="false">ആദ്യം തുറന്ന ബിൽ പൂർത്തിയാക്കുകയോ മായ്ക്കുകയോ ചെയ്യുക.</string>
+    <string name="s12_custom_currency" formatted="false">ഇഷ്ടാനുസൃത കറൻസി</string>
+    <string name="s12_currency_code" formatted="false">കറൻസി കോഡ്</string>
+    <string name="s12_currency_symbol" formatted="false">കറൻസി ചിഹ്നം</string>
+    <string name="s12_decimals" formatted="false">ദശാംശ സ്ഥാനങ്ങൾ</string>
+    <string name="s12_share_urbill" formatted="false">URbill പങ്കിടുക</string>
+    <string name="s12_share_sub" formatted="false">സുഹൃത്തുക്കൾക്ക് പോസ്റ്ററും വിവരണവും</string>
+    <string name="s12_share_sheet_sub" formatted="false">പോസ്റ്ററും വിവരണവും. വ്യാപാര ഡാറ്റ ഉൾപ്പെടുന്നില്ല.</string>
+    <string name="s12_poster_preview" formatted="false">പോസ്റ്റർ പ്രിവ്യൂ</string>
+    <string name="s12_caption" formatted="false">വിവരണം</string>
+    <string name="s12_share_poster" formatted="false">പോസ്റ്റർ പങ്കിടുക</string>
+    <string name="s12_copy_caption" formatted="false">വിവരണം പകർത്തുക</string>
+    <string name="s12_share_text_only" formatted="false">ടെക്സ്റ്റ് മാത്രം പങ്കിടുക</string>
+    <string name="s12_caption_copied" formatted="false">വിവരണം പകർത്തി</string>
+    <string name="s12_poster_error" formatted="false">പോസ്റ്റർ തയ്യാറാക്കാനായില്ല.</string>
+    <string name="s12_no_poster_target" formatted="false">പോസ്റ്റർ സ്വീകരിക്കാൻ ആപ്പുകളില്ല. വിവരണം പകർത്തുകയോ ടെക്സ്റ്റ് മാത്രം പങ്കിടുകയോ ചെയ്യുക.</string>
+    <string name="s12_no_text_target" formatted="false">പങ്കിട്ട ടെക്സ്റ്റ് സ്വീകരിക്കാൻ ആപ്പുകളില്ല.</string>
+    <string name="s12_share_note" formatted="false">ചില ആപ്പുകൾ ചിത്രം മാത്രം പങ്കിട്ട് വിവരണം അവഗണിക്കാം. വിവരണം പകർത്താൻ എപ്പോഴും കഴിയും. ഈ പങ്കിടലിൽ URbill വ്യക്തിഗതമോ വ്യാപാരമോ ആയ ഡാറ്റ അയയ്ക്കുന്നില്ല.</string>
+</resources>

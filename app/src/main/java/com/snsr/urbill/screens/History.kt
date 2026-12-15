@@ -9,8 +9,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -40,7 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.snsr.urbill.model.*
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import com.snsr.urbill.state.*
 import com.snsr.urbill.ui.*
 
@@ -61,30 +71,30 @@ fun HistoryTab(store: AppStore) {
     val s = store.state
     var search by rememberSaveable { mutableStateOf("") }
     val filters = listOf("all" to "All", "paid" to "Paid", "unpaid" to "Unpaid", "partial" to "Part paid", "credit" to "Credit", "cash" to "Cash", "upi" to "UPI", "custom" to "Custom")
-    val bills = (if (s.tutorialPractice) listOfNotNull(s.practiceBill) else s.bills).filter { !it.archived }
-        .filter { b ->
-            when (s.histFilter) {
-                "paid" -> b.status == BillStatus.PAID
-                "unpaid" -> b.status == BillStatus.UNPAID
-                "partial" -> b.status == BillStatus.PARTIAL
-                "credit" -> b.method == PayMethod.CREDIT
-                "cash" -> b.method == PayMethod.CASH
-                "upi" -> b.method == PayMethod.UPI
-                "custom" -> b.method == PayMethod.CUSTOM
-                else -> true
+    // Status, search, date and order all combine. The date filter reads the bill's own saved
+    // business date, so a bill never moves day because the phone's zone changed, and a legacy bill
+    // with no saved date is never given an invented one (it appears under All time only).
+    val bills = HistoryFilter.sort(
+        (if (s.tutorialPractice) listOfNotNull(s.practiceBill) else s.bills)
+            .filter { !it.archived }
+            .filter { b ->
+                when (s.histFilter) {
+                    "paid" -> b.status == BillStatus.PAID
+                    "unpaid" -> b.status == BillStatus.UNPAID
+                    "partial" -> b.status == BillStatus.PARTIAL
+                    "credit" -> b.method == PayMethod.CREDIT
+                    "cash" -> b.method == PayMethod.CASH
+                    "upi" -> b.method == PayMethod.UPI
+                    "custom" -> b.method == PayMethod.CUSTOM
+                    else -> true
+                }
             }
-        }
-        .filter { b ->
-            search.isBlank() || b.no.contains(search, true) || (b.customer?.contains(search, true) == true)
-        }
-        .let { list ->
-            when (s.histSort) {
-                "old" -> list.sortedBy { it.createdAtMs }
-                "high" -> list.sortedByDescending { it.totalPaise }
-                "low" -> list.sortedBy { it.totalPaise }
-                else -> list.sortedByDescending { it.createdAtMs }
-            }
-        }
+            .filter { HistoryFilter.inRange(it.localDate, s.histDate, s.histFrom, s.histTo) }
+            .filter { b ->
+                search.isBlank() || b.no.contains(search, true) || (b.customer?.contains(search, true) == true)
+            },
+        s.histSort
+    )
     val today = s.sales.filter { it.localDate == todayLocalDate() }
     // Bill figures are in each bill's own currency. Totals here are shown in the active shop
     // currency and only add bills saved in it, so an older rupee bill is never silently added to a
@@ -102,21 +112,28 @@ fun HistoryTab(store: AppStore) {
             Spacer(Modifier.height(6.dp))
             TopBar(
                 title = if (store.selecting) "${store.selection.size} selected" else "History",
-                sub = if (store.selecting) "Tap bills to add or remove" else "${s.bills.count { !it.archived }} bills",
+                sub = if (store.selecting) "Tap bills to add or remove"
+                else "${s.bills.count { !it.archived }} bills" +
+                    if (s.histDate != "all") " · " + HistoryFilter.rangeHint(s.histDate, s.histFrom, s.histTo) else "",
                 actions = {
                     if (store.selecting) {
                         IconBtn(Icons.Filled.Archive, "Archive selected", { store.archiveSelected() }, size = 44.dp)
                         IconBtn(Icons.Filled.Close, "Cancel selection", { store.clearSelection() }, size = 44.dp)
                     } else {
-                        IconBtn(Icons.Filled.FilterList, "Filter", { store.openSheet(SheetRoute.HistFilter) }, size = 44.dp)
+                        IconBtn(Icons.Filled.FilterList, "Filter", { store.openSheet(SheetRoute.HistFilter) }, size = 48.dp)
                         IconBtn(Icons.Filled.MoreVert, "History menu", { store.openSheet(SheetRoute.HistMenu) }, size = 44.dp)
                     }
                 }
             )
+            // Saveable, so returning from an opened bill restores the same list position. The tab
+            // itself is already wrapped in a SaveableStateProvider in MainActivity.
+            val listScroll = rememberSaveable(
+                saver = androidx.compose.foundation.ScrollState.Saver
+            ) { androidx.compose.foundation.ScrollState(0) }
             Column(
                 Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(listScroll)
                     .padding(bottom = 24.dp)
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -147,12 +164,41 @@ fun HistoryTab(store: AppStore) {
                 }
 
                 if (bills.isEmpty()) {
-                    EmptyState(
-                        icon = Icons.Outlined.History,
-                        title = "No bills here",
-                        body = "Bills you save appear here. Change the filter or start a new bill.",
-                        action = { Btn("Go to Billing", { store.tab("billing") }) }
-                    )
+                    // A filtered empty list is not an empty shop. The owner gets the action that
+                    // brings bills back, not a button that leaves History.
+                    val narrowed = search.isNotBlank() || s.histFilter != "all" || s.histDate != "all"
+                    if (narrowed) {
+                        EmptyState(
+                            icon = Icons.Filled.FilterList,
+                            title = "No matching bills",
+                            body = "No bill matches this search and filter.",
+                            action = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (search.isNotBlank()) {
+                                        Btn("Clear search", { search = "" }, variant = BtnVariant.OUTLINE, icon = Icons.Filled.Close)
+                                    }
+                                    Btn("Clear filters", {
+                                        store.set {
+                                            it.copy(
+                                                histFilter = "all",
+                                                histDate = "all",
+                                                histFrom = "",
+                                                histTo = "",
+                                                histSort = "new"
+                                            )
+                                        }
+                                    })
+                                }
+                            }
+                        )
+                    } else {
+                        EmptyState(
+                            icon = Icons.Outlined.History,
+                            title = "No bills yet",
+                            body = "Bills you save appear here.",
+                            action = { Btn("Go to Billing", { store.tab("billing") }) }
+                        )
+                    }
                 }
 
                 groups.forEach { (date, list) ->
@@ -286,7 +332,11 @@ fun BillDetailScreen(store: AppStore, no: String) {
                 if (due > 0) {
                     Btn("Settle credit", { store.openSheet(SheetRoute.BillRow(bill.no)) }, size = BtnSize.LG, modifier = Modifier.weight(1f), icon = Icons.Filled.Payments)
                 } else {
-                    Btn("Share", { store.openSheet(SheetRoute.Share("text", bill.no)) }, size = BtnSize.LG, modifier = Modifier.weight(1f))
+                    Btn("Share", {
+                        // Plain-text share: capture the bill and its current options now, and never
+                        // generate a PDF on this path.
+                        store.openSheet(SheetRoute.Share("text", bill.no, ReceiptOptions.of(store.state, bill), bill))
+                    }, size = BtnSize.LG, modifier = Modifier.weight(1f), icon = Icons.Filled.Share)
                 }
             }
         }
@@ -337,22 +387,214 @@ fun BillDetailScreen(store: AppStore, no: String) {
 /* History sheets                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The one filter sheet, opened only by the filter icon in the History top bar.
+ *
+ * Status, date and order are edited as a draft and applied together, so a half-chosen custom range
+ * never changes the list. Reset returns everything to the defaults (all bills, all time, newest
+ * first). The existing status options and the ordinary search field are unchanged.
+ */
 @Composable
 fun HistFilterSheet(store: AppStore) {
     val s = store.state
+    var status by remember(s.histFilter) { mutableStateOf(s.histFilter) }
+    var date by remember(s.histDate) { mutableStateOf(s.histDate) }
+    var sort by remember(s.histSort) { mutableStateOf(s.histSort) }
+    var from by remember(s.histFrom) { mutableStateOf(s.histFrom) }
+    var to by remember(s.histTo) { mutableStateOf(s.histTo) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val options = listOf("all" to "All bills", "paid" to "Paid", "unpaid" to "Unpaid", "partial" to "Partially paid", "credit" to "Credit bills", "cash" to "Cash", "upi" to "UPI", "custom" to "Custom payment")
-    UrbSheet(title = "Filter bills", onClose = store::closeSheet) {
-        CardBox(pad = 0.dp) {
-            options.forEachIndexed { i, (key, label) ->
-                RowItem(
-                    label,
-                    icon = if (s.histFilter == key) Icons.Filled.CheckCircle else Icons.Filled.FilterList,
-                    onClick = { store.set { it.copy(histFilter = key) }; store.closeSheet() },
-                    showDivider = i < options.size - 1
-                )
+    val sorts = listOf("new" to "Newest first", "old" to "Oldest first", "high" to "Highest amount", "low" to "Lowest amount")
+
+    fun apply() {
+        if (date == "custom") {
+            val bad = HistoryFilter.rangeProblem(from, to)
+            if (bad != null) {
+                problem = bad
+                return
             }
         }
+        store.set {
+            it.copy(
+                histFilter = status,
+                histDate = date,
+                histFrom = if (date == "custom") from.trim() else "",
+                histTo = if (date == "custom") to.trim() else "",
+                histSort = sort
+            )
+        }
+        store.closeSheet()
+    }
+
+    UrbSheet(
+        title = "Filter & sort",
+        sub = "Bills, dates and order",
+        onClose = store::closeSheet,
+        footer = {
+            ActionPair({
+                Btn("Reset", {
+                    store.set {
+                        it.copy(histFilter = "all", histDate = "all", histFrom = "", histTo = "", histSort = "new")
+                    }
+                    store.closeSheet()
+                }, variant = BtnVariant.OUTLINE, full = true, icon = Icons.Filled.RestartAlt)
+            }, {
+                Btn("Apply", { apply() }, full = true, icon = Icons.Filled.Check)
+            })
+        }
+    ) {
+        SectionLabel("Status")
+        ChipFlow {
+            options.forEach { (key, label) ->
+                ChoiceChip(label, status == key) { status = key }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionLabel("Date")
+        ChipFlow {
+            HistoryFilter.DATE_KEYS.forEach { key ->
+                ChoiceChip(HistoryFilter.dateLabel(key), date == key) {
+                    date = key
+                    problem = null
+                }
+            }
+        }
+        if (date == "custom") {
+            Spacer(Modifier.height(8.dp))
+            // A calendar, not a typed date: the owner taps a day and reads it as DD/MM/YYYY.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateField("From", from, Modifier.weight(1f)) { from = it; problem = null }
+                DateField("To", to, Modifier.weight(1f)) { to = it; problem = null }
+            }
+            problem?.let {
+                Spacer(Modifier.height(6.dp))
+                NoteBox(it, "amber")
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        SectionLabel("Sort")
+        ChipFlow {
+            sorts.forEach { (key, label) ->
+                ChoiceChip(label, sort == key) { sort = key }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            tr("Dates use the business date saved with the bill."),
+            fontFamily = Inter, fontSize = 11.5.sp, color = U.ink3
+        )
         Spacer(Modifier.height(10.dp))
+    }
+}
+
+/**
+ * A date field that opens a calendar.
+ *
+ * The stored value stays ISO (`yyyy-MM-dd`) so filtering and sorting never depend on the display
+ * format; the owner only ever sees DD/MM/YYYY.
+ */
+@Composable
+private fun DateField(label: String, iso: String, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+    val c = U
+    var open by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(tr(label), fontSize = 11.sp, color = c.ink3)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.surface2)
+                .clickable { open = true }
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.CalendarMonth, null, tint = c.ink3, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (iso.isBlank()) tr("Choose date") else HistoryFilter.displayDate(iso),
+                fontSize = 13.sp,
+                color = if (iso.isBlank()) c.ink3 else c.ink,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+    if (open) {
+        CalendarDialog(
+            initial = HistoryFilter.parse(iso),
+            onDismiss = { open = false }
+        ) { day ->
+            onPick(day.toString())
+            open = false
+        }
+    }
+}
+
+/** A compact month calendar. Monday is the first column, like the rest of the app. */
+@Composable
+private fun CalendarDialog(initial: LocalDate?, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val c = U
+    val today = LocalDate.now()
+    var month by remember { mutableStateOf(YearMonth.from(initial ?: today)) }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .clip(RoundedCornerShape(22.dp))
+                .background(c.surface)
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBtn(Icons.Filled.ChevronLeft, "Previous month", { month = month.minusMonths(1) }, size = 36.dp)
+                Text(
+                    month.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
+                    fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.ink,
+                    textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
+                )
+                IconBtn(Icons.Filled.ChevronRight, "Next month", { month = month.plusMonths(1) }, size = 36.dp)
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth()) {
+                listOf("M", "T", "W", "T", "F", "S", "S").forEach { day ->
+                    Text(
+                        day, fontSize = 10.5.sp, color = c.ink3, textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            val offset = month.atDay(1).dayOfWeek.value - 1
+            val days = month.lengthOfMonth()
+            repeat(6) { week ->
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(7) { col ->
+                        val day = week * 7 + col - offset + 1
+                        if (day in 1..days) {
+                            val date = month.atDay(day)
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .padding(2.dp)
+                                    .clip(CircleShape)
+                                    .background(if (date == today) c.primarySoft else c.surface)
+                                    .clickable { onPick(date) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "$day", fontSize = 13.sp,
+                                    color = if (date == today) c.primary else c.ink,
+                                    fontWeight = if (date == today) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Btn("Cancel", onDismiss, variant = BtnVariant.OUTLINE, full = true)
+        }
     }
 }
 

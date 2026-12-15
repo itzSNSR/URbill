@@ -8,9 +8,13 @@ import java.time.ZoneId
 /* ------------------------------------------------------------------ */
 
 /*
- * Everything in this file is PRACTICE data. It is stored with `demo = true` on every bill and
- * every product id carries the `demo-` prefix, so the live shop can be cleared of it in one
- * action without touching a single real record.
+ * Sample and legacy practice data.
+ *
+ * Section 12 removed the separate Demo Mode. A fresh install now seeds only the four editable
+ * products in [FRESH_SAMPLE_PRODUCTS] once. Their ids keep the `demo-` prefix and travel in
+ * `demoProducts`, so the existing Demo badge stays until the owner saves an edit to the product.
+ * The old practice bills below are kept only so historical demo records stay readable and stay
+ * excluded from real sales; no new demo bill is ever seeded.
  */
 
 val SAMPLE_CATEGORIES = listOf(
@@ -22,6 +26,12 @@ val SAMPLE_CATEGORIES = listOf(
 )
 
 private const val DEMO = "demo-"
+
+/** The four sample products a fresh setup seeds once. Each one is editable like any product. */
+val FRESH_SAMPLE_IDS = listOf("chicken", "milk", "tomato", "bread")
+
+val FRESH_SAMPLE_PRODUCTS: List<Product>
+    get() = FRESH_SAMPLE_IDS.map { id -> SAMPLE_PRODUCTS.first { it.id == DEMO + id } }
 
 val SAMPLE_PRODUCTS: List<Product> = listOf(
     Product(
@@ -257,29 +267,4 @@ fun demoBillsAndLedger(): Pair<List<Bill>, Map<String, List<LedgerEntry>>> {
 /** Old name kept for screens that only need the catalogue counts. */
 val SAMPLE_BILLS: List<Bill> get() = demoBillsAndLedger().first
 
-/* ------------------------------------------------------------------ */
-/* Emoji suggestions                                                  */
-/* ------------------------------------------------------------------ */
-
-private val EMOJI_DB = linkedMapOf(
-    "chicken" to listOf("\uD83C\uDF57", "\uD83D\uDC14", "\uD83C\uDF56", "\uD83E\uDD69", "\uD83D\uDC13"),
-    "fish" to listOf("\uD83D\uDC1F", "\uD83D\uDC20", "\uD83E\uDD88", "\uD83C\uDF64", "\uD83E\uDD90"),
-    "milk" to listOf("\uD83E\uDD5B", "\uD83C\uDF7C", "\uD83D\uDC04", "\uD83E\uDDC8"),
-    "tomato" to listOf("\uD83C\uDF45", "\uD83E\uDD6B", "\uD83C\uDF36"),
-    "egg" to listOf("\uD83E\uDD5A", "\uD83C\uDF73", "\uD83D\uDC23"),
-    "bread" to listOf("\uD83C\uDF5E", "\uD83E\uDD56", "\uD83E\uDD50", "\uD83E\uDD6A"),
-    "rice" to listOf("\uD83C\uDF5A", "\uD83C\uDF3E", "\uD83C\uDF59", "\uD83C\uDF58"),
-    "apple" to listOf("\uD83C\uDF4E", "\uD83C\uDF4F", "\uD83C\uDF50"),
-    "mango" to listOf("\uD83E\uDD6D", "\uD83C\uDF51"),
-    "tea" to listOf("\u2615", "\uD83C\uDF75", "\uD83E\uDED6"),
-    "onion" to listOf("\uD83E\uDDC5", "\uD83E\uDDC4"),
-    "carrot" to listOf("\uD83E\uDD55", "\uD83E\uDD6C"),
-    "banana" to listOf("\uD83C\uDF4C"),
-    "default" to listOf("\uD83D\uDED2", "\uD83D\uDCE6", "\uD83C\uDFF7", "\uD83D\uDECD")
-)
-
-fun suggestEmojis(name: String): List<String> {
-    val n = name.lowercase()
-    val key = EMOJI_DB.keys.firstOrNull { it != "default" && (n.contains(it) || (n.length >= 3 && it.startsWith(n))) }
-    return EMOJI_DB[key ?: "default"]!!
-}
+/* Emoji suggestions live in Emoji.kt with the rest of the bundled mark library. */

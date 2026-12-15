@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">பொருளின் படம்</string>
+    <string name="s14_add_picture">பொருளின் படத்தைச் சேர்க்கவும்</string>
+    <string name="s14_replace_photo">படத்தை மாற்று</string>
+    <string name="s14_remove_photo">படத்தை நீக்கு</string>
+    <string name="s14_remove_mark">குறியை நீக்கு</string>
+    <string name="s14_saved_image">சேமித்த படம்</string>
+    <string name="s14_rotate_left">இடதுபுறம் சுழற்று</string>
+    <string name="s14_rotate_right">வலதுபுறம் சுழற்று</string>
+    <string name="s14_crop">படத்தைச் செதுக்கு</string>
+    <string name="s14_gesture">நகர்த்த இழுக்கவும், பெரிதாக்க இரு விரல்களைப் பயன்படுத்தவும்</string>
+    <string name="s14_loading">படம் ஏற்றப்படுகிறது…</string>
+    <string name="s14_saving">சேமிக்கிறது…</string>
+    <string name="s14_read_error">படத்தைத் திறக்க முடியவில்லை</string>
+    <string name="s14_crop_error">படத்தைச் செதுக்க முடியவில்லை</string>
+    <string name="s14_search">படங்களைத் தேடு</string>
+    <string name="s14_browser">உலாவியில் தேடு</string>
+    <string name="s14_no_browser">உலாவி இல்லை</string>
+    <string name="s14_hint">HTTPS பட இணைப்பை ஒட்டவும். இணையம் இல்லாமலும் படத்தைக் காணலாம்.</string>
+    <string name="s14_use_image">படத்தைப் பயன்படுத்து</string>
+    <string name="s14_downloading">பதிவிறக்குகிறது…</string>
+    <string name="s14_folder">கோப்புறையைத் தேர்ந்தெடு</string>
+    <string name="s14_save_name">பெயரைச் சேமி</string>
+    <string name="s14_pick_gallery">கேலரியிலிருந்து தேர்ந்தெடு</string>
+    <string name="s14_pictures">படங்கள்</string>
+    <string name="s14_use_picture">இந்தப் படத்தைப் பயன்படுத்து</string>
+    <string name="s14_in_use">பயன்பாட்டில் உள்ளது</string>
+</resources>

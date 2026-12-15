@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.5.1](https://github.com/itzSNSR/URbill/releases/tag/v1.5.1) · 16 December 2026
+
+This update brings a more refined billing experience, improved product management and important reliability fixes.
+
+### What's new
+
+- Redesigned product grid with larger square product images and improved quantity controls.
+- Interactive product image cropping with zoom, positioning and rotation.
+- Improved photo, emoji and text mark selection.
+- Product multi-selection with bulk hide, unhide and delete.
+- Simplified onboarding with editable sample products.
+- Barcode scanner enabled by default for new users.
+- Improved PDF receipts, template selection and paper-size support.
+- View PDF directly from the application.
+- Improved country, currency and calling-code settings.
+- Share URbill with a promotional poster.
+- Improved icons, alignment and overall interface.
+
+### Bug fixes
+
+- Fixed product details resetting during image cropping.
+- Fixed cropped product photos not being attached.
+- Improved image storage and cancellation safety.
+- Fixed hidden-product navigation.
+- Improved receipt generation and sharing reliability.
+- Improved startup animation and overall stability.
+
+### Upgrade
+
+The official APK is versionCode 12 for `com.snsr.urbill`. Production v1.5 users can update in place through Settings → Check for Update. Keep a current backup. Older debug-signed testing builds require the [migration steps](MIGRATION_v1.5.md).
+
+SHA-256 `d25ce70338f3c315641b35e35fc5dc28b20bd698f2d634ba53a9e2d6cbc42990`
+
 ## 1.3 — Production testing — 13 December 2026
 
 Native Android build with real local storage, portability, GitHub content and production signing.

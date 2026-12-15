@@ -57,7 +57,7 @@ class RepositoryTest {
         }
         waitForStore()
         store.finishSetup("Shop", "", "", "", null)
-        store.startRealBilling(false, false)
+        store.finishOnboarding(false)
         waitForStore()
         val p = Product("a", "Rice", 1234, trackStock = true)
         store.saveProduct(p)
@@ -70,7 +70,9 @@ class RepositoryTest {
         val bill = store.state.bills.single()
         assertEquals(2468L, bill.paid)
         assertEquals(3000L, bill.details?.receivedPaise)
-        assertEquals(-2000L, store.state.products.single().stockMilli)
+        // The four first-run sample products stay untouched; the test product carries the stock move.
+        assertEquals(-2000L, store.state.products.first { it.id == "a" }.stockMilli)
+        assertEquals(4, store.state.products.count { it.id in store.state.demoProducts })
         store.reload()
         waitForStore()
         assertEquals(bill, store.state.bills.single())
@@ -357,37 +359,104 @@ class RepositoryTest {
         }
     }
 
-    @Test fun demoAndLiveDataStaySeparate() = runBlocking {
+    /**
+     * Section 12 replaced the separate Demo Mode. A fresh setup seeds exactly four editable sample
+     * products once: no demo bill, payment, stock move or counter. Deleting or editing a sample
+     * never re-seeds it, and an existing or restored shop never receives samples.
+     */
+    @Test fun finishSetupSeedsFourSamplesOnceAndNeverForExistingShops() = runBlocking {
         database().withDatabase { db ->
             val repo = Repository(context, db)
-            repo.finishSetup(repo.load(), true, true)
-            val demo = repo.load()
-            assertTrue(demo.bills.isNotEmpty())
-            assertTrue(demo.sales.isEmpty())
+            val fresh = repo.load()
+            assertFalse(fresh.setupDone)
+            repo.finishSetup(fresh)
+            val done = repo.load()
+            assertTrue(done.setupDone)
+            assertEquals(
+                setOf("demo-chicken", "demo-milk", "demo-tomato", "demo-bread"),
+                done.products.map { it.id }.toSet()
+            )
+            assertEquals(done.products.map { it.id }.toSet(), done.demoProducts)
+            assertTrue(done.categories.map { it.id }.containsAll(done.demoCategories))
+            assertTrue("No demo bills are seeded", done.bills.isEmpty() && done.sales.isEmpty())
+            assertTrue(done.cart.isEmpty())
+            assertEquals(Repository.FIRST_BILL, done.billSeq)
+            assertTrue(done.products.all { !it.trackStock && it.stockMilli == 0L })
+            // Running setup again changes nothing (revision is the internal save counter).
+            repo.finishSetup(repo.load())
+            assertEquals(done.copy(revision = 0), repo.load().copy(revision = 0))
+            // Editing a sample removes its Demo badge; a deleted sample is never re-seeded.
+            val edited = repo.load()
+            val chicken = edited.products.first { it.id == "demo-chicken" }
+                .copy(name = "My Chicken", pricePaise = 12345)
+            repo.save(edited, edited.copy(
+                products = edited.products.map { if (it.id == chicken.id) chicken else it },
+                demoProducts = edited.demoProducts - chicken.id
+            ))
+            val afterEdit = repo.load()
+            assertFalse(chicken.id in afterEdit.demoProducts)
+            assertEquals(12345L, afterEdit.products.first { it.id == chicken.id }.pricePaise)
+            val removed = afterEdit.copy(
+                products = afterEdit.products.filter { it.id != "demo-milk" },
+                demoProducts = afterEdit.demoProducts - "demo-milk"
+            )
+            repo.save(afterEdit, removed)
+            repo.finishSetup(repo.load())
+            val afterDelete = repo.load()
+            assertEquals(3, afterDelete.products.size)
+            assertFalse(afterDelete.products.any { it.id == "demo-milk" })
+        }
+        database().withDatabase { db ->
+            // An upgraded or restored shop already has setupDone = true: never inject samples.
+            val repo = Repository(context, db)
             val real = Product("real", "Cake", 750)
-            val cart = listOf(lineFrom(real, 1000))
-            assertTrue(runCatching {
-                repo.save(demo, demo.copy(products = demo.products + real,
-                    cart = cart + lineFrom(demo.products.first(), 1000)))
-            }.isFailure)
-            repo.save(demo, demo.copy(products = demo.products + real, cart = cart,
-                charges = listOf(Charge("tax", "Tax", value = 500, enabled = true)),
-                excludedCharges = setOf("tax")))
-            val draft = repo.load()
-            assertEquals(750L, draft.total)
-            repo.recordSale(draft, PayMethod.CASH)
-            repo.clearDemo(repo.load())
-            val live = repo.load()
-            assertEquals(listOf(real), live.products)
-            assertFalse(live.bills.single().demo)
-            assertTrue(live.excludedCharges.isEmpty())
-            val bill = live.bills.single()
-            assertTrue(runCatching { repo.addLedger(live, bill, LedgerKind.REFUND, 751L, PayMethod.CASH) }.isFailure)
-            repo.addLedger(live, bill, LedgerKind.REFUND, 250L, PayMethod.CASH)
-            val refunded = repo.load().bills.single()
-            assertEquals(500L, refunded.netSale)
-            assertEquals(0L, refunded.outstanding)
-            assertEquals(500L, refunded.paid)
+            val before = repo.load()
+            // This shop already finished setup before samples existed, so it has real data only.
+            val state = before.copy(
+                setupDone = true, products = listOf(real),
+                categories = listOf(Category("all", "All")),
+                demoProducts = emptySet(), demoCategories = emptySet(),
+                defaultCat = "all", activeCat = "all", cart = emptyList()
+            )
+            repo.save(before, state)
+            repo.finishSetup(repo.load())
+            val after = repo.load()
+            assertEquals(listOf(real), after.products)
+            assertTrue(after.demoProducts.isEmpty() && after.bills.isEmpty() && after.sales.isEmpty())
+        }
+    }
+
+    /** A sample sale must name every converted sample; a legacy demo bill stays out of sales. */
+    @Test fun sampleConversionIsExplicitAndLegacyDemoBillsStayExcluded() = runBlocking {
+        database().withDatabase { db ->
+            val repo = Repository(context, db)
+            repo.finishSetup(repo.load())
+            val seeded = repo.load()
+            val milk = seeded.products.first { it.id == "demo-milk" }
+            val other = seeded.products.first { it.id == "demo-bread" }
+            val draft = seeded.copy(cart = listOf(lineFrom(milk, 1000)))
+            repo.save(seeded, draft)
+            assertTrue(
+                "A sample cart must be confirmed before it can be billed",
+                runCatching { repo.recordSale(repo.load(), PayMethod.CASH) }.isFailure
+            )
+            assertTrue(repo.load().bills.isEmpty())
+            repo.recordSale(repo.load(), PayMethod.CASH, convertSampleIds = setOf(milk.id))
+            val sold = repo.load()
+            val bill = sold.bills.single()
+            assertFalse("A converted sample bill is a real financial record", bill.demo)
+            assertEquals(2800L, bill.totalPaise)
+            assertFalse(milk.id in sold.demoProducts)
+            assertTrue("Samples not in the bill keep their badge", other.id in sold.demoProducts)
+            assertTrue(sold.sales.isNotEmpty())
+        }
+        database().withDatabase { db ->
+            val repo = Repository(context, db)
+            val legacy = demoBillsAndLedger().first
+            assertTrue(legacy.isNotEmpty() && legacy.all { it.demo })
+            // Older demo records keep their flag and never count as real sales.
+            val s = repo.load().copy(bills = legacy)
+            assertTrue(s.sales.isEmpty())
         }
     }
 }

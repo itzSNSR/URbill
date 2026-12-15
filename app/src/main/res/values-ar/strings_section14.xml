@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">صورة المنتج</string>
+    <string name="s14_add_picture">أضف صورة لمنتجك</string>
+    <string name="s14_replace_photo">استبدال الصورة</string>
+    <string name="s14_remove_photo">إزالة الصورة</string>
+    <string name="s14_remove_mark">إزالة العلامة</string>
+    <string name="s14_saved_image">صورة محفوظة</string>
+    <string name="s14_rotate_left">تدوير لليسار</string>
+    <string name="s14_rotate_right">تدوير لليمين</string>
+    <string name="s14_crop">اقتصاص الصورة</string>
+    <string name="s14_gesture">اسحب للتحريك واستخدم إصبعين للتكبير</string>
+    <string name="s14_loading">جارٍ تحميل الصورة…</string>
+    <string name="s14_saving">جارٍ الحفظ…</string>
+    <string name="s14_read_error">تعذر فتح الصورة</string>
+    <string name="s14_crop_error">تعذر اقتصاص الصورة</string>
+    <string name="s14_search">البحث عن صور</string>
+    <string name="s14_browser">البحث في المتصفح</string>
+    <string name="s14_no_browser">لا يوجد متصفح</string>
+    <string name="s14_hint">الصق رابط صورة HTTPS. ستبقى الصورة متاحة دون إنترنت.</string>
+    <string name="s14_use_image">استخدام الصورة</string>
+    <string name="s14_downloading">جارٍ التنزيل…</string>
+    <string name="s14_folder">اختيار مجلد</string>
+    <string name="s14_save_name">حفظ الاسم</string>
+    <string name="s14_pick_gallery">اختيار من المعرض</string>
+    <string name="s14_pictures">الصور</string>
+    <string name="s14_use_picture">استخدام هذه الصورة</string>
+    <string name="s14_in_use">قيد الاستخدام</string>
+</resources>

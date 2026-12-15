@@ -202,6 +202,16 @@ internal fun openStepScreen(store: AppStore, step: TutorialStep) {
             store.seedPracticeCart()
             store.goTourTab("billing")
         }
+        anchor == "items.first" -> store.goTourTab("items")
+        anchor == "items.menu.hide" -> {
+            store.goTourTab("items")
+            store.state.products.firstOrNull()?.let { store.openSheet(SheetRoute.ItemMenu(it.id)) }
+        }
+        anchor == "items.hidden" -> {
+            store.ensurePracticeHidden()
+            store.goTourTab("items")
+            store.closeSheet()
+        }
         anchor.startsWith("history.") -> {
             store.ensurePracticeBill()
             store.goTourTab("history")

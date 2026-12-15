@@ -17,7 +17,9 @@ data class Printer(val connected: Boolean = true, val name: String = "RPP02N · 
 
 @Serializable
 data class BarcodePrefs(
-    val enabled: Boolean = false,
+    // Fresh installs show the centre scanner and Barcode billing mode by default. Existing saved
+    // states keep their own stored value, so an owner who turned it off stays off after update.
+    val enabled: Boolean = true,
     val continuous: Boolean = true,
     val sound: Boolean = true,
     val vibrate: Boolean = true

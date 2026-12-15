@@ -52,18 +52,36 @@ fun UrbillIntroFrame(progress: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Call only on a cold start. Parent must coordinate animation completion with actual data readiness. */
+/**
+ * Frame 52 of 180 is the first settled frame of the approved intro: the logo is centred, fully
+ * visible and at scale 100, with no wordmark or pulse yet. The Android 12+ splash icon is drawn
+ * to the same size and position, so a cold start continues from here instead of replaying the
+ * fade-in from an invisible logo.
+ */
+const val INTRO_START_PROGRESS = 52f / 180f
+
+/**
+ * Call only on a cold start. Parent must coordinate animation completion with actual data readiness.
+ * [startProgress] continues the approved 180-frame timeline from the frame the system splash
+ * hands over to; its remaining duration is shortened so the playback speed stays unchanged.
+ */
 @Composable
 fun UrbillAnimatedIntro(
     onAnimationFinished: () -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
-    reducedMotion: Boolean = false
+    reducedMotion: Boolean = false,
+    startProgress: Float = 0f
 ) {
-    val progress = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val start = startProgress.coerceIn(0f, 1f)
+    val progress = remember { Animatable(if (reducedMotion) 1f else start) }
     val latestFinished by rememberUpdatedState(onAnimationFinished)
-    LaunchedEffect(reducedMotion) {
-        if (reducedMotion) progress.snapTo(1f)
-        else progress.animateTo(1f, tween(3000, easing = LinearEasing))
+    LaunchedEffect(reducedMotion, start) {
+        if (reducedMotion) {
+            progress.snapTo(1f)
+        } else {
+            val remaining = ((1f - start) * 3000f).roundToInt().coerceAtLeast(1)
+            progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+        }
         latestFinished()
     }
     UrbillIntroFrame(progress.value, modifier)

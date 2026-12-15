@@ -2,8 +2,11 @@
 <resources>
     <!--
       The system splash must hand over to the approved intro without a visible change.
-      So it uses the same paper colour as the intro (urbill_intro_background) and the
-      official URbill mark (urbill_launcher_foreground), not the older placeholder icon.
+      It uses the same paper colour as the intro (urbill_intro_background) and a dedicated splash
+      drawable: the green rounded square with the mint receipt and the green U. The launcher icon
+      is an adaptive icon, so the phone masks it with its own shape; the splash is a plain drawable
+      and carries its own corners, rounded to the same proportion as the approved logo. The
+      launcher icon itself is unchanged.
     -->
     <style name="Theme.Urbill" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/urbill_intro_background</item>
@@ -11,6 +14,6 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowSplashScreenBackground">@color/urbill_intro_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/urbill_launcher_foreground</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/urbill_splash_icon</item>
     </style>
 </resources>

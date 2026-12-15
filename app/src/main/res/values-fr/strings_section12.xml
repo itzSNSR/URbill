@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">Tout est prêt</string>
+    <string name="s12_four_samples" formatted="false">Quatre produits d\'exemple sont prêts</string>
+    <string name="s12_sample_note" formatted="false">Modifiez un exemple pour vous l\'approprier. Le badge Demo disparaît après l\'enregistrement.</string>
+    <string name="s12_get_started" formatted="false">Commencer</string>
+    <string name="s12_start_tutorial" formatted="false">Lancer le tutoriel</string>
+    <string name="s12_hide_tour_title" formatted="false">Masquer et afficher des produits</string>
+    <string name="s12_hide_tour_sub" formatted="false">Gardez un produit hors de Facturation sans le supprimer.</string>
+    <string name="s12_hide_step1_title" formatted="false">Ouvrir le menu du produit</string>
+    <string name="s12_hide_step1_body" formatted="false">Touchez ⋮ sur un produit pour voir ses actions.</string>
+    <string name="s12_hide_step2_title" formatted="false">Masquer de la Facturation</string>
+    <string name="s12_hide_step2_body" formatted="false">Touchez Masquer. Le produit quitte la Facturation mais reste dans Articles et les anciennes factures.</string>
+    <string name="s12_hide_step3_title" formatted="false">Produits masqués</string>
+    <string name="s12_hide_step3_body" formatted="false">Ouvrez Masqués pour le revoir. Touchez ⋮ puis Afficher pour le récupérer.</string>
+    <string name="s12_hide" formatted="false">Masquer</string>
+    <string name="s12_unhide" formatted="false">Afficher</string>
+    <string name="s12_hidden" formatted="false">Masqué</string>
+    <string name="s12_hide_product" formatted="false">Masquer le produit</string>
+    <string name="s12_unhide_product" formatted="false">Afficher le produit</string>
+    <string name="s12_hide_sub" formatted="false">Masquer de la facturation, garder dans les anciennes factures et Articles</string>
+    <string name="s12_unhide_sub" formatted="false">Revenir au catalogue de facturation</string>
+    <string name="s12_select_all" formatted="false">Tout sélectionner</string>
+    <string name="s12_clear_search" formatted="false">Effacer la recherche</string>
+    <string name="s12_no_matches" formatted="false">Aucun résultat</string>
+    <string name="s12_no_hidden" formatted="false">Aucun produit masqué</string>
+    <string name="s12_no_category" formatted="false">Aucun produit dans cette catégorie</string>
+    <string name="s12_no_products" formatted="false">Aucun produit pour l\'instant</string>
+    <string name="s12_add_first" formatted="false">Ajoutez un produit pour commencer à facturer.</string>
+    <string name="s12_add_category" formatted="false">Ajoutez un produit ou choisissez une autre catégorie.</string>
+    <string name="s12_hidden_hint" formatted="false">Touchez ⋮ sur un produit puis Masquer pour le retirer de la Facturation.</string>
+    <string name="s12_items_hint" formatted="false">Touchez un produit pour le modifier. Appui long pour sélectionner et masquer, afficher ou supprimer.</string>
+    <string name="s12_delete_cart" formatted="false">Certains produits sont sur la facture ouverte. Retirez-les d\'abord de la facture, puis supprimez-les.</string>
+    <string name="s12_delete_note" formatted="false">Les anciennes factures gardent leurs lignes. Les produits quittent Articles et Facturation.</string>
+    <string name="s12_unhide_add" formatted="false">Afficher et ajouter</string>
+    <string name="s12_convert_title" formatted="false">Convertir les exemples et facturer ?</string>
+    <string name="s12_convert_body" formatted="false">Cette facture contient des produits d\'exemple. Confirmer retire leur badge Demo et l\'enregistre comme facture réelle. Stock, ventes et rapports l\'incluront.</string>
+    <string name="s12_convert_note" formatted="false">Les exemples absents de cette facture restent des exemples.</string>
+    <string name="s12_convert_cta" formatted="false">Convertir et facturer</string>
+    <string name="s12_sample_checkout_note" formatted="false">Les produits d\'exemple de cette facture deviennent les vôtres à la confirmation du paiement.</string>
+    <string name="s12_temp_sub" formatted="false">Cette facture uniquement. Le stock ne change pas.</string>
+    <string name="s12_temp_note" formatted="false">Cette facture uniquement. Le stock ne change pas. Le bénéfice est inconnu sans coût.</string>
+    <string name="s12_err_name" formatted="false">Indiquez le nom de l\'article</string>
+    <string name="s12_err_unit" formatted="false">Indiquez le nom de l\'unité</string>
+    <string name="s12_err_qty" formatted="false">Indiquez une quantité supérieure à 0</string>
+    <string name="s12_err_whole" formatted="false">Utilisez des nombres entiers pour cette unité</string>
+    <string name="s12_err_rate" formatted="false">Indiquez le tarif</string>
+    <string name="s12_err_rate_valid" formatted="false">Indiquez un tarif valide supérieur à 0</string>
+    <string name="s12_err_total" formatted="false">Indiquez le montant final payé par le client</string>
+    <string name="s12_country_code" formatted="false">Indicatif du pays</string>
+    <string name="s12_use_custom_code" formatted="false">Utiliser un indicatif personnalisé</string>
+    <string name="s12_use_custom_currency" formatted="false">Utiliser une devise personnalisée</string>
+    <string name="s12_err_calling_code" formatted="false">Indiquez un indicatif sans zéro initial.</string>
+    <string name="s12_err_currency" formatted="false">Vérifiez le code et le symbole de la devise.</string>
+    <string name="s12_err_country" formatted="false">Indiquez le nom du pays.</string>
+    <string name="s12_err_open_bill" formatted="false">Terminez ou effacez d\'abord la facture ouverte.</string>
+    <string name="s12_custom_currency" formatted="false">Devise personnalisée</string>
+    <string name="s12_currency_code" formatted="false">Code de devise</string>
+    <string name="s12_currency_symbol" formatted="false">Symbole de devise</string>
+    <string name="s12_decimals" formatted="false">Décimales</string>
+    <string name="s12_share_urbill" formatted="false">Partager URbill</string>
+    <string name="s12_share_sub" formatted="false">Affiche et texte pour vos amis</string>
+    <string name="s12_share_sheet_sub" formatted="false">Affiche et texte. Aucune donnée commerciale incluse.</string>
+    <string name="s12_poster_preview" formatted="false">Aperçu de l\'affiche</string>
+    <string name="s12_caption" formatted="false">Texte</string>
+    <string name="s12_share_poster" formatted="false">Partager l\'affiche</string>
+    <string name="s12_copy_caption" formatted="false">Copier le texte</string>
+    <string name="s12_share_text_only" formatted="false">Partager le texte seul</string>
+    <string name="s12_caption_copied" formatted="false">Texte copié</string>
+    <string name="s12_poster_error" formatted="false">Impossible de préparer l\'affiche.</string>
+    <string name="s12_no_poster_target" formatted="false">Aucune app ne peut recevoir l\'affiche. Copiez le texte ou partagez le texte seul.</string>
+    <string name="s12_no_text_target" formatted="false">Aucune app ne peut recevoir le texte partagé.</string>
+    <string name="s12_share_note" formatted="false">Certaines apps ne partagent que l\'image et ignorent le texte. Copier le texte reste toujours possible. URbill n\'envoie aucune donnée personnelle ou commerciale avec ce partage.</string>
+</resources>

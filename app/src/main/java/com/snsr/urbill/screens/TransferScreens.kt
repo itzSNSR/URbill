@@ -7,8 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Upload
@@ -218,14 +219,14 @@ fun BackupRestoreBlock(store: AppStore, allowBackup: Boolean = true) {
                     val name = "URbill-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip"
                     create.launch(name)
                 },
-                full = true, size = BtnSize.LG, icon = Icons.Filled.CloudUpload, enabled = !busy && !store.tutorialActive
+                full = true, size = BtnSize.LG, icon = Icons.Filled.Save, enabled = !busy && !store.tutorialActive
             )
             Spacer(Modifier.height(10.dp))
         }
         Btn(
             if (busy) "Working…" else "Restore from a backup",
             { open.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-            full = true, variant = BtnVariant.OUTLINE, icon = Icons.Filled.Upload, enabled = !busy && !store.tutorialActive
+            full = true, variant = BtnVariant.OUTLINE, icon = Icons.Filled.Restore, enabled = !busy && !store.tutorialActive
         )
         if (note.isNotBlank()) {
             Spacer(Modifier.height(10.dp))

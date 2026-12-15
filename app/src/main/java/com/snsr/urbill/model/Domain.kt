@@ -645,6 +645,17 @@ fun findProductByBarcode(products: List<Product>, code: String): Product? {
     return products.firstOrNull { product -> !product.archived && product.barcodes.contains(normalised) }
 }
 
+/**
+ * Finds a product by barcode even when it is hidden. Billing and the scanner still use
+ * [findProductByBarcode], so a hidden product is never added silently; this lookup lets the
+ * scanner name it and offer the safe Unhide route.
+ */
+fun findProductByBarcodeIncludingHidden(products: List<Product>, code: String): Product? {
+    val normalised = normBarcode(code)
+    if (normalised.isEmpty()) return null
+    return products.firstOrNull { product -> product.barcodes.contains(normalised) }
+}
+
 /* ------------------------------------------------------------------ */
 /* Palettes                                                           */
 /* ------------------------------------------------------------------ */

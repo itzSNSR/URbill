@@ -104,8 +104,8 @@ fun UpdateSettingsPage(store: AppStore) {
 
     val state = UpdateCenter.state
     val remote = UpdateCenter.info
-    val installedCode = UpdateCenter.installedCode(context)
     val installedName = UpdateCenter.installedName(context)
+    val versionCode = UpdateCenter.installedCode(context)
     var downloaded by remember(remote?.versionCode) { mutableStateOf<File?>(null) }
     var localError by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableIntStateOf(0) }
@@ -124,22 +124,14 @@ fun UpdateSettingsPage(store: AppStore) {
 
     ScreenScaffold(
         title = "Check for update",
-        sub = "GitHub releases · real check",
+        sub = "Latest release on GitHub",
         onBack = store::pop
     ) {
         Column(Modifier.padding(horizontal = 14.dp)) {
             Spacer(Modifier.height(10.dp))
             CardBox {
                 Text(tr("Installed version"), fontSize = 12.5.sp, color = U.ink3)
-                Text("$installedName · versionCode $installedCode", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    if (context.packageName == UpdateCenter.PRODUCTION_PACKAGE)
-                        "This is the production app. A newer APK must use the same package and signing key."
-                    else
-                        "This is a testing build with package ${context.packageName}. It cannot install the production APK.",
-                    fontSize = 12.sp, lineHeight = 17.sp, color = U.ink3
-                )
+                Text(installedName, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
             }
 
             Spacer(Modifier.height(14.dp))
@@ -173,16 +165,13 @@ fun UpdateSettingsPage(store: AppStore) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Text("URbill ${update.versionName} is available", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-                        Text("versionCode ${update.versionCode} · newer than $installedCode", fontSize = 12.5.sp, color = U.ink3)
+                        Text(tr("A newer version is ready to download."), fontSize = 12.5.sp, color = U.ink3)
                         if (update.notes.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(update.notes.take(1200), fontSize = 12.5.sp, lineHeight = 18.sp, color = U.ink2)
                         }
                         Spacer(Modifier.height(8.dp))
                         if (update.sizeBytes > 0) Text("Size ${sizeLabel(update.sizeBytes)}", fontSize = 11.5.sp, color = U.ink3)
-                        if (update.sha256.isNotBlank()) {
-                            Text("SHA-256 ${update.sha256.take(16)}…", fontSize = 11.5.sp, color = U.ink3)
-                        }
                         if (UpdateCenter.cached) {
                             Spacer(Modifier.height(6.dp))
                             NoteBox("This is the saved result from the last check. Tap Check for update to refresh.", icon = Icons.Filled.Info)
@@ -279,17 +268,17 @@ fun UpdateSettingsPage(store: AppStore) {
             }
 
             Spacer(Modifier.height(16.dp))
+            // Plain wording. The HTTPS host, size, SHA-256, package, versionCode and signing-key
+            // checks all still run before an install is offered; the owner does not need them spelled
+            // out on a routine screen, but a real incompatibility or integrity failure is still shown.
             NoteBox(
-                "The app checks only when you tap the button. It never downloads or installs an APK by itself. " +
-                    "A download is accepted only after its SHA-256, package, versionCode and signing key match.",
+                "URbill checks only when you tap the button. It never downloads or installs by itself, and Android asks you before anything is installed.",
                 icon = Icons.Filled.Info
             )
-            Spacer(Modifier.height(8.dp))
-            NoteBox(
-                "Android allows an in-place update only when the new APK uses the same signing key. " +
-                    "The debug testing build and the production app use different packages, so they cannot update each other.",
-                tone = "amber", icon = Icons.Filled.Info
-            )
+            if (versionCode <= 0) {
+                Spacer(Modifier.height(8.dp))
+                NoteBox("The installed version could not be read from this phone.", "amber", Icons.Filled.Info)
+            }
             Spacer(Modifier.height(20.dp))
         }
     }

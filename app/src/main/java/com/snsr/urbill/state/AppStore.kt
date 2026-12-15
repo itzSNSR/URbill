@@ -1,6 +1,15 @@
 package com.snsr.urbill.state
 
 import android.app.Application
+import android.net.Uri
+import com.snsr.urbill.data.RemoteImage
+import com.snsr.urbill.data.importProductImage
+import com.snsr.urbill.data.fetchImageToStorage
+import com.snsr.urbill.data.deleteStoredImage
+import com.snsr.urbill.data.loadStoredImage
+import com.snsr.urbill.data.saveSquareCrop
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,7 +43,7 @@ sealed interface Route {
     data class Complete(val no: String) : Route
     data class Receipt(val no: String) : Route
     data class BillDetail(val no: String) : Route
-    data class Editor(val productId: String? = null, val name: String = "") : Route
+    data class Editor(val productId: String? = null, val name: String = "", val barcode: String? = null) : Route
     data object Gallery : Route
     data object Crop : Route
     data class Scanner(val mode: String = "bill") : Route
@@ -65,7 +74,22 @@ sealed interface SheetRoute {
     data object Discount : SheetRoute
     data class TempItem(val lineId: String? = null) : SheetRoute
     data object Customer : SheetRoute
-    data class Share(val mode: String = "pdf", val no: String = "") : SheetRoute
+    /**
+     * A receipt action, captured when the owner taps it. [options] and [bill] are the immutable
+     * snapshot the preview was showing, so later navigation or recomposition can never make the
+     * sheet fall back to stale bill details or the Settings defaults. [requestId] gives this one
+     * action its own output file without changing the others.
+     */
+    data class Share(
+        val mode: String,
+        val no: String,
+        val options: ReceiptOptions,
+        val bill: Bill,
+        val requestId: Long = System.nanoTime()
+    ) : SheetRoute
+
+    /** Share URbill itself: the promotional poster and caption. No business data is included. */
+    data object ShareUrbill : SheetRoute
     data object HistFilter : SheetRoute
     data object HistMenu : SheetRoute
     data object HistSort : SheetRoute
@@ -94,7 +118,8 @@ sealed interface DialogRoute {
     data object ArchivedDelete : DialogRoute
     data object KeepCustomTotal : DialogRoute
     data object ResetBarcode : DialogRoute
-    data object ClearDemo : DialogRoute
+    data object SampleCheckout : DialogRoute
+    data class ProductsDelete(val ids: List<String>) : DialogRoute
     data class ChargeDelete(val id: String) : DialogRoute
 }
 
@@ -113,6 +138,8 @@ data class AppState(
     val accent: Accent = Accent.GREEN,
     val layout: String = "grid",
     val tutorialsSeen: List<String> = emptyList(),
+    /** True once the one-time Hide and unhide tour has been offered on the Items tab. */
+    val hideTourOffered: Boolean = false,
     val announcementsRead: List<String> = emptyList(),
     val announcementsCleared: List<String> = emptyList(),
     val setupDone: Boolean = false,
@@ -144,6 +171,11 @@ data class AppState(
     val lastBill: String? = null,
     val histFilter: String = "all",
     val histSort: String = "new",
+    /** Date filter for History: all, today, yesterday, week, month or custom. */
+    val histDate: String = "all",
+    /** Inclusive custom range, as local business dates (yyyy-MM-dd). Empty means unset. */
+    val histFrom: String = "",
+    val histTo: String = "",
     val salesRange: String = "month",
     val language: String = "en",
     val receiptTemplate: ReceiptTemplate = ReceiptTemplate.MODERN,
@@ -154,6 +186,15 @@ data class AppState(
     val signature: List<Stroke> = emptyList(),
     val signatureImage: String? = null,
     val showReceiptFooter: Boolean = true,
+    /**
+     * The optional "Made with URbill" mark at the bottom of a receipt. It is on by default for a
+     * new install and for existing installs that never saved the field, and the owner can turn it
+     * off without paying or signing in. It is not a bill snapshot: like the theme and the paper
+     * size it is a display preference, and changing it never rewrites a saved bill.
+     */
+    val showWatermark: Boolean = true,
+    /** Recently used product emoji marks, newest first. Bundled only, never downloaded. */
+    val recentEmojis: List<String> = emptyList(),
     val billPrefix: String = "MS-",
     @Transient val billSeq: Long = 1049,
     val thanks: String = "Thank you! Visit again.",
@@ -242,8 +283,32 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             Money.setActive(value.currency, value.language)
         }
 
-    var stack by mutableStateOf<List<Route>>(emptyList())
-    var sheet by mutableStateOf<SheetRoute?>(null)
+    var editor by mutableStateOf<ProductEditorSession?>(null)
+        private set
+    private var routes by mutableStateOf<List<Route>>(emptyList(), androidx.compose.runtime.referentialEqualityPolicy())
+    var stack: List<Route>
+        get() = routes
+        private set(value) {
+            val next = value.filterIsInstance<Route.Editor>().lastOrNull()
+            val session = editor
+            if (routes.lastOrNull() !== value.lastOrNull()) session?.imageRequest = null
+            if (session?.route !== next) {
+                session?.let { discardFiles(it) }
+                editor = next?.let { ProductEditorSession(it, state) }
+            } else if (routes.lastOrNull() == Route.Crop && Route.Crop !in value && session != null) {
+                val crop = session.crop
+                session.crop = null
+                if (crop != null && !crop.busy) discardSource(session, crop.source)
+            }
+            routes = value
+        }
+    private var activeSheet by mutableStateOf<SheetRoute?>(null)
+    var sheet: SheetRoute?
+        get() = activeSheet
+        set(value) {
+            if (activeSheet !== value) editor?.imageRequest = null
+            activeSheet = value
+        }
     var dialog by mutableStateOf<DialogRoute?>(null)
     var snack by mutableStateOf<Snack?>(null)
     var tutorial by mutableStateOf<String?>(null)
@@ -279,9 +344,6 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     var shareState by mutableStateOf("idle")
     var shareProgress by mutableStateOf(0)
     var taxEditing by mutableStateOf(false)
-    var draft by mutableStateOf<Product?>(null)
-    var draftIsNew by mutableStateOf(false)
-    var pendingBarcode by mutableStateOf<String?>(null)
     var barcodeAssignMode by mutableStateOf(false)
 
     var announcements by mutableStateOf<List<Announcement>>(emptyList())
@@ -334,7 +396,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             result.onSuccess { fresh ->
                 announcements = fresh
                 AnnouncementNotifier.notifyNew(context, fresh.filter { it.id !in before }, state)
-                if (force) toast("Announcements updated")
+                // No routine "Announcements updated" toast: a successful background refresh is
+                // not news, and the old message appeared over the cart bar. Real errors still
+                // reach the owner through the announcement screen.
             }.onFailure { failure ->
                 if (force) toast(failure.message ?: "Announcements could not be refreshed")
             }
@@ -371,9 +435,6 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             require(old.currency == next.currency || (!old.hasPricedDraft && !next.hasPricedDraft))
             next.totals
             require(next.cart.all { it.qtyMilli in 1..Qty.MAX_MILLI })
-            require(next.cart.map { it.productId in next.demoProducts }.distinct().size <= 1) {
-                "Keep demo and real items in separate bills"
-            }
         } catch (e: IllegalArgumentException) {
             toast(e.message ?: "Invalid amount")
             return
@@ -411,6 +472,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         if (tutorialActive && (route == Route.Upi || route is Route.HistExport || route == Route.HistImport ||
             route == Route.ProductIO || route is Route.Scanner || route == Route.Signature || route == Route.Gallery ||
             route is Route.Settings && route.page !in setOf("home", "set-backup", "set-charges"))) return
+        if (route is Route.Editor && editor != null) return
         stack = stack + route
         sheet = null
         dialog = null
@@ -424,6 +486,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
     }
 
     fun pop() {
+        if (saving && editor != null) return
         if (stack.isNotEmpty()) stack = stack.dropLast(1)
         sheet = null
         dialog = null
@@ -478,6 +541,7 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /** Android back: selection, dialog, sheet, search, stack, then Billing. */
     fun back(): Boolean {
+        if (saving && editor != null) return true
         if (selecting) {
             clearSelection()
             return true
@@ -636,6 +700,9 @@ class AppStore(app: Application) : AndroidViewModel(app) {
 
     /* ---------------- checkout ---------------- */
 
+    /** A checkout waiting for the owner to confirm that sample products become real products. */
+    private var pendingSampleCheckout: Pair<PayMethod, Boolean>? = null
+
     fun complete(method: PayMethod, manualConfirm: Boolean = false) {
         val s = state
         if (s.cart.isEmpty() || (method == PayMethod.UPI && (!s.currency.isRupee || tutorialActive))) return
@@ -663,14 +730,52 @@ class AppStore(app: Application) : AndroidViewModel(app) {
             dialog = null
             return
         }
-        commit({ repository.recordSale(it, method, manualConfirm) }) {
-            noteTutorialAction("checkout.complete")
-            qrVisible = false
-            snack = null
-            stack = listOf(Route.Complete(requireNotNull(state.lastBill)))
-            sheet = null
-            dialog = null
+        // A sample product is never silently billed as a real sale. Ask first; the dialog either
+        // cancels without touching anything or converts the samples and records the bill.
+        val samples = s.cart.filter { !it.isTemporary && it.productId in s.demoProducts }
+            .mapTo(hashSetOf()) { it.productId }
+        if (samples.isNotEmpty()) {
+            pendingSampleCheckout = method to manualConfirm
+            openDialog(DialogRoute.SampleCheckout)
+            return
         }
+        commit({ repository.recordSale(it, method, manualConfirm) }) { afterSale() }
+    }
+
+    private fun afterSale() {
+        noteTutorialAction("checkout.complete")
+        qrVisible = false
+        snack = null
+        stack = listOf(Route.Complete(requireNotNull(state.lastBill)))
+        sheet = null
+        dialog = null
+    }
+
+    /** Closes the sample confirmation without converting or billing anything. */
+    fun cancelSampleCheckout() {
+        pendingSampleCheckout = null
+        dialog = null
+    }
+
+    /**
+     * Confirms that the sample products in the cart become the owner's own products. The Demo
+     * badge is removed in the same transaction that records the sale, so the bill is a real bill
+     * and a failure leaves both the products and the bill untouched.
+     */
+    fun confirmSampleCheckout() {
+        val pending = pendingSampleCheckout ?: return
+        pendingSampleCheckout = null
+        dialog = null
+        val s = state
+        val samples = s.cart.filter { !it.isTemporary && it.productId in s.demoProducts }
+            .mapTo(hashSetOf()) { it.productId }
+        if (samples.isEmpty()) {
+            complete(pending.first, pending.second)
+            return
+        }
+        commit({
+            repository.recordSale(it, pending.first, pending.second, convertSampleIds = samples)
+        }) { afterSale() }
     }
 
     fun newBill() {
@@ -838,37 +943,192 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         toast("Previous registration assigned")
     }
 
-    /* ---------------- demo data ---------------- */
+    /* ---------------- products ---------------- */
 
-    fun clearDemoData() {
-        commit({ repository.clearDemo(it) }) {
-            tab("billing")
-            toast("Demo data cleared")
+    fun acceptBarcode(session: ProductEditorSession, scanner: Route.Scanner, code: String): Boolean {
+        if (editor !== session || stack.lastOrNull() !== scanner || scanner.mode != "assign") return false
+        pop()
+        if (state.products.any { it.id != session.draft.id && code in it.barcodes }) {
+            session.dupCode = code
+            return false
+        }
+        session.patch { it.copy(barcodes = (it.barcodes + code).distinct()) }
+        return true
+    }
+
+    private fun canPick(session: ProductEditorSession) =
+        session === editor && !saving && !session.picking &&
+            (stack.lastOrNull() === session.route || stack.lastOrNull() == Route.Gallery)
+
+    fun pickProductPhoto(session: ProductEditorSession, uri: Uri) {
+        requestImage(session) {
+            importProductImage(getApplication(), uri, session.filePrefix)?.let { RemoteImage.Saved(it) }
+                ?: RemoteImage.Failed("Could not read that picture")
         }
     }
 
-    /* ---------------- products ---------------- */
+    fun downloadProductPhoto(session: ProductEditorSession) {
+        val address = session.imageUrl
+        requestImage(session) { fetchImageToStorage(getApplication(), address, session.filePrefix) }
+    }
+
+    /** Only accept a new file from this request, in the same editor and originating route/sheet. */
+    internal fun requestImage(session: ProductEditorSession, load: () -> RemoteImage) {
+        if (!canPick(session)) return
+        val request = Any()
+        session.imageRequest = request
+        session.imageError = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { load() }
+            if (editor !== session || session.imageRequest !== request) {
+                if (result is RemoteImage.Saved) discardSource(session, result.name)
+                return@launch
+            }
+            session.imageRequest = null
+            when (result) {
+                is RemoteImage.Saved -> openProductCrop(session, result.name)
+                is RemoteImage.Failed -> if (sheet is SheetRoute.ImageUrl) session.imageError = result.reason
+                    else toast(result.reason)
+            }
+        }
+    }
+
+    fun openProductCrop(session: ProductEditorSession, source: String) {
+        if (!canPick(session)) return
+        session.crop = ProductCrop(source)
+        if (stack.lastOrNull() == Route.Gallery) replace(Route.Crop) else push(Route.Crop)
+    }
+
+    fun finishProductCrop(session: ProductEditorSession, crop: ProductCrop) {
+        if (session !== editor || crop !== session.crop || crop.busy || stack.lastOrNull() != Route.Crop) return
+        crop.busy = true
+        val angle = crop.rotation
+        val zoom = crop.zoom
+        val x = crop.offX
+        val y = crop.offY
+        viewModelScope.launch {
+            val (name, preview) = withContext(Dispatchers.IO) {
+                val saved = saveSquareCrop(getApplication(), crop.source, angle, zoom, x, y, 1f,
+                    prefix = session.filePrefix)
+                saved to loadStoredImage(getApplication(), saved, 384)
+            }
+            crop.busy = false
+            if (session !== editor || crop !== session.crop || stack.lastOrNull() != Route.Crop) {
+                discardSource(session, name)
+                discardSource(session, crop.source)
+                return@launch
+            }
+            if (name == null || preview == null || preview.width != preview.height) {
+                discardSource(session, name)
+                toast("Could not crop that picture")
+                return@launch
+            }
+            val old = session.photo
+            session.chooseMark(Visual("image", name), preview)
+            discardSource(session, old)
+            pop()
+        }
+    }
+
+    /** The crop may be borrowing a saved gallery picture, or recropping the current draft. */
+    private fun discardSource(session: ProductEditorSession, name: String?) {
+        if (name == null || !name.startsWith(session.filePrefix) || name == session.photo) return
+        deleteStoredImage(getApplication(), name)
+    }
+
+    private fun discardFiles(session: ProductEditorSession) {
+        val prefix = session.filePrefix
+        val writing = session.crop?.takeIf { it.busy }?.source
+        val app = getApplication<Application>()
+        val kept = session.committingPhoto
+        viewModelScope.launch(Dispatchers.IO) {
+            app.filesDir.listFiles()?.filter { it.name.startsWith(prefix) && it.name != kept && it.name != writing }
+                ?.forEach { deleteStoredImage(app, it.name) }
+        }
+    }
+
+    private fun AppState.withProduct(p: Product): AppState {
+        val existing = products.firstOrNull { it.id == p.id }
+        val editedSample = existing != null && existing != p && p.id in demoProducts
+        return copy(
+            products = if (existing == null) listOf(p) + products else products.map { if (it.id == p.id) p else it },
+            demoProducts = if (editedSample) demoProducts - p.id else demoProducts
+        )
+    }
+
+    private fun barcodeConflict(p: Product): Boolean {
+        val duplicate = state.products.any { other -> other.id != p.id && other.barcodes.any { it in p.barcodes } }
+        if (duplicate) toast("Barcode already assigned")
+        return duplicate
+    }
 
     fun saveProduct(p: Product): Boolean {
-        if (state.products.any { other -> other.id != p.id && other.barcodes.any { it in p.barcodes } }) {
-            toast("Barcode already assigned")
-            return false
-        }
-        set { s ->
-            s.copy(products = if (s.products.any { it.id == p.id }) s.products.map { if (it.id == p.id) p else it } else listOf(p) + s.products)
-        }
+        if (barcodeConflict(p)) return false
+        set { it.withProduct(p) }
         return state.products.any { it == p }
     }
 
-    fun deleteProduct(id: String) {
-        if (state.cart.any { it.productId == id }) return toast("Remove this item from the bill first")
-        val photo = state.products.firstOrNull { it.id == id }?.visual?.takeIf { it.kind == "image" }?.value
-        set { s -> s.copy(products = s.products.filter { it.id != id }) }
-        // The picture is only removed once nothing else points at it.
-        if (photo != null && state.products.none { it.visual.kind == "image" && it.visual.value == photo }) {
-            com.snsr.urbill.data.deleteStoredImage(getApplication(), photo)
+    /** Do not close the form or acknowledge a save until its database write has completed. */
+    fun saveEditor(session: ProductEditorSession) {
+        if (session !== editor || stack.lastOrNull() !== session.route || session.picking ||
+            loading || saving || storageError != null) return
+        val product = session.product { toast(it) } ?: return
+        if (barcodeConflict(product)) return
+        if (practiceBase != null) {
+            if (saveProduct(product)) pop()
+            return
         }
-        toast("Product deleted")
+        val before = state
+        val after = before.withProduct(product).copy(revision = before.revision + 1)
+        enqueue(financial = true) {
+            val photo = session.photo
+            if (photo != null && photo.startsWith(session.filePrefix)) {
+                val readable = withContext(Dispatchers.IO) {
+                    loadStoredImage(getApplication(), photo, 128)?.also { it.recycle() } != null
+                }
+                if (!readable) {
+                    toast("Could not read that picture")
+                    return@enqueue
+                }
+                // Room may have committed even if the subsequent DataStore write fails.
+                // Leave uncertain files for reference-checked recovery on the next process start.
+                session.committingPhoto = photo
+            }
+            repository.save(before, after)
+            state = after
+            if (editor === session) {
+                stack = stack.dropLast(1)
+                toast("${product.name} saved")
+            }
+        }
+    }
+
+    fun deleteProduct(id: String) {
+        deleteProducts(setOf(id))
+    }
+
+    /**
+     * Deletes products in one save. Old bills keep their line snapshots, the ledger and stock
+     * history are untouched, and a picture is removed only when nothing points at it any more.
+     * Returns how many products were deleted, or 0 when the action was refused.
+     */
+    fun deleteProducts(ids: Set<String>): Int {
+        if (ids.isEmpty()) return 0
+        val targets = state.products.filter { it.id in ids }
+        if (targets.isEmpty()) return 0
+        val inCart = targets.filter { p -> state.cart.any { it.productId == p.id } }
+        if (inCart.isNotEmpty()) {
+            toast(if (inCart.size == 1) "Remove ${inCart.first().name} from the bill first" else "Remove the selected items from the bill first")
+            return 0
+        }
+        // Removed samples leave the provenance set with the product, so no stale demo id remains.
+        set { s -> s.copy(products = s.products.filter { it.id !in ids }, demoProducts = s.demoProducts - ids) }
+        if (state.products.any { it.id in ids }) {
+            toast("Could not delete products. Try again.")
+            return 0
+        }
+        toast(if (targets.size == 1) "Product deleted" else "${targets.size} products deleted")
+        return targets.size
     }
 
     fun duplicateProduct(p: Product) {
@@ -877,9 +1137,35 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         toast("${p.name} duplicated")
     }
 
-    fun archiveProduct(id: String, archived: Boolean) {
-        set { s -> s.copy(products = s.products.map { if (it.id == id) it.copy(archived = archived) else it }) }
-        toast(if (archived) "Product archived" else "Product restored")
+    /**
+     * Hides or unhides products (the existing archived flag) in one save. Hidden products stay in
+     * Items and in every old bill; they only leave the Billing catalogue. Returns how many rows
+     * actually changed, or 0 when nothing changed.
+     */
+    fun setProductsHidden(ids: Set<String>, hidden: Boolean): Int {
+        if (ids.isEmpty()) return 0
+        val targets = state.products.filter { it.id in ids && it.archived != hidden }
+        if (targets.isEmpty()) return 0
+        val targetIds = targets.mapTo(hashSetOf()) { it.id }
+        set { s -> s.copy(products = s.products.map { if (it.id in ids) it.copy(archived = hidden) else it }) }
+        val changed = state.products.count { it.id in targetIds && it.archived == hidden }
+        if (changed == 0) {
+            toast("Could not update products. Try again.")
+            return 0
+        }
+        toast(
+            when {
+                changed == 1 && hidden -> "Product hidden"
+                changed == 1 -> "Product unhidden"
+                hidden -> "$changed products hidden"
+                else -> "$changed products unhidden"
+            }
+        )
+        return changed
+    }
+
+    fun setProductHidden(id: String, hidden: Boolean) {
+        setProductsHidden(setOf(id), hidden)
     }
 
     /* ---------------- categories ---------------- */
@@ -972,7 +1258,16 @@ class AppStore(app: Application) : AndroidViewModel(app) {
      * it away.
      */
     fun startTutorial(id: String) {
-        if (loading || saving || storageError != null || TUTORIALS.none { it.id == id }) return
+        if (loading || saving || storageError != null) return
+        launchTutorial(id)
+    }
+
+    /**
+     * Opens a tour from a state that is already loaded. Used by [startTutorial] and by the
+     * first-launch flow, whose commit callback runs before the saving flag is cleared.
+     */
+    private fun launchTutorial(id: String) {
+        if (TUTORIALS.none { it.id == id }) return
         if (tutorial == null) {
             tutorialBaseTab = activeTab
             tutorialBaseStack = stack
@@ -985,6 +1280,18 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         tutorialActionMark = 0
         sheet = null
         dialog = null
+    }
+
+    /**
+     * Offers the short Hide and unhide tour once, the first time the owner opens Items with a
+     * product. It runs on the isolated practice catalogue and returns to the Items tab.
+     */
+    fun offerHideTutorial() {
+        val s = state
+        if (s.hideTourOffered || tutorialActive || loading || saving || storageError != null) return
+        if (s.products.isEmpty() || s.tutorialPractice) return
+        set { it.copy(hideTourOffered = true) }
+        startTutorial("hide")
     }
 
     /** Moves the tour to a step, keeping the launch point for the eventual exit. */
@@ -1088,6 +1395,13 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         state = state.resetDraft().copy(lastBill = bill.no, practiceBill = bill)
     }
 
+    /** Makes one practice product hidden so the Hidden filter is reachable in the hide tour. */
+    fun ensurePracticeHidden() {
+        if (practiceBase == null || state.products.any { it.archived }) return
+        val first = state.products.firstOrNull() ?: return
+        set { s -> s.copy(products = s.products.map { if (it.id == first.id) it.copy(archived = true) else it }) }
+    }
+
     /* ---------------- onboarding ---------------- */
 
     fun finishSetup(name: String, address: String, phone: String, gstin: String, logoEmoji: String?) {
@@ -1112,11 +1426,21 @@ class AppStore(app: Application) : AndroidViewModel(app) {
         onboardingStep = 3
     }
 
-    fun startRealBilling(keepSamples: Boolean, demo: Boolean) {
-        commit({ repository.finishSetup(it, keepSamples, demo) }) {
+    /**
+     * Ends a fresh setup. Get started opens Billing with the four sample products; Start tutorial
+     * does the same and immediately plays the first guided tour. The samples are seeded once
+     * here, inside the same committed setup, and a later visit never seeds them again.
+     */
+    fun finishOnboarding(withTutorial: Boolean = false) {
+        if (saving || loading || storageError != null) return
+        commit({ repository.finishSetup(it) }) {
             onboardingStep = 4
+            if (withTutorial) launchTutorial("billing")
         }
     }
+
+    /** Kept for old callers: finishes setup with the four samples and no tutorial. */
+    fun finishSetupNow() = finishOnboarding(false)
 
     fun resetTutorials() {
         set { it.copy(tutorialsSeen = emptyList()) }

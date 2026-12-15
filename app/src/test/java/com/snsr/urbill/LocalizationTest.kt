@@ -12,6 +12,7 @@ import org.robolectric.Robolectric
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,6 +46,11 @@ class LocalizationTest {
             val currency = localized.getString(R.string.s8_billing_currency)
             assertEquals(language == "en", temporary == "Temporary Item")
             assertEquals(language == "en", currency == "Billing currency")
+            // Section 12 labels are translated in every language folder, not left as fallback English.
+            assertEquals("s12_get_started for $language", language == "en", localized.getString(R.string.s12_get_started) == "Get started")
+            assertEquals("s12_hidden for $language", language == "en", localized.getString(R.string.s12_hidden) == "Hidden")
+            assertEquals("s12_share_urbill for $language", language == "en", localized.getString(R.string.s12_share_urbill) == "Share URbill")
+            assertTrue("s12_country_code for $language", localized.getString(R.string.s12_country_code).isNotBlank())
             assertEquals(language == "ar", localized.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
             assertEquals("t_settings for $language", null != localized.getString(R.string.t_settings), true)
         }

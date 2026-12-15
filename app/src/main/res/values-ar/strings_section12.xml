@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">أنت مستعد</string>
+    <string name="s12_four_samples" formatted="false">أربعة منتجات تجريبية جاهزة</string>
+    <string name="s12_sample_note" formatted="false">عدّل منتجاً تجريبياً ليصبح منتجك. تختفي شارة Demo بعد حفظ التغييرات.</string>
+    <string name="s12_get_started" formatted="false">ابدأ الآن</string>
+    <string name="s12_start_tutorial" formatted="false">ابدأ الجولة</string>
+    <string name="s12_hide_tour_title" formatted="false">إخفاء المنتجات وإظهارها</string>
+    <string name="s12_hide_tour_sub" formatted="false">أبقِ المنتج خارج الفوترة دون حذفه.</string>
+    <string name="s12_hide_step1_title" formatted="false">افتح قائمة المنتج</string>
+    <string name="s12_hide_step1_body" formatted="false">اضغط ⋮ على المنتج لرؤية إجراءاته.</string>
+    <string name="s12_hide_step2_title" formatted="false">إخفاء من الفوترة</string>
+    <string name="s12_hide_step2_body" formatted="false">اضغط Hide. يغادر المنتج الفوترة لكنه يبقى في Items والفواتير القديمة.</string>
+    <string name="s12_hide_step3_title" formatted="false">المنتجات المخفية</string>
+    <string name="s12_hide_step3_body" formatted="false">افتح Hidden لرؤيته مجدداً. اضغط ⋮ ثم Unhide لإعادته.</string>
+    <string name="s12_hide" formatted="false">إخفاء</string>
+    <string name="s12_unhide" formatted="false">إظهار</string>
+    <string name="s12_hidden" formatted="false">مخفي</string>
+    <string name="s12_hide_product" formatted="false">إخفاء المنتج</string>
+    <string name="s12_unhide_product" formatted="false">إظهار المنتج</string>
+    <string name="s12_hide_sub" formatted="false">إخفاء من الفوترة مع البقاء في الفواتير القديمة وItems</string>
+    <string name="s12_unhide_sub" formatted="false">العودة إلى قائمة الفوترة</string>
+    <string name="s12_select_all" formatted="false">تحديد الكل</string>
+    <string name="s12_clear_search" formatted="false">مسح البحث</string>
+    <string name="s12_no_matches" formatted="false">لا توجد نتائج</string>
+    <string name="s12_no_hidden" formatted="false">لا توجد منتجات مخفية</string>
+    <string name="s12_no_category" formatted="false">لا توجد منتجات في هذه الفئة</string>
+    <string name="s12_no_products" formatted="false">لا توجد منتجات بعد</string>
+    <string name="s12_add_first" formatted="false">أضف منتجاً لبدء الفوترة.</string>
+    <string name="s12_add_category" formatted="false">أضف منتجاً أو اختر فئة أخرى.</string>
+    <string name="s12_hidden_hint" formatted="false">اضغط ⋮ على المنتج واختر Hide لإبقائه خارج الفوترة.</string>
+    <string name="s12_items_hint" formatted="false">اضغط منتجاً للتعديل. اضغط مطولاً للتحديد والإخفاء أو الإظهار أو الحذف.</string>
+    <string name="s12_delete_cart" formatted="false">بعض هذه المنتجات في الفاتورة المفتوحة. أزلها من الفاتورة أولاً ثم احذفها.</string>
+    <string name="s12_delete_note" formatted="false">تحتفظ الفواتير القديمة بسطورها. تخرج المنتجات من Items والفوترة.</string>
+    <string name="s12_unhide_add" formatted="false">أظهر وأضف</string>
+    <string name="s12_convert_title" formatted="false">تحويل المنتجات التجريبية وإصدار فاتورة؟</string>
+    <string name="s12_convert_body" formatted="false">تحتوي هذه الفاتورة على منتجات تجريبية. التأكيد يزيل شارة Demo ويحفظها كفاتورة حقيقية. ستُحتسب في المخزون والمبيعات والتقارير.</string>
+    <string name="s12_convert_note" formatted="false">المنتجات التجريبية غير الموجودة في هذه الفاتورة تبقى تجريبية.</string>
+    <string name="s12_convert_cta" formatted="false">حوّل وأصدر الفاتورة</string>
+    <string name="s12_sample_checkout_note" formatted="false">تصبح المنتجات التجريبية في هذه الفاتورة منتجاتك عند تأكيد الدفع.</string>
+    <string name="s12_temp_sub" formatted="false">لهذه الفاتورة فقط. المخزون لا يتغير.</string>
+    <string name="s12_temp_note" formatted="false">لهذه الفاتورة فقط. المخزون لا يتغير. الربح غير معروف دون سعر التكلفة.</string>
+    <string name="s12_err_name" formatted="false">أدخل اسم الصنف</string>
+    <string name="s12_err_unit" formatted="false">أدخل اسم الوحدة</string>
+    <string name="s12_err_qty" formatted="false">أدخل كمية أكبر من 0</string>
+    <string name="s12_err_whole" formatted="false">استخدم أرقاماً صحيحة لهذه الوحدة</string>
+    <string name="s12_err_rate" formatted="false">أدخل السعر</string>
+    <string name="s12_err_rate_valid" formatted="false">أدخل سعراً صالحاً أكبر من 0</string>
+    <string name="s12_err_total" formatted="false">أدخل المبلغ النهائي الذي يدفعه العميل</string>
+    <string name="s12_country_code" formatted="false">رمز اتصال الدولة</string>
+    <string name="s12_use_custom_code" formatted="false">استخدم رمز اتصال مخصصاً</string>
+    <string name="s12_use_custom_currency" formatted="false">استخدم عملة مخصصة</string>
+    <string name="s12_err_calling_code" formatted="false">أدخل رمز اتصال دون صفر بادئ.</string>
+    <string name="s12_err_currency" formatted="false">تحقق من رمز العملة ورمزها.</string>
+    <string name="s12_err_country" formatted="false">أدخل اسم الدولة.</string>
+    <string name="s12_err_open_bill" formatted="false">أكمل الفاتورة المفتوحة أو امسحها أولاً.</string>
+    <string name="s12_custom_currency" formatted="false">عملة مخصصة</string>
+    <string name="s12_currency_code" formatted="false">رمز العملة</string>
+    <string name="s12_currency_symbol" formatted="false">علامة العملة</string>
+    <string name="s12_decimals" formatted="false">المنازل العشرية</string>
+    <string name="s12_share_urbill" formatted="false">شارك URbill</string>
+    <string name="s12_share_sub" formatted="false">الملصق والنص للأصدقاء</string>
+    <string name="s12_share_sheet_sub" formatted="false">الملصق والنص. لا توجد بيانات أعمال.</string>
+    <string name="s12_poster_preview" formatted="false">معاينة الملصق</string>
+    <string name="s12_caption" formatted="false">النص</string>
+    <string name="s12_share_poster" formatted="false">شارك الملصق</string>
+    <string name="s12_copy_caption" formatted="false">انسخ النص</string>
+    <string name="s12_share_text_only" formatted="false">شارك النص فقط</string>
+    <string name="s12_caption_copied" formatted="false">تم نسخ النص</string>
+    <string name="s12_poster_error" formatted="false">تعذر تجهيز الملصق.</string>
+    <string name="s12_no_poster_target" formatted="false">لا يوجد تطبيق يستقبل الملصق. انسخ النص أو شارك النص فقط.</string>
+    <string name="s12_no_text_target" formatted="false">لا يوجد تطبيق يستقبل النص.</string>
+    <string name="s12_share_note" formatted="false">بعض التطبيقات تشارك الصورة فقط وتتجاهل النص. نسخ النص متاح دائماً. لا يرسل URbill أي بيانات شخصية أو تجارية مع هذه المشاركة.</string>
+</resources>

@@ -93,7 +93,10 @@ fun AppRoot(store: AppStore) {
                 }
                 !introDone.value -> UrbillAnimatedIntro(
                     onAnimationFinished = { introDone.value = true },
-                    reducedMotion = reducedMotion
+                    reducedMotion = reducedMotion,
+                    // Continue from the settled logo frame, the same shape and size as the
+                    // Android 12+ system splash, so the handover has no scale or mask jump.
+                    startProgress = INTRO_START_PROGRESS
                 )
                 store.loading -> UrbillIntroFrame(1f)
                 !s.setupDone || store.onboardingStep < 4 -> OnboardingHost(store)
@@ -112,7 +115,9 @@ fun AppRoot(store: AppStore) {
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
                         .imePadding()
-                        .padding(horizontal = 14.dp, vertical = 92.dp)
+                        // Above the cart bar, the View Bill button and the bottom navigation, so
+                        // a temporary message never covers the action the owner needs next.
+                        .padding(horizontal = 14.dp, vertical = 112.dp)
                 ) {
                     SnackbarBar(
                         message = snack.msg,
@@ -179,11 +184,19 @@ fun MainHost(store: AppStore) {
                     }
                 }
             } else {
-                RouteHost(store, route)
+                // Each pushed route keeps its own saveable state (scroll position, open fields) under
+                // a stable key. Without this, opening a nested Settings page disposed the parent's
+                // scroll state and Back returned to the top of a long list.
+                val session = store.editor
+                if (session != null) {
+                    // Editor state lives in the ViewModel. Never reuse another visit's picker key.
+                    key(session.id, route) { RouteHost(store, route) }
+                } else {
+                    tabStates.SaveableStateProvider("route:${store.stack.size}:$route") {
+                        RouteHost(store, route)
+                    }
+                }
             }
-        }
-        if (store.state.sampleMode) {
-            DemoStrip(store)
         }
         if (onTab) {
             BottomNav(
@@ -203,23 +216,6 @@ fun MainHost(store: AppStore) {
     }
 }
 
-/**
- * The demo action has its own strip in the app shell. It never covers a form,
- * a footer button or the navigation bar.
- */
-@Composable
-private fun DemoStrip(store: AppStore) {
-    val c = U
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(c.bg)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        DemoFab(onClick = { store.openDialog(DialogRoute.ClearDemo) }, modifier = Modifier.fillMaxWidth())
-    }
-}
-
 @Composable
 fun RouteHost(store: AppStore, route: Route) {
     when (route) {
@@ -229,7 +225,7 @@ fun RouteHost(store: AppStore, route: Route) {
         is Route.Complete -> CompleteScreen(store, route.no)
         is Route.Receipt -> ReceiptScreen(store, route.no)
         is Route.BillDetail -> BillDetailScreen(store, route.no)
-        is Route.Editor -> ProductEditorScreen(store, route.productId, route.name)
+        is Route.Editor -> ProductEditorScreen(store)
         is Route.Gallery -> GalleryScreen(store)
         is Route.Crop -> CropScreen(store)
         is Route.Scanner -> ScannerScreen(store, route.mode)

@@ -59,6 +59,27 @@ object ReceiptShare {
         ShareResult.Failed("Could not save the receipt to that folder.")
     }
 
+    /**
+     * Opens the finished PDF in a real viewer, with zoom, scroll and multipage support.
+     *
+     * The file is handed over as a content URI with a read grant, so no `file://` path leaks and
+     * the viewer can follow the link annotation on the receipt mark. The file stays in the app's
+     * private receipts folder, so it is not deleted while the viewer still has it open.
+     */
+    fun viewPdf(context: Context, file: File): ShareResult = try {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uriFor(context, file), "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        ShareResult.Opened
+    } catch (e: ActivityNotFoundException) {
+        ShareResult.Unavailable("No app on this phone can open a PDF. Install a PDF viewer or use Save PDF.")
+    } catch (e: Exception) {
+        ShareResult.Failed("Could not open the receipt PDF.")
+    }
+
     /** Opens the system share sheet with the PDF attached. */
     fun sharePdf(context: Context, file: File, title: String): ShareResult = try {
         val intent = Intent(Intent.ACTION_SEND).apply {

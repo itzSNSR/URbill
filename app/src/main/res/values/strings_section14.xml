@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">Product photo</string>
+    <string name="s14_add_picture">Add a picture of your product</string>
+    <string name="s14_replace_photo">Replace photo</string>
+    <string name="s14_remove_photo">Remove photo</string>
+    <string name="s14_remove_mark">Remove mark</string>
+    <string name="s14_saved_image">Saved image</string>
+    <string name="s14_rotate_left">Rotate left</string>
+    <string name="s14_rotate_right">Rotate right</string>
+    <string name="s14_crop">Crop picture</string>
+    <string name="s14_gesture">Drag to move, pinch to zoom</string>
+    <string name="s14_loading">Loading picture…</string>
+    <string name="s14_saving">Saving…</string>
+    <string name="s14_read_error">Could not read that picture</string>
+    <string name="s14_crop_error">Could not crop that picture</string>
+    <string name="s14_search">Search images</string>
+    <string name="s14_browser">Search in browser</string>
+    <string name="s14_no_browser">No browser available</string>
+    <string name="s14_hint">Paste an HTTPS image link. The photo stays available offline.</string>
+    <string name="s14_use_image">Use image</string>
+    <string name="s14_downloading">Downloading…</string>
+    <string name="s14_folder">Choose folder</string>
+    <string name="s14_save_name">Save name</string>
+    <string name="s14_pick_gallery">Pick from gallery</string>
+    <string name="s14_pictures">Pictures</string>
+    <string name="s14_use_picture">Use this picture</string>
+    <string name="s14_in_use">In use</string>
+</resources>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">You\'re ready</string>
+    <string name="s12_four_samples" formatted="false">Four sample products are ready</string>
+    <string name="s12_sample_note" formatted="false">Edit a sample to make it yours. Its Demo badge goes away after you save changes.</string>
+    <string name="s12_get_started" formatted="false">Get started</string>
+    <string name="s12_start_tutorial" formatted="false">Start tutorial</string>
+    <string name="s12_hide_tour_title" formatted="false">Hide and unhide products</string>
+    <string name="s12_hide_tour_sub" formatted="false">Keep a product out of Billing without deleting it.</string>
+    <string name="s12_hide_step1_title" formatted="false">Open the product menu</string>
+    <string name="s12_hide_step1_body" formatted="false">Tap ⋮ on a product to see its actions.</string>
+    <string name="s12_hide_step2_title" formatted="false">Hide from Billing</string>
+    <string name="s12_hide_step2_body" formatted="false">Tap Hide. The product leaves Billing but stays in Items and in old bills.</string>
+    <string name="s12_hide_step3_title" formatted="false">Hidden products</string>
+    <string name="s12_hide_step3_body" formatted="false">Open Hidden to see it again. Tap ⋮ then Unhide to bring it back.</string>
+    <string name="s12_hide" formatted="false">Hide</string>
+    <string name="s12_unhide" formatted="false">Unhide</string>
+    <string name="s12_hidden" formatted="false">Hidden</string>
+    <string name="s12_hide_product" formatted="false">Hide product</string>
+    <string name="s12_unhide_product" formatted="false">Unhide product</string>
+    <string name="s12_hide_sub" formatted="false">Hide from billing, keep in old bills and Items</string>
+    <string name="s12_unhide_sub" formatted="false">Return to the billing catalogue</string>
+    <string name="s12_select_all" formatted="false">Select all</string>
+    <string name="s12_clear_search" formatted="false">Clear search</string>
+    <string name="s12_no_matches" formatted="false">No matches</string>
+    <string name="s12_no_hidden" formatted="false">No hidden products</string>
+    <string name="s12_no_category" formatted="false">No products in this category</string>
+    <string name="s12_no_products" formatted="false">No products yet</string>
+    <string name="s12_add_first" formatted="false">Add a product to start billing.</string>
+    <string name="s12_add_category" formatted="false">Add a product or choose another category.</string>
+    <string name="s12_hidden_hint" formatted="false">Tap ⋮ on a product and choose Hide to keep it out of Billing.</string>
+    <string name="s12_items_hint" formatted="false">Tap a product to edit. Long press to select and hide, unhide or delete.</string>
+    <string name="s12_delete_cart" formatted="false">Some of these products are on the open bill. Remove them from the bill first, then delete.</string>
+    <string name="s12_delete_note" formatted="false">Old bills keep their lines. The products leave Items and Billing.</string>
+    <string name="s12_unhide_add" formatted="false">Unhide and add</string>
+    <string name="s12_convert_title" formatted="false">Convert samples and bill?</string>
+    <string name="s12_convert_body" formatted="false">This bill has sample products. Confirming removes their Demo badge and saves this as a real bill. Stock, sales and reports will include it.</string>
+    <string name="s12_convert_note" formatted="false">Samples not in this bill stay samples.</string>
+    <string name="s12_convert_cta" formatted="false">Convert and bill</string>
+    <string name="s12_sample_checkout_note" formatted="false">Sample products in this bill become your own products when you confirm checkout.</string>
+    <string name="s12_temp_sub" formatted="false">This bill only. Stock remains unchanged.</string>
+    <string name="s12_temp_note" formatted="false">This bill only. Stock remains unchanged. Profit is unknown without a cost price.</string>
+    <string name="s12_err_name" formatted="false">Enter the item name</string>
+    <string name="s12_err_unit" formatted="false">Enter the unit name</string>
+    <string name="s12_err_qty" formatted="false">Enter a quantity above 0</string>
+    <string name="s12_err_whole" formatted="false">Use whole numbers for this unit</string>
+    <string name="s12_err_rate" formatted="false">Enter a rate</string>
+    <string name="s12_err_rate_valid" formatted="false">Enter a valid rate above 0</string>
+    <string name="s12_err_total" formatted="false">Enter the final amount the customer pays</string>
+    <string name="s12_country_code" formatted="false">Country calling code</string>
+    <string name="s12_use_custom_code" formatted="false">Use custom calling code</string>
+    <string name="s12_use_custom_currency" formatted="false">Use custom currency</string>
+    <string name="s12_err_calling_code" formatted="false">Enter a calling code without a leading zero.</string>
+    <string name="s12_err_currency" formatted="false">Check currency code and symbol.</string>
+    <string name="s12_err_country" formatted="false">Enter a country name.</string>
+    <string name="s12_err_open_bill" formatted="false">Finish or clear the open bill first.</string>
+    <string name="s12_custom_currency" formatted="false">Custom currency</string>
+    <string name="s12_currency_code" formatted="false">Currency code</string>
+    <string name="s12_currency_symbol" formatted="false">Currency symbol</string>
+    <string name="s12_decimals" formatted="false">Decimal places</string>
+    <string name="s12_share_urbill" formatted="false">Share URbill</string>
+    <string name="s12_share_sub" formatted="false">Poster and caption for friends</string>
+    <string name="s12_share_sheet_sub" formatted="false">Poster and caption. No business data is included.</string>
+    <string name="s12_poster_preview" formatted="false">Poster preview</string>
+    <string name="s12_caption" formatted="false">Caption</string>
+    <string name="s12_share_poster" formatted="false">Share poster</string>
+    <string name="s12_copy_caption" formatted="false">Copy caption</string>
+    <string name="s12_share_text_only" formatted="false">Share text only</string>
+    <string name="s12_caption_copied" formatted="false">Caption copied</string>
+    <string name="s12_poster_error" formatted="false">Could not prepare the poster.</string>
+    <string name="s12_no_poster_target" formatted="false">No app can receive the poster. Copy the caption or share text only.</string>
+    <string name="s12_no_text_target" formatted="false">No app can receive shared text.</string>
+    <string name="s12_share_note" formatted="false">Some apps share only the picture and ignore the caption. Copy caption is always available. URbill sends no personal or business data with this share.</string>
+</resources>

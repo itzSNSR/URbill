@@ -199,6 +199,32 @@ val TUTORIALS: List<Tutorial> = listOf(
         )
     ),
     Tutorial(
+        id = "hide",
+        title = "Hide and unhide products",
+        subtitle = "Keep a product out of Billing without deleting it.",
+        steps = listOf(
+            TutorialStep(
+                anchor = "items.first",
+                title = "Open the product menu",
+                body = "Tap ⋮ on a product to see its actions.",
+                tab = "items",
+                advance = "action"
+            ),
+            TutorialStep(
+                anchor = "items.menu.hide",
+                title = "Hide from Billing",
+                body = "Tap Hide. The product leaves Billing but stays in Items and in old bills.",
+                tab = "items"
+            ),
+            TutorialStep(
+                anchor = "items.hidden",
+                title = "Hidden products",
+                body = "Open Hidden to see it again. Tap ⋮ then Unhide to bring it back.",
+                tab = "items"
+            )
+        )
+    ),
+    Tutorial(
         id = "charges",
         title = "Taxes and charges",
         subtitle = "Create your own taxes and additional charges.",

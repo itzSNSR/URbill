@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">उत्पाद की फ़ोटो</string>
+    <string name="s14_add_picture">उत्पाद की फ़ोटो जोड़ें</string>
+    <string name="s14_replace_photo">फ़ोटो बदलें</string>
+    <string name="s14_remove_photo">फ़ोटो हटाएँ</string>
+    <string name="s14_remove_mark">चिह्न हटाएँ</string>
+    <string name="s14_saved_image">सहेजी गई छवि</string>
+    <string name="s14_rotate_left">बाएँ घुमाएँ</string>
+    <string name="s14_rotate_right">दाएँ घुमाएँ</string>
+    <string name="s14_crop">फ़ोटो काटें</string>
+    <string name="s14_gesture">खिसकाने के लिए खींचें, ज़ूम के लिए दो उँगलियाँ इस्तेमाल करें</string>
+    <string name="s14_loading">फ़ोटो लोड हो रही है…</string>
+    <string name="s14_saving">सहेज रहे हैं…</string>
+    <string name="s14_read_error">फ़ोटो नहीं खुली</string>
+    <string name="s14_crop_error">फ़ोटो काट नहीं सके</string>
+    <string name="s14_search">छवियाँ खोजें</string>
+    <string name="s14_browser">ब्राउज़र में खोजें</string>
+    <string name="s14_no_browser">ब्राउज़र उपलब्ध नहीं है</string>
+    <string name="s14_hint">HTTPS छवि लिंक चिपकाएँ। फ़ोटो ऑफ़लाइन भी उपलब्ध रहेगी।</string>
+    <string name="s14_use_image">छवि इस्तेमाल करें</string>
+    <string name="s14_downloading">डाउनलोड हो रहा है…</string>
+    <string name="s14_folder">फ़ोल्डर चुनें</string>
+    <string name="s14_save_name">नाम सहेजें</string>
+    <string name="s14_pick_gallery">गैलरी से चुनें</string>
+    <string name="s14_pictures">छवियाँ</string>
+    <string name="s14_use_picture">यह फ़ोटो इस्तेमाल करें</string>
+    <string name="s14_in_use">इस्तेमाल में है</string>
+</resources>

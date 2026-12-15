@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">మీరు సిద్ధంగా ఉన్నారు</string>
+    <string name="s12_four_samples" formatted="false">నాలుగు నమూనా ఉత్పత్తులు సిద్ధంగా ఉన్నాయి</string>
+    <string name="s12_sample_note" formatted="false">మీవిగా చేయడానికి ఒక నమూనాను సవరించండి. మార్పులు సేవ్ చేసిన తర్వాత Demo బ్యాడ్జ్ తొలగిపోతుంది.</string>
+    <string name="s12_get_started" formatted="false">ప్రారంభించండి</string>
+    <string name="s12_start_tutorial" formatted="false">ట్యుటోరియల్ ప్రారంభించండి</string>
+    <string name="s12_hide_tour_title" formatted="false">ఉత్పత్తులను దాచి చూపించండి</string>
+    <string name="s12_hide_tour_sub" formatted="false">తొలగించకుండా ఉత్పత్తిని బిల్లింగ్ నుండి దూరంగా ఉంచండి.</string>
+    <string name="s12_hide_step1_title" formatted="false">ఉత్పత్తి మెనూ తెరవండి</string>
+    <string name="s12_hide_step1_body" formatted="false">చర్యలు చూడటానికి ఉత్పత్తిపై ⋮ నొక్కండి.</string>
+    <string name="s12_hide_step2_title" formatted="false">బిల్లింగ్ నుండి దాచండి</string>
+    <string name="s12_hide_step2_body" formatted="false">Hide నొక్కండి. ఉత్పత్తి బిల్లింగ్ నుండి వెళుతుంది, కానీ Items మరియు పాత బిల్లుల్లో ఉంటుంది.</string>
+    <string name="s12_hide_step3_title" formatted="false">దాచిన ఉత్పత్తులు</string>
+    <string name="s12_hide_step3_body" formatted="false">మళ్లీ చూడటానికి Hidden తెరవండి. తిరిగి తీసుకురావడానికి ⋮ ఆపై Unhide నొక్కండి.</string>
+    <string name="s12_hide" formatted="false">దాచు</string>
+    <string name="s12_unhide" formatted="false">చూపించు</string>
+    <string name="s12_hidden" formatted="false">దాచినది</string>
+    <string name="s12_hide_product" formatted="false">ఉత్పత్తిని దాచండి</string>
+    <string name="s12_unhide_product" formatted="false">ఉత్పత్తిని చూపించండి</string>
+    <string name="s12_hide_sub" formatted="false">బిల్లింగ్ నుండి దాచి, పాత బిల్లులు మరియు Itemsలో ఉంచండి</string>
+    <string name="s12_unhide_sub" formatted="false">బిల్లింగ్ కేటలాగ్‌కు తిరిగి తీసుకురండి</string>
+    <string name="s12_select_all" formatted="false">అన్నీ ఎంచుకోండి</string>
+    <string name="s12_clear_search" formatted="false">వెతుకుడు తొలగించండి</string>
+    <string name="s12_no_matches" formatted="false">సరిపోలికలు లేవు</string>
+    <string name="s12_no_hidden" formatted="false">దాచిన ఉత్పత్తులు లేవు</string>
+    <string name="s12_no_category" formatted="false">ఈ విభాగంలో ఉత్పత్తులు లేవు</string>
+    <string name="s12_no_products" formatted="false">ఇంకా ఉత్పత్తులు లేవు</string>
+    <string name="s12_add_first" formatted="false">బిల్లింగ్ ప్రారంభించడానికి ఉత్పత్తి జోడించండి.</string>
+    <string name="s12_add_category" formatted="false">ఉత్పత్తి జోడించండి లేదా మరో విభాగం ఎంచుకోండి.</string>
+    <string name="s12_hidden_hint" formatted="false">బిల్లింగ్ నుండి దాచడానికి ఉత్పత్తిపై ⋮ నొక్కి Hide ఎంచుకోండి.</string>
+    <string name="s12_items_hint" formatted="false">సవరించడానికి ఉత్పత్తిపై నొక్కండి. ఎంచుకోవడానికి, దాచడానికి, చూపడానికి లేదా తొలగించడానికి దీర్ఘంగా నొక్కండి.</string>
+    <string name="s12_delete_cart" formatted="false">ఈ ఉత్పత్తుల్లో కొన్ని తెరిచిన బిల్లులో ఉన్నాయి. మొదట బిల్లు నుండి తొలగించి, తర్వాత డిలీట్ చేయండి.</string>
+    <string name="s12_delete_note" formatted="false">పాత బిల్లులు తమ లైన్లను ఉంచుకుంటాయి. ఉత్పత్తులు Items మరియు బిల్లింగ్ నుండి వెళతాయి.</string>
+    <string name="s12_unhide_add" formatted="false">చూపించి జోడించు</string>
+    <string name="s12_convert_title" formatted="false">నమూనాలను మీవిగా మార్చి బిల్లు చేయాలా?</string>
+    <string name="s12_convert_body" formatted="false">ఈ బిల్లులో నమూనా ఉత్పత్తులు ఉన్నాయి. నిర్ధారించిన తర్వాత Demo బ్యాడ్జ్ తొలగి ఇది నిజమైన బిల్లుగా సేవ్ అవుతుంది. స్టాక్, విక్రయాలు మరియు నివేదికల్లో ఇది చేరుతుంది.</string>
+    <string name="s12_convert_note" formatted="false">ఈ బిల్లులో లేని నమూనాలు నమూనాలుగానే ఉంటాయి.</string>
+    <string name="s12_convert_cta" formatted="false">మార్చి బిల్లు చేయి</string>
+    <string name="s12_sample_checkout_note" formatted="false">చెక్అవుట్ నిర్ధారించినప్పుడు ఈ బిల్లులోని నమూనా ఉత్పత్తులు మీ స్వంత ఉత్పత్తులవుతాయి.</string>
+    <string name="s12_temp_sub" formatted="false">ఈ బిల్లుకు మాత్రమే. స్టాక్ మారదు.</string>
+    <string name="s12_temp_note" formatted="false">ఈ బిల్లుకు మాత్రమే. స్టాక్ మారదు. ఖర్చు లేకుండా లాభం తెలియదు.</string>
+    <string name="s12_err_name" formatted="false">వస్తువు పేరు నమోదు చేయండి</string>
+    <string name="s12_err_unit" formatted="false">యూనిట్ పేరు నమోదు చేయండి</string>
+    <string name="s12_err_qty" formatted="false">0 కంటే ఎక్కువ పరిమాణం నమోదు చేయండి</string>
+    <string name="s12_err_whole" formatted="false">ఈ యూనిట్‌కు పూర్ణ సంఖ్యలు వాడండి</string>
+    <string name="s12_err_rate" formatted="false">రేటు నమోదు చేయండి</string>
+    <string name="s12_err_rate_valid" formatted="false">0 కంటే ఎక్కువ సరైన రేటు నమోదు చేయండి</string>
+    <string name="s12_err_total" formatted="false">కస్టమర్ చెల్లించే తుది మొత్తం నమోదు చేయండి</string>
+    <string name="s12_country_code" formatted="false">దేశ కాలింగ్ కోడ్</string>
+    <string name="s12_use_custom_code" formatted="false">కస్టమ్ కాలింగ్ కోడ్ వాడండి</string>
+    <string name="s12_use_custom_currency" formatted="false">కస్టమ్ కరెన్సీ వాడండి</string>
+    <string name="s12_err_calling_code" formatted="false">ముందు సున్నా లేని కాలింగ్ కోడ్ నమోదు చేయండి.</string>
+    <string name="s12_err_currency" formatted="false">కరెన్సీ కోడ్ మరియు గుర్తు తనిఖీ చేయండి.</string>
+    <string name="s12_err_country" formatted="false">దేశ పేరు నమోదు చేయండి.</string>
+    <string name="s12_err_open_bill" formatted="false">మొదట తెరిచిన బిల్లు పూర్తి చేయండి లేదా క్లియర్ చేయండి.</string>
+    <string name="s12_custom_currency" formatted="false">కస్టమ్ కరెన్సీ</string>
+    <string name="s12_currency_code" formatted="false">కరెన్సీ కోడ్</string>
+    <string name="s12_currency_symbol" formatted="false">కరెన్సీ గుర్తు</string>
+    <string name="s12_decimals" formatted="false">దశాంశ స్థానాలు</string>
+    <string name="s12_share_urbill" formatted="false">URbill షేర్ చేయండి</string>
+    <string name="s12_share_sub" formatted="false">స్నేహితులకు పోస్టర్ మరియు శీర్షిక</string>
+    <string name="s12_share_sheet_sub" formatted="false">పోస్టర్ మరియు శీర్షిక. వ్యాపార డేటా ఏదీ లేదు.</string>
+    <string name="s12_poster_preview" formatted="false">పోస్టర్ ప్రివ్యూ</string>
+    <string name="s12_caption" formatted="false">శీర్షిక</string>
+    <string name="s12_share_poster" formatted="false">పోస్టర్ షేర్ చేయండి</string>
+    <string name="s12_copy_caption" formatted="false">శీర్షిక కాపీ చేయండి</string>
+    <string name="s12_share_text_only" formatted="false">టెక్స్ట్ మాత్రమే షేర్ చేయండి</string>
+    <string name="s12_caption_copied" formatted="false">శీర్షిక కాపీ అయింది</string>
+    <string name="s12_poster_error" formatted="false">పోస్టర్ సిద్ధం కాలేదు.</string>
+    <string name="s12_no_poster_target" formatted="false">పోస్టర్‌ను స్వీకరించే యాప్ లేదు. శీర్షిక కాపీ చేయండి లేదా టెక్స్ట్ మాత్రమే షేర్ చేయండి.</string>
+    <string name="s12_no_text_target" formatted="false">షేర్ చేసిన టెక్స్ట్‌ను స్వీకరించే యాప్ లేదు.</string>
+    <string name="s12_share_note" formatted="false">కొన్ని యాప్‌లు చిత్రాన్ని మాత్రమే షేర్ చేసి శీర్షికను పట్టించుకోవు. శీర్షిక కాపీ ఎప్పుడూ అందుబాటులో ఉంటుంది. ఈ షేర్‌లో URbill వ్యక్తిగత లేదా వ్యాపార డేటా పంపదు.</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="s14_product_photo">Photo du produit</string>
+    <string name="s14_add_picture">Ajoutez une photo du produit</string>
+    <string name="s14_replace_photo">Remplacer la photo</string>
+    <string name="s14_remove_photo">Retirer la photo</string>
+    <string name="s14_remove_mark">Retirer la marque</string>
+    <string name="s14_saved_image">Image enregistrée</string>
+    <string name="s14_rotate_left">Tourner à gauche</string>
+    <string name="s14_rotate_right">Tourner à droite</string>
+    <string name="s14_crop">Recadrer la photo</string>
+    <string name="s14_gesture">Faites glisser pour déplacer, pincez pour zoomer</string>
+    <string name="s14_loading">Chargement de la photo…</string>
+    <string name="s14_saving">Enregistrement…</string>
+    <string name="s14_read_error">Impossible d’ouvrir la photo</string>
+    <string name="s14_crop_error">Impossible de recadrer la photo</string>
+    <string name="s14_search">Rechercher des images</string>
+    <string name="s14_browser">Rechercher dans le navigateur</string>
+    <string name="s14_no_browser">Aucun navigateur disponible</string>
+    <string name="s14_hint">Collez le lien HTTPS d’une image. La photo restera disponible hors ligne.</string>
+    <string name="s14_use_image">Utiliser l’image</string>
+    <string name="s14_downloading">Téléchargement…</string>
+    <string name="s14_folder">Choisir un dossier</string>
+    <string name="s14_save_name">Enregistrer le nom</string>
+    <string name="s14_pick_gallery">Choisir dans la galerie</string>
+    <string name="s14_pictures">Images</string>
+    <string name="s14_use_picture">Utiliser cette photo</string>
+    <string name="s14_in_use">En cours d’utilisation</string>
+</resources>

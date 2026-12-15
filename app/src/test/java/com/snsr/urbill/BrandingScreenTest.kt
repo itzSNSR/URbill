@@ -44,7 +44,7 @@ class BrandingScreenTest {
             idle(1)
         }
         store.finishSetup("Test Store", "1 Main Road", "+91", "", null)
-        store.startRealBilling(false, false)
+        store.finishOnboarding(false)
         idle()
         return activity to store
     }

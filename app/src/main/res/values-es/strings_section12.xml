@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s12_ready" formatted="false">Ya está todo listo</string>
+    <string name="s12_four_samples" formatted="false">Cuatro productos de muestra están listos</string>
+    <string name="s12_sample_note" formatted="false">Edita una muestra para hacerla tuya. La insignia Demo desaparece al guardar los cambios.</string>
+    <string name="s12_get_started" formatted="false">Empezar</string>
+    <string name="s12_start_tutorial" formatted="false">Iniciar tutorial</string>
+    <string name="s12_hide_tour_title" formatted="false">Ocultar y mostrar productos</string>
+    <string name="s12_hide_tour_sub" formatted="false">Mantén un producto fuera de Facturación sin borrarlo.</string>
+    <string name="s12_hide_step1_title" formatted="false">Abrir el menú del producto</string>
+    <string name="s12_hide_step1_body" formatted="false">Toca ⋮ en un producto para ver sus acciones.</string>
+    <string name="s12_hide_step2_title" formatted="false">Ocultar de Facturación</string>
+    <string name="s12_hide_step2_body" formatted="false">Toca Ocultar. El producto sale de Facturación pero queda en Artículos y en las facturas antiguas.</string>
+    <string name="s12_hide_step3_title" formatted="false">Productos ocultos</string>
+    <string name="s12_hide_step3_body" formatted="false">Abre Ocultos para verlo de nuevo. Toca ⋮ y Mostrar para recuperarlo.</string>
+    <string name="s12_hide" formatted="false">Ocultar</string>
+    <string name="s12_unhide" formatted="false">Mostrar</string>
+    <string name="s12_hidden" formatted="false">Oculto</string>
+    <string name="s12_hide_product" formatted="false">Ocultar producto</string>
+    <string name="s12_unhide_product" formatted="false">Mostrar producto</string>
+    <string name="s12_hide_sub" formatted="false">Ocultar de facturación, conservar en facturas antiguas y Artículos</string>
+    <string name="s12_unhide_sub" formatted="false">Volver al catálogo de facturación</string>
+    <string name="s12_select_all" formatted="false">Seleccionar todo</string>
+    <string name="s12_clear_search" formatted="false">Borrar búsqueda</string>
+    <string name="s12_no_matches" formatted="false">Sin resultados</string>
+    <string name="s12_no_hidden" formatted="false">No hay productos ocultos</string>
+    <string name="s12_no_category" formatted="false">No hay productos en esta categoría</string>
+    <string name="s12_no_products" formatted="false">Aún no hay productos</string>
+    <string name="s12_add_first" formatted="false">Añade un producto para empezar a facturar.</string>
+    <string name="s12_add_category" formatted="false">Añade un producto o elige otra categoría.</string>
+    <string name="s12_hidden_hint" formatted="false">Toca ⋮ en un producto y elige Ocultar para quitarlo de Facturación.</string>
+    <string name="s12_items_hint" formatted="false">Toca un producto para editarlo. Mantén pulsado para seleccionar y ocultar, mostrar o eliminar.</string>
+    <string name="s12_delete_cart" formatted="false">Algunos de estos productos están en la factura abierta. Quítalos de la factura primero y luego elimínalos.</string>
+    <string name="s12_delete_note" formatted="false">Las facturas antiguas conservan sus líneas. Los productos salen de Artículos y Facturación.</string>
+    <string name="s12_unhide_add" formatted="false">Mostrar y añadir</string>
+    <string name="s12_convert_title" formatted="false">¿Convertir las muestras y facturar?</string>
+    <string name="s12_convert_body" formatted="false">Esta factura tiene productos de muestra. Al confirmar se quita su insignia Demo y se guarda como factura real. El stock, las ventas y los informes la incluirán.</string>
+    <string name="s12_convert_note" formatted="false">Las muestras que no están en esta factura siguen siendo muestras.</string>
+    <string name="s12_convert_cta" formatted="false">Convertir y facturar</string>
+    <string name="s12_sample_checkout_note" formatted="false">Los productos de muestra de esta factura pasan a ser tuyos al confirmar el pago.</string>
+    <string name="s12_temp_sub" formatted="false">Solo esta factura. El stock no cambia.</string>
+    <string name="s12_temp_note" formatted="false">Solo esta factura. El stock no cambia. La ganancia no se conoce sin coste.</string>
+    <string name="s12_err_name" formatted="false">Introduce el nombre del artículo</string>
+    <string name="s12_err_unit" formatted="false">Introduce el nombre de la unidad</string>
+    <string name="s12_err_qty" formatted="false">Introduce una cantidad mayor que 0</string>
+    <string name="s12_err_whole" formatted="false">Usa números enteros para esta unidad</string>
+    <string name="s12_err_rate" formatted="false">Introduce el precio</string>
+    <string name="s12_err_rate_valid" formatted="false">Introduce un precio válido mayor que 0</string>
+    <string name="s12_err_total" formatted="false">Introduce el importe final que paga el cliente</string>
+    <string name="s12_country_code" formatted="false">Código de llamada del país</string>
+    <string name="s12_use_custom_code" formatted="false">Usar código de llamada personalizado</string>
+    <string name="s12_use_custom_currency" formatted="false">Usar moneda personalizada</string>
+    <string name="s12_err_calling_code" formatted="false">Introduce un código de llamada sin cero inicial.</string>
+    <string name="s12_err_currency" formatted="false">Revisa el código y el símbolo de la moneda.</string>
+    <string name="s12_err_country" formatted="false">Introduce el nombre del país.</string>
+    <string name="s12_err_open_bill" formatted="false">Termina o borra primero la factura abierta.</string>
+    <string name="s12_custom_currency" formatted="false">Moneda personalizada</string>
+    <string name="s12_currency_code" formatted="false">Código de moneda</string>
+    <string name="s12_currency_symbol" formatted="false">Símbolo de moneda</string>
+    <string name="s12_decimals" formatted="false">Decimales</string>
+    <string name="s12_share_urbill" formatted="false">Compartir URbill</string>
+    <string name="s12_share_sub" formatted="false">Cartel y texto para amigos</string>
+    <string name="s12_share_sheet_sub" formatted="false">Cartel y texto. No se incluyen datos del negocio.</string>
+    <string name="s12_poster_preview" formatted="false">Vista previa del cartel</string>
+    <string name="s12_caption" formatted="false">Texto</string>
+    <string name="s12_share_poster" formatted="false">Compartir cartel</string>
+    <string name="s12_copy_caption" formatted="false">Copiar texto</string>
+    <string name="s12_share_text_only" formatted="false">Compartir solo texto</string>
+    <string name="s12_caption_copied" formatted="false">Texto copiado</string>
+    <string name="s12_poster_error" formatted="false">No se pudo preparar el cartel.</string>
+    <string name="s12_no_poster_target" formatted="false">Ninguna app puede recibir el cartel. Copia el texto o comparte solo el texto.</string>
+    <string name="s12_no_text_target" formatted="false">Ninguna app puede recibir el texto compartido.</string>
+    <string name="s12_share_note" formatted="false">Algunas apps solo comparten la imagen e ignoran el texto. Copiar el texto está siempre disponible. URbill no envía datos personales ni del negocio en este envío.</string>
+</resources>

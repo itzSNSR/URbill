@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
@@ -21,11 +25,13 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
@@ -85,7 +91,7 @@ private fun Page(title: String, sub: String? = null, back: () -> Unit, footer: (
     }
 }
 
-private fun appVersion(context: android.content.Context): Pair<String, Int> {
+internal fun appVersion(context: android.content.Context): Pair<String, Int> {
     return try {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else info.versionCode
@@ -111,13 +117,13 @@ fun SettingsScreen(store: AppStore, page: String) {
         "set-barcode" -> BarcodePage(store)
         "set-payments" -> PaymentsPage(store)
         "set-receipt" -> ReceiptPage(store)
-        "set-printer" -> PrinterPage(store)
         "set-language" -> LanguagePage(store)
         "set-data" -> DataPage(store)
         "set-backup" -> BackupPage(store)
         "set-tutorials" -> TutorialsPage(store)
         "announcements" -> AnnouncementsPage(store)
         "about" -> AboutPage(store)
+        "issue" -> ReportIssuePage(store)
         "update" -> UpdateSettingsPage(store)
         else -> SettingsHome(store)
     }
@@ -175,23 +181,6 @@ fun SettingsHome(store: AppStore) {
                 Icon(Icons.Filled.Storefront, contentDescription = null, tint = c.ink3, modifier = Modifier.size(20.dp))
             }
 
-            if (s.sampleMode) {
-                Row(
-                    Modifier
-                        .padding(top = 12.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(c.warnSoft)
-                        .clickable { store.push(Route.Settings("set-data")) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Filled.Info, contentDescription = null, tint = c.warn, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Text(tr("Samples and demo bills are on. Start real billing in Data & storage."), fontSize = 12.sp, color = c.warn, modifier = Modifier.weight(1f))
-                }
-            }
-
             /*
              * One page for the store's whole identity. The logo and the signature used to sit in
              * three separate places (a row, a bottom sheet and its own screen), which is what made
@@ -221,10 +210,10 @@ fun SettingsHome(store: AppStore) {
             }
 
             Group("Receipt & printing") {
-                RowItem("Receipt templates", "${templateName(s.receiptTemplate)} · ${s.paper.label}", Icons.Filled.ReceiptLong, c.pastel("yellow"), onClick = { store.push(Route.Settings("set-receipt")) }, showDivider = true)
-                RowItem("Printer", if (s.printer.connected) s.printer.name else "Not connected", Icons.Filled.Print, c.pastel("pink"), onClick = { store.push(Route.Settings("set-printer")) }, trailing = {
-                    TagChip(if (s.printer.connected) "Ready" else "Offline", if (s.printer.connected) "green" else "amber")
-                })
+                // There is no separate printer setting: printing lives on the finished receipt, where
+                // Android's own print dialog picks the printer. The old Printer row and its stale
+                // name, paper size and "Ready" badge are gone.
+                RowItem("Receipt templates", "${templateName(s.receiptTemplate)} · ${s.paper.label}", Icons.Filled.ReceiptLong, c.pastel("yellow"), onClick = { store.push(Route.Settings("set-receipt")) })
             }
 
             Group("Language") {
@@ -239,17 +228,18 @@ fun SettingsHome(store: AppStore) {
             Group("Data & storage") {
                 RowItem("Archived bills", "${s.bills.count { it.archived }} archived · counted in statistics", Icons.Filled.Archive, c.pastel("lavender"), onClick = { store.push(Route.Archived) }, showDivider = true)
                 RowItem("Import & export", "Bills, products and reports", Icons.Filled.Download, c.pastel("yellow"), onClick = { store.push(Route.Settings("set-data")) }, showDivider = true)
-                RowItem("Backup & restore", "Last: ${s.lastBackup}", Icons.Filled.Upload, c.pastel("blue"), onClick = { store.push(Route.Settings("set-backup")) })
+                RowItem("Backup & restore", "Last: ${s.lastBackup}", Icons.Filled.Restore, c.pastel("blue"), onClick = { store.push(Route.Settings("set-backup")) })
             }
 
             Group("Help") {
                 RowItem("Tutorials", "${s.tutorialsSeen.size}/${TUTORIALS.size} completed · replay anytime", Icons.Filled.Settings, c.pastel("mint"), onClick = { store.push(Route.Settings("set-tutorials")) }, showDivider = true)
-                RowItem("Quick guide", "A short tour of URbill", Icons.Filled.Info, c.pastel("peach"), onClick = { store.push(Route.QuickGuide) })
+                RowItem("Quick guide", "A short tour of URbill", Icons.Filled.Info, c.pastel("peach"), onClick = { store.push(Route.QuickGuide) }, showDivider = true)
+                RowItem("Report an issue", "Bug, crash or a feature request", Icons.Filled.Warning, c.pastel("coral"), onClick = { store.push(Route.Settings("issue")) })
             }
 
             Group("App") {
-                RowItem("About URbill", "URbill by SNSR · v${com.snsr.urbill.BuildConfig.VERSION_NAME}", Icons.Filled.Info, c.pastel("blue"), onClick = { store.push(Route.Settings("about")) }, showDivider = true)
-                RowItem("Check for update", "Real check · GitHub releases", Icons.Filled.Refresh, c.pastel("yellow"), onClick = { store.push(Route.Settings("update")) })
+                RowItem("About URbill", "Version, links and support", Icons.Filled.Info, c.pastel("blue"), onClick = { store.push(Route.Settings("about")) }, showDivider = true)
+                RowItem("Check for update", "See if a newer version exists", Icons.Filled.Refresh, c.pastel("yellow"), onClick = { store.push(Route.Settings("update")) })
             }
 
             Text(tr("URbill by SNSR · Offline-first billing"),
@@ -320,7 +310,7 @@ private fun StoreInfoPage(store: AppStore) {
             store.set { st -> st.copy(store = st.store.copy(name = name.trim(), address = address.trim(), phone = phone.trim()), thanks = thanks) }
             store.toast("Store details saved")
             store.pop()
-        }, full = true, size = BtnSize.LG, enabled = name.isNotBlank())
+        }, full = true, size = BtnSize.LG, icon = Icons.Filled.Check, enabled = name.isNotBlank())
     }) {
         Spacer(Modifier.height(10.dp))
 
@@ -407,7 +397,7 @@ private fun StoreInfoPage(store: AppStore) {
             )
             ToggleRow(
                 "Show signature on receipts",
-                "Prints below the paid stamp",
+                "Bottom right, beside the payment details",
                 on = s.showSignature,
                 onChange = { v -> store.set { it.copy(showSignature = v) } }
             )
@@ -509,6 +499,15 @@ private fun BillingPrefsPage(store: AppStore) {
         Field("Bill number prefix", s.billPrefix, { v -> store.set { it.copy(billPrefix = v) } }, maxChars = 8, hint = "The next bill continues from the last number.")
         Spacer(Modifier.height(12.dp))
         Field("Receipt footer", s.thanks, { v -> store.set { it.copy(thanks = v) } }, multiline = true, maxChars = 120)
+        Spacer(Modifier.height(4.dp))
+        Group("Receipt mark") {
+            ToggleRow(
+                "Show URbill watermark",
+                "A small mark and text at the bottom of the receipt",
+                on = s.showWatermark,
+                onChange = { v -> store.set { it.copy(showWatermark = v) } }
+            )
+        }
         Group("Taxes & additional charges") {
             RowItem(
                 "Manage taxes and charges",
@@ -646,32 +645,11 @@ private fun ReceiptPage(store: AppStore) {
         }
         Group("Receipt blocks") {
             ToggleRow("Show logo on bill", "Off by default. The saved logo is kept.", on = s.showLogo, onChange = { v -> store.set { it.copy(showLogo = v) } }, showDivider = true)
-            ToggleRow("Signature", "Printed above the footer", on = s.showSignature, onChange = { v -> store.set { it.copy(showSignature = v) } }, showDivider = true)
+            ToggleRow("Signature", "Bottom right, above the footer", on = s.showSignature, onChange = { v -> store.set { it.copy(showSignature = v) } }, showDivider = true)
             ToggleRow("Thank-you footer", s.thanks.ifBlank { "No text" }, on = s.showReceiptFooter, onChange = { v -> store.set { it.copy(showReceiptFooter = v) } })
         }
         Spacer(Modifier.height(16.dp))
         NoteBox("PDF, image, share and print use Android's real document services. The receipt on screen is real and always white.")
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* Printer                                                            */
-/* ------------------------------------------------------------------ */
-
-@Composable
-private fun PrinterPage(store: AppStore) {
-    Page("Printing", "Receipt PDFs through Android print services", { store.pop() }) {
-        Spacer(Modifier.height(10.dp))
-        NoteBox("URbill does not keep a separate printer connection. Open a finished bill, choose Print, and Android shows the print services installed on this phone. A PDF can also be saved from that dialog.", "green", Icons.Filled.Print)
-        Spacer(Modifier.height(12.dp))
-        Group("Choose a receipt") {
-            RowItem("Open History", "Pick any finished bill", Icons.Filled.ReceiptLong, U.pastel("blue"), onClick = {
-                store.pop()
-                store.tab("history")
-            })
-        }
-        Spacer(Modifier.height(12.dp))
-        NoteBox("Thermal printer apps can appear as Android print services when installed. URbill does not claim a connection that it has not made.", "blue", Icons.Filled.Info)
     }
 }
 
@@ -857,7 +835,7 @@ fun ChargeEditorSheet(store: AppStore, id: String?) {
                         if (existing == null) store.addCharge(charge) else store.updateCharge(charge)
                         store.closeSheet()
                     }
-                }, full = true, size = BtnSize.LG)
+                }, full = true, size = BtnSize.LG, icon = Icons.Filled.Check)
             }
         }
     ) {
@@ -926,24 +904,6 @@ fun ChargeDeleteDialog(store: AppStore, id: String) {
 }
 
 @Composable
-fun ClearDemoDialog(store: AppStore) {
-    UrbDialog(
-        title = "Clear demo and start fresh?",
-        body = "Remove verified samples, demo bills and the demo draft? Real records, unreviewed imports and settings stay.",
-        icon = Icons.Filled.DeleteSweep,
-        tone = "danger",
-        onDismiss = { store.closeDialog() },
-        actions = {
-            Btn("Keep demo", { store.closeDialog() }, variant = BtnVariant.TEXT)
-            Btn("Clear demo", {
-                store.closeDialog()
-                store.clearDemoData()
-            }, variant = BtnVariant.DANGER)
-        }
-    )
-}
-
-@Composable
 private fun NotificationsPage(store: AppStore) {
     val s = store.state
     Page("Notifications", "Announcements from SNSR", { store.pop() }) {
@@ -998,11 +958,6 @@ private fun DataPage(store: AppStore) {
         Group("Help") {
             RowItem("Quick guide", "A short tour of the app", Icons.Filled.Info, onClick = { store.push(Route.QuickGuide) })
         }
-        Group("Sample data") {
-            ToggleRow("Samples and demo bills", "Off means your own data only", on = s.sampleMode, onChange = { v ->
-                if (v) store.startRealBilling(true, true) else store.openDialog(DialogRoute.ClearDemo)
-            })
-        }
         Spacer(Modifier.height(16.dp))
         NoteBox("Import and export use real files. Nothing is uploaded.", icon = Icons.Filled.Info)
     }
@@ -1052,7 +1007,7 @@ private fun TutorialsPage(store: AppStore) {
                 }
             }
         }
-        Btn("Reset tutorial progress", { store.resetTutorials(); store.toast("Tutorial progress reset") }, full = true, variant = BtnVariant.TEXT)
+        Btn("Reset tutorial progress", { store.resetTutorials(); store.toast("Tutorial progress reset") }, icon = Icons.Filled.RestartAlt, full = true, variant = BtnVariant.TEXT)
     }
 }
 
@@ -1087,7 +1042,7 @@ private fun AnnouncementsPage(store: AppStore) {
                 enabled = !store.announcementRefreshing
             )
             Spacer(Modifier.height(8.dp))
-            Btn("Mark all as read", { store.markAllAnnouncementsRead(); store.toast("All announcements marked as read") }, full = true, variant = BtnVariant.OUTLINE)
+            Btn("Mark all as read", { store.markAllAnnouncementsRead(); store.toast("All announcements marked as read") }, icon = Icons.Filled.DoneAll, full = true, variant = BtnVariant.OUTLINE)
         }
     }) {
         Spacer(Modifier.height(10.dp))
@@ -1125,46 +1080,57 @@ private fun AnnouncementsPage(store: AppStore) {
 /* About                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * About: one compact hero, one version, one developer credit and the real links.
+ *
+ * The old page repeated the version three times (chip, row, build row), printed the package name
+ * and carried a "UI testing build · Not for real business billing" banner even in the production
+ * release. Now the version appears once, and a truthful testing note is shown only in a real
+ * testing build (a debug build or the `.debug` package), never in the production app.
+ */
 @Composable
 private fun AboutPage(store: AppStore) {
     val context = LocalContext.current
-    val (name, code) = appVersion(context)
+    val (name, _) = appVersion(context)
+    val testing = com.snsr.urbill.BuildConfig.DEBUG || context.packageName.endsWith(".debug")
     fun open(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
-            store.toast("No app can open this link")
-        }
+        if (!openWebsite(context, url)) store.toast("No app can open this link")
     }
-    Page("About URbill", "URbill by SNSR", { store.pop() }) {
-        Spacer(Modifier.height(16.dp))
+    Page("About", null, { store.pop() }) {
+        Spacer(Modifier.height(10.dp))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            BrandMark(Modifier.size(76.dp))
-            Spacer(Modifier.height(10.dp))
-            Text(tr("URbill"), fontFamily = Inter, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
-            Text(tr("Offline-first billing for small shops"), fontFamily = Inter, fontSize = 13.sp, color = U.ink3)
+            BrandMark(Modifier.size(64.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(tr("URbill"), fontFamily = Inter, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = U.ink)
+            Text(tr("Your Business. Your Bill."), fontFamily = Inter, fontSize = 12.5.sp, color = U.ink3)
             Spacer(Modifier.height(6.dp))
-            TagChip("v$name · versionCode $code", "green")
-            Spacer(Modifier.height(4.dp))
-            Text(tr("by SNSR"), fontFamily = Inter, fontSize = 11.5.sp, color = U.ink3)
+            // The version appears once, without the build code: "v1.5.1", never "v1.5.1 (9)".
+            Text("v$name", fontFamily = Inter, fontSize = 11.5.sp, color = U.ink3)
         }
-        Spacer(Modifier.height(18.dp))
-        Group("Developer") {
-            RowItem("Developer", "SNSR", Icons.Filled.Settings, showDivider = true)
-            RowItem("App version", "$name (build $code)", Icons.Filled.Info, showDivider = true)
-            RowItem("Package", "com.snsr.urbill", Icons.Filled.Info)
+        Spacer(Modifier.height(12.dp))
+        CardBox {
+            Text(
+                tr("Offline-first billing for small shops. Your bills, products and payments stay on this phone."),
+                fontFamily = Inter, fontSize = 12.5.sp, lineHeight = 18.sp, color = U.ink2
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(tr("Developed by SNSR"), fontFamily = Inter, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = U.ink)
         }
         Group("Links") {
-            RowItem("GitHub profile", "github.com/itzSNSR", onClick = { open("https://github.com/itzSNSR") }, showDivider = true)
-            RowItem("URbill on GitHub", "github.com/itzSNSR/URbill", onClick = { open("https://github.com/itzSNSR/URbill") }, showDivider = true)
-            RowItem("Check for update", "Real check · GitHub releases", Icons.Filled.Refresh, onClick = { store.push(Route.Settings("update")) })
+            RowItem("Official website", "urbill.ai.studio", Icons.Filled.Public, onClick = { open(URBILL_SITE_URL) }, showDivider = true)
+            RowItem("Source on GitHub", "github.com/itzSNSR/URbill", Icons.Filled.Code, onClick = { open("https://github.com/itzSNSR/URbill") }, showDivider = true)
+            RowItem("Developer profile", "github.com/itzSNSR", Icons.Filled.Person, onClick = { open("https://github.com/itzSNSR") }, showDivider = true)
+            RowItem("Check for update", "See if a newer version exists", Icons.Filled.Refresh, onClick = { store.push(Route.Settings("update")) })
         }
-        Group("This build") {
-            RowItem("UI testing build", "Not for real business billing", Icons.Filled.Warning)
+        Group("Support") {
+            RowItem("Share URbill", "Poster and caption for friends", Icons.Filled.Share, onClick = { store.openSheet(SheetRoute.ShareUrbill) }, showDivider = true)
+            RowItem("Report an issue", "Bug, crash or a feature request", Icons.Filled.Warning, onClick = { store.push(Route.Settings("issue")) })
         }
-        Spacer(Modifier.height(16.dp))
-        Text(tr("URbill by SNSR"), fontSize = 11.sp, color = U.ink3, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
+        if (testing) {
+            Spacer(Modifier.height(12.dp))
+            NoteBox("Testing build. Do not use it for real business billing.", "amber", Icons.Filled.Warning)
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
 

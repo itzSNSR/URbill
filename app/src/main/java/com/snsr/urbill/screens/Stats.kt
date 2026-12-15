@@ -100,7 +100,7 @@ fun SalesTab(store: AppStore) {
                 actions = {
                     IconBtn(Icons.Filled.Download, "Export report", {
                         store.push(Route.HistExport("pdf"))
-                    }, size = 40.dp, tone = "soft")
+                    }, size = 48.dp, tone = "soft")
                 }
             )
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {

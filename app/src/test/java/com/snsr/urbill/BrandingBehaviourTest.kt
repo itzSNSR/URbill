@@ -50,7 +50,7 @@ class BrandingBehaviourTest {
         AppStore(ApplicationProvider.getApplicationContext()).also { store ->
             await(store)
             store.finishSetup("Test Store", "1 Main Road", "+91", "", null)
-            store.startRealBilling(false, false)
+            store.finishOnboarding(false)
             await(store)
         }
 
@@ -329,6 +329,28 @@ class BrandingBehaviourTest {
         assertNull(saveSignatureImage(context, "missing.png", .5f, .5f, .5f))
     }
 
+    /**
+     * A wild drag or a slider at either end must never produce an invalid bitmap rectangle.
+     *
+     * The crop maths clamps the window to the real pixels, so a centre far outside the picture and a
+     * width fraction of 0 or 2 still save a valid PNG instead of throwing IllegalArgumentException.
+     */
+    @Test fun extremeSignatureCropValuesStayInsideThePicture() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val image = android.graphics.Bitmap.createBitmap(40, 30, android.graphics.Bitmap.Config.ARGB_8888)
+        image.eraseColor(android.graphics.Color.TRANSPARENT)
+        val file = File(context.filesDir, "signature-wide.png")
+        file.outputStream().use { check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+
+        val farRight = requireNotNull(saveSignatureImage(context, file.name, 5f, -3f, 0f))
+        val farLeft = requireNotNull(saveSignatureImage(context, file.name, -1f, 2f, 2f))
+        listOf(farRight, farLeft).forEach { name ->
+            val cropped = requireNotNull(loadStoredImage(context, name))
+            assertTrue("A crop must keep at least one pixel", cropped.width >= 1 && cropped.height >= 1)
+            assertTrue("A crop can never be wider than its source", cropped.width <= 40)
+        }
+    }
+
     @Test fun scannerBlocksBothDialogsThenResumesWithDebounce() {
         assertTrue(scanPaused("0001", null))
         assertTrue(scanPaused(null, "0001"))
@@ -370,13 +392,14 @@ class BrandingBehaviourTest {
         Money.setActive(Currencies.INR)
     }
 
-    @Test fun allEightTourRoutesUsePracticeStateAndRestoreTheShop() {
+    @Test fun allTourRoutesUsePracticeStateAndRestoreTheShop() {
         val store = newStore()
         assertTrue(store.addTemporaryItem("Live line", 1000, SellUnit.PC, null, 111))
         store.tab("items")
         store.openSettings()
         val base = store.state
-        assertEquals(8, TUTORIALS.size)
+        // Section 12 adds the first-use Hide and unhide tour to the eight existing tours.
+        assertEquals(9, TUTORIALS.size)
         for (tour in TUTORIALS) {
             store.startTutorial(tour.id)
             assertTrue(store.state.tutorialPractice)
@@ -418,6 +441,16 @@ class BrandingBehaviourTest {
                     }
                     "settings.backup" -> assertEquals(Route.Settings("set-backup"), store.stack.last())
                     "items.add" -> assertEquals("items", store.activeTab)
+                    "items.first" -> if (step.advance == "action") {
+                        store.openSheet(SheetRoute.ItemMenu(store.state.products.first().id))
+                        store.noteTutorialAction("items.first")
+                    }
+                    "items.menu.hide" -> assertTrue(store.sheet is SheetRoute.ItemMenu)
+                    "items.hidden" -> {
+                        assertEquals("items", store.activeTab)
+                        assertTrue("The hide tour must show a hidden practice product", store.state.products.any { it.archived })
+                        assertNull(store.sheet)
+                    }
                     "nav.items", "nav.history" -> assertEquals("billing", store.activeTab)
                     else -> error("Missing target ${step.anchor}")
                 }

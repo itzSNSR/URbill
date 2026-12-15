@@ -16,8 +16,10 @@ android {
         applicationId = "com.snsr.urbill"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5"
+        // v1.5 (7) is the published production release. A newer build installs over it only with
+        // this same production signing key and a higher versionCode.
+        versionCode = 12
+        versionName = "1.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -46,10 +48,13 @@ android {
                 signingConfigs.getByName("release").storeFile != null -> signingConfigs.getByName("release")
                 else -> null
             }
+            // Bundle the owner's promotional poster byte-for-byte; never let AAPT re-encode a PNG.
+            isCrunchPngs = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
             applicationIdSuffix = ".debug"
+            isCrunchPngs = false
         }
     }
 
@@ -130,6 +135,9 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 
+    testImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")

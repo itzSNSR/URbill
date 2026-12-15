@@ -24,10 +24,9 @@ fun SheetAndDialogHost(store: AppStore) {
             is SheetRoute.Discount -> DiscountSheet(store)
             is SheetRoute.TempItem -> TemporaryItemSheet(store, sheet)
             is SheetRoute.Customer -> CustomerSheet(store)
-            is SheetRoute.Share -> {
-                val bill = store.state.bills.firstOrNull { it.no == sheet.no } ?: store.state.bills.firstOrNull()
-                if (bill != null) ShareSheet(store, sheet.mode, bill)
-            }
+            // The sheet uses the bill and options captured when the owner tapped the action.
+            is SheetRoute.Share -> ShareSheet(store, sheet.mode, sheet.bill, sheet.options, sheet.requestId)
+            is SheetRoute.ShareUrbill -> ShareUrbillSheet(store)
             is SheetRoute.HistFilter -> HistFilterSheet(store)
             is SheetRoute.HistMenu -> HistMenuSheet(store)
             is SheetRoute.HistSort -> HistSortSheet(store)
@@ -59,7 +58,8 @@ fun SheetAndDialogHost(store: AppStore) {
             is DialogRoute.ArchivedDelete -> ArchivedDeleteDialog(store)
             is DialogRoute.KeepCustomTotal -> KeepCustomTotalDialog(store)
             is DialogRoute.ResetBarcode -> ResetBarcodeDialog(store)
-            is DialogRoute.ClearDemo -> ClearDemoDialog(store)
+            is DialogRoute.SampleCheckout -> SampleCheckoutDialog(store)
+            is DialogRoute.ProductsDelete -> ProductsDeleteDialog(store, dialog.ids)
             is DialogRoute.ChargeDelete -> ChargeDeleteDialog(store, dialog.id)
         }
     }

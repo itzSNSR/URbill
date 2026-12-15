@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
@@ -21,6 +24,7 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.snsr.urbill.BrandMark
 import com.snsr.urbill.data.ReceiptPdf
 import com.snsr.urbill.data.ReceiptShare
 import com.snsr.urbill.data.deleteStoredImage
@@ -59,10 +64,12 @@ import com.snsr.urbill.data.saveSignatureImage
 import com.snsr.urbill.model.*
 import com.snsr.urbill.state.*
 import com.snsr.urbill.ui.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 
 /* ------------------------------------------------------------------ */
 /* Receipt document                                                   */
@@ -176,10 +183,6 @@ fun ReceiptDoc(
                     Text("${bill.date} · ${bill.time}", fontSize = 9.5.sp, color = PAGE_MUTED)
                     Spacer(Modifier.height(6.dp))
                     StatusStamp(bill.status, small = true)
-                    if (showSignature) {
-                        Spacer(Modifier.height(5.dp))
-                        SignatureBlock(ink, 84.dp, 32.dp)
-                    }
                 }
             }
         }
@@ -277,30 +280,29 @@ fun ReceiptDoc(
         Spacer(Modifier.height(9.dp))
         HorizontalDivider(PAGE_LINE)
         Spacer(Modifier.height(7.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Payment: $paymentLabel",
-                fontSize = 10.sp, color = PAGE_MUTED,
-                fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif
-            )
-            val received = bill.details?.receivedPaise
-            if (bill.method == PayMethod.CASH && received != null) {
-                Text("Cash received: ${inr(received, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
-                if (received > bill.totalPaise) Text("Change: ${inr(received - bill.totalPaise, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+        /*
+         * The signature sits bottom-right, beside the payment details, in every template. Section 10
+         * moved it here from the header: a shop signature belongs next to the payment facts it
+         * confirms, not under the bill title. A 58 mm roll is too narrow for two columns, so it
+         * stacks right-aligned instead of squeezing the payment text.
+         */
+        val stacked = thermal || paper == PaperSize.MM58
+        if (showSignature && !stacked) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    PaymentDetails(bill, paymentLabel, money, thermal)
+                }
+                Spacer(Modifier.width(8.dp))
+                SignatureBlock(ink, 100.dp, 30.dp)
             }
-            if (bill.method == PayMethod.CREDIT) {
-                val paid = bill.paid
-                Text("Paid: ${inr(paid, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
-                Text("Outstanding: ${inr(bill.outstanding, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+        } else {
+            PaymentDetails(bill, paymentLabel, money, thermal)
+            if (showSignature) {
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    SignatureBlock(ink, 104.dp, 30.dp)
+                }
             }
-            if (bill.refunded > 0) Text("Refunded " + inr(bill.refunded, true, money), fontSize = 10.sp, color = PAGE_MUTED)
-            if (bill.details?.uncertainDemo == true) Text("Legacy demo flag · review required", fontSize = 9.sp, color = PAGE_MUTED)
-            if (bill.manualConfirm) Text("UPI confirmed by shopkeeper. Not bank verified.", fontSize = 8.5.sp, color = PAGE_MUTED)
-            if (bill.demo) Text("Demonstration bill · not a real sale", fontSize = 8.5.sp, color = Color(0xFF8A5A00))
-        }
-
-        if (showSignature && thermal) {
-            Spacer(Modifier.height(8.dp))
-            SignatureBlock(ink, 96.dp, 30.dp)
         }
 
         if (footer.isNotBlank()) {
@@ -315,13 +317,58 @@ fun ReceiptDoc(
                 textAlign = TextAlign.Center,
                 fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif
             )
-            Text("URbill by SNSR",
-                fontSize = 8.sp,
-                color = Color(0xFF9AA096),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
         }
+
+        /*
+         * The optional "Made with URbill" mark. It is the owner's switch, not a compulsory credit:
+         * when it is off, no logo, no text and no extra spacer is drawn at all. Both the mark and the
+         * text are one tap target, and the same area carries a real URI annotation in the PDF.
+         */
+        if (state.showWatermark) {
+            val context = LocalContext.current
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { openWebsite(context) }
+                    .padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BrandMark(Modifier.size(12.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    URBILL_MARK_TEXT,
+                    fontSize = 8.5.sp,
+                    color = Color(0xFF9AA096),
+                    textDecoration = TextDecoration.Underline
+                )
+            }
+        }
+    }
+}
+
+/** Payment facts under the totals, shared by every template and by the signature row. */
+@Composable
+private fun PaymentDetails(bill: Bill, paymentLabel: String, money: Currency, thermal: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Payment: $paymentLabel",
+            fontSize = 10.sp, color = PAGE_MUTED,
+            fontFamily = if (thermal) FontFamily.Monospace else FontFamily.SansSerif
+        )
+        val received = bill.details?.receivedPaise
+        if (bill.method == PayMethod.CASH && received != null) {
+            Text("Cash received: ${inr(received, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+            if (received > bill.totalPaise) Text("Change: ${inr(received - bill.totalPaise, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+        }
+        if (bill.method == PayMethod.CREDIT) {
+            Text("Paid: ${inr(bill.paid, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+            Text("Outstanding: ${inr(bill.outstanding, true, money)}", fontSize = 10.sp, color = PAGE_MUTED)
+        }
+        if (bill.refunded > 0) Text("Refunded " + inr(bill.refunded, true, money), fontSize = 10.sp, color = PAGE_MUTED)
+        if (bill.details?.uncertainDemo == true) Text("Legacy demo flag · review required", fontSize = 9.sp, color = PAGE_MUTED)
+        if (bill.manualConfirm) Text("UPI confirmed by shopkeeper. Not bank verified.", fontSize = 8.5.sp, color = PAGE_MUTED)
+        if (bill.demo) Text("Demonstration bill · not a real sale", fontSize = 8.5.sp, color = Color(0xFF8A5A00))
     }
 }
 
@@ -369,7 +416,8 @@ private fun smoothedPath(points: List<Float>, width: Float, height: Float): Path
 @Composable
 fun SignatureBlock(state: AppState, width: Dp, height: Dp) {
     if (state.signatureImage != null) {
-        StoredImage(state.signatureImage, width, 4.dp)
+        // Fit inside a wide box: the whole saved signature is visible, never cropped to a square.
+        StoredImageFitted(state.signatureImage, width, height)
     } else {
         SignatureView(state.signature, width, height)
     }
@@ -429,30 +477,41 @@ fun ReceiptScreen(store: AppStore, no: String) {
                         template, paper)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(tr("Save, share, WhatsApp and print open other apps on this phone."),
+                Text(tr("View, save, share, WhatsApp and print open other apps on this phone."),
                     fontSize = 11.sp, color = c.ink3, textAlign = TextAlign.Center
                 )
             }
             Spacer(Modifier.height(12.dp))
             SectionLabel("Receipt actions")
             // A tour may look at these controls, but it must not open another app on the phone.
+            // One immutable option set travels with every action, so the file always matches the
+            // template and paper the owner sees on this screen.
+            val chosen = ReceiptOptions(template, paper, signature, paidOnly, s.showWatermark)
             val outside = { mode: String ->
                 if (store.tutorialActive) store.toast("Printing and sharing are off during a tour")
-                else store.openSheet(SheetRoute.Share(mode, no))
+                else {
+                    // Capture the bill as the preview shows it, plus the immutable options. The
+                    // sheet uses these exact snapshots and never looks the bill up again.
+                    val snapshot = bill.copy(details = bill.details?.copy(
+                        template = template, paper = paper,
+                        showSignature = signature, signaturePaidOnly = paidOnly
+                    ))
+                    store.openSheet(SheetRoute.Share(mode, no, chosen, snapshot))
+                }
             }
             Row(
                 Modifier.fillMaxWidth().tutorialAnchor("receipt.actions"),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                ReceiptAction("View PDF", Icons.Filled.PictureAsPdf) { outside("view-pdf") }
                 ReceiptAction("Save PDF", Icons.Filled.Download) { outside("save-pdf") }
                 ReceiptAction("Share PDF", Icons.Filled.Share) { outside("share-pdf") }
-                ReceiptAction("WhatsApp", Icons.Filled.Whatsapp) { outside("whatsapp") }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReceiptAction("WhatsApp", Icons.Filled.Whatsapp) { outside("whatsapp") }
                 ReceiptAction("Print", Icons.Filled.Print) { outside("print") }
                 ReceiptAction("Share Text", Icons.Filled.Description) { outside("text") }
-                Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             CardBox {
@@ -518,25 +577,33 @@ private sealed interface SharePhase {
 }
 
 @Composable
-fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
+fun ShareSheet(store: AppStore, mode: String, bill: Bill, options: ReceiptOptions, requestId: Long) {
     val c = U
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The bill and options were captured when the owner tapped the action. Nothing here re-reads
+    // the bill or falls back to the Settings defaults, so the file can never drift from the preview.
+    val chosen = options
+    val state = store.state
     val titles = mapOf(
+        "view-pdf" to "View PDF",
         "save-pdf" to "Save PDF",
         "share-pdf" to "Share PDF",
         "whatsapp" to "Send on WhatsApp",
         "print" to "Print receipt",
         "text" to "Share text"
     )
-    var phase by remember(mode) { mutableStateOf<SharePhase>(SharePhase.Working) }
-    // Filled by the LaunchedEffect below, then handed to the system file picker.
-    var pdfFile by remember(mode, bill.id) { mutableStateOf<java.io.File?>(null) }
+    var phase by remember(mode, requestId) { mutableStateOf<SharePhase>(SharePhase.Working) }
+    // Filled by the LaunchedEffect below, then handed to the system file picker. The path also
+    // survives a rotation so a picker that returns after recreation still finds its PDF.
+    var pdfFile by remember(mode, requestId) { mutableStateOf<java.io.File?>(null) }
+    var generatedPath by rememberSaveable(mode, requestId) { mutableStateOf<String?>(null) }
+    fun currentPdf(): java.io.File? = pdfFile ?: generatedPath?.let { java.io.File(it) }?.takeIf { it.exists() }
     // The system file picker creates the destination, then the PDF is copied into it.
     val savePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { target ->
-        val file = pdfFile
+        val file = currentPdf()
         if (target == null) {
             phase = SharePhase.Problem("Save cancelled", "No file was created.")
         } else if (file == null) {
@@ -556,12 +623,20 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
         }
     }
 
-    LaunchedEffect(mode, bill.id) {
+    LaunchedEffect(mode, requestId) {
         phase = SharePhase.Working
-        val state = store.state
+        if (mode == "text") {
+            // Share Text is plain text only. It never builds or writes a PDF.
+            val text = withContext(Dispatchers.Default) { ReceiptPdf.plainText(state, bill, chosen) }
+            if (!isActive) return@LaunchedEffect
+            phase = report(ReceiptShare.shareText(context, text, "Receipt ${bill.no}"))
+            return@LaunchedEffect
+        }
         val prepared = withContext(Dispatchers.IO) {
             try {
-                ReceiptPdf.build(context, state, bill)
+                ReceiptPdf.build(context, state, bill, chosen, requestKey = requestId.toString())
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 e
             }
@@ -573,9 +648,13 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
             )
             return@LaunchedEffect
         }
+        // Closing the sheet cancels this coroutine; never open another app after cancellation.
+        if (!isActive) return@LaunchedEffect
         val file = prepared as java.io.File
         pdfFile = file
+        generatedPath = file.absolutePath
         phase = when (mode) {
+            "view-pdf" -> report(ReceiptShare.viewPdf(context, file))
             "save-pdf" -> SharePhase.Ready
             "share-pdf" -> report(ReceiptShare.sharePdf(context, file, "Receipt ${bill.no}"))
             "whatsapp" -> report(ReceiptShare.shareToWhatsApp(context, file, whatsAppText(store, bill)))
@@ -589,7 +668,6 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
                     )
                 }
             }
-            "text" -> report(ReceiptShare.shareText(context, ReceiptPdf.plainText(state, bill), "Receipt ${bill.no}"))
             else -> SharePhase.Problem("Unknown action", "Nothing was shared.")
         }
     }
@@ -604,11 +682,15 @@ fun ShareSheet(store: AppStore, mode: String, bill: Bill) {
                     mode == "save-pdf" && phase is SharePhase.Ready -> Btn(
                         "Choose folder",
                         { savePicker.launch(ReceiptPdf.fileName(bill)) },
+                        icon = Icons.Filled.FolderOpen,
                         size = BtnSize.LG,
                         modifier = Modifier.weight(1f)
                     )
-                    phase is SharePhase.Working -> Unit
-                    else -> Btn("Done", store::closeSheet, size = BtnSize.LG, modifier = Modifier.weight(1f))
+                    phase is SharePhase.Working -> Btn(
+                        "Cancel", store::closeSheet, variant = BtnVariant.OUTLINE,
+                        size = BtnSize.LG, modifier = Modifier.weight(1f)
+                    )
+                    else -> Btn("Done", store::closeSheet, icon = Icons.Filled.Check, size = BtnSize.LG, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -792,17 +874,13 @@ fun SignatureScreen(store: AppStore) {
         },
         footer = {
             if (cropSource != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Btn("Cancel", { cancelCrop() }, variant = BtnVariant.OUTLINE, size = BtnSize.LG,
-                        enabled = !busy)
-                    Btn(
-                        if (busy) "Saving…" else "Use this crop",
-                        { applyCrop() },
-                        size = BtnSize.LG,
-                        modifier = Modifier.weight(1f),
-                        enabled = !busy && preview != null
-                    )
-                }
+                ActionPair({
+                    Btn("Cancel", { cancelCrop() }, variant = BtnVariant.OUTLINE, full = true,
+                        icon = Icons.Filled.Close, enabled = !busy)
+                }, {
+                    Btn(if (busy) "Saving…" else "Use this crop", { applyCrop() }, full = true,
+                        icon = Icons.Filled.Check, enabled = !busy && preview != null)
+                })
             } else {
                 Btn(
                     if (hasSignature) "Replace signature" else "Upload signature",
@@ -938,7 +1016,7 @@ private fun CropSignatureBody(
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val fit = fittedRect(size.width, size.height, preview.width.toFloat(), preview.height.toFloat())
+                    val fit = CropMath.fittedRect(size.width, size.height, preview.width.toFloat(), preview.height.toFloat())
                     drawImage(
                         image = preview,
                         srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
@@ -950,7 +1028,7 @@ private fun CropSignatureBody(
                         ),
                         filterQuality = androidx.compose.ui.graphics.FilterQuality.High
                     )
-                    val win = cropWindow(fit, centreX, centreY, widthFraction)
+                    val win = CropMath.cropWindow(fit, centreX, centreY, widthFraction)
                     // Dim the picture outside the window, so the print area reads at a glance.
                     val dim = Color.Black.copy(alpha = 0.55f)
                     drawRect(dim, Offset(fit[0], fit[1]), androidx.compose.ui.geometry.Size(fit[2], win[1] - fit[1]))
@@ -988,29 +1066,10 @@ private fun CropSignatureBody(
     }
 }
 
-/** Letterbox rectangle for a picture inside a box: left, top, width, height in pixels. */
-private fun fittedRect(boxWidth: Float, boxHeight: Float, imageWidth: Float, imageHeight: Float): FloatArray {
-    if (boxWidth <= 0f || boxHeight <= 0f || imageWidth <= 0f || imageHeight <= 0f) {
-        return floatArrayOf(0f, 0f, 0f, 0f)
-    }
-    val scale = minOf(boxWidth / imageWidth, boxHeight / imageHeight)
-    val width = imageWidth * scale
-    val height = imageHeight * scale
-    return floatArrayOf((boxWidth - width) / 2f, (boxHeight - height) / 2f, width, height)
-}
-
-/** The 2.6:1 crop window inside [fit]: left, top, width, height in pixels. */
-private fun cropWindow(fit: FloatArray, centreX: Float, centreY: Float, widthFraction: Float): FloatArray {
-    val ratio = 2.6f
-    var width = fit[2] * widthFraction.coerceIn(0.04f, 1f)
-    var height = width / ratio
-    if (height > fit[3]) {
-        height = fit[3]
-        width = height * ratio
-    }
-    val left = (fit[0] + fit[2] * centreX.coerceIn(0f, 1f) - width / 2f)
-        .coerceIn(fit[0], fit[0] + fit[2] - width)
-    val top = (fit[1] + fit[3] * centreY.coerceIn(0f, 1f) - height / 2f)
-        .coerceIn(fit[1], fit[1] + fit[3] - height)
-    return floatArrayOf(left, top, width, height)
-}
+/*
+ * The crop geometry lives in `model/CropMath.kt`.
+ *
+ * It used to be here, and a float rounding error in the upper bound threw
+ * `IllegalArgumentException: Cannot coerce value to an empty range` on a tall screenshot. The pure
+ * functions are now covered by JVM tests, so that class of crash cannot come back unnoticed.
+ */
