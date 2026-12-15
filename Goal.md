@@ -1,7 +1,18 @@
-# Goal.md — URbill continuation (Section 8)
+# Goal.md — URbill v1.5.1 production baseline
+
+## Official release · v1.5.1 (12) · 16 December 2026
+
+[GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5.1) · [Download APK](https://github.com/itzSNSR/URbill/releases/download/v1.5.1/URbill_v1.5.1.apk) · [Update manifest](https://raw.githubusercontent.com/itzSNSR/URbill/main/UPDATE_FEATURE/update.json) · [Announcements](https://raw.githubusercontent.com/itzSNSR/URbill/main/notifications/announcements.json)
+
+The owner approved the existing production-signed Build 12. GitHub marks v1.5.1 as Latest. The APK is the original tested binary. Earlier release and candidate entries below are historical.
+
+### Baseline for future work
+
+Sections through 14 are complete for this release. Preserve the retained product editor, square crop and safe media references, responsive billing grid, multi-selection, editable samples and current PDF choices. New users start with barcode scanning enabled. A saved opt-out must survive upgrades. Preserve all historical data and keep compatible production upgrades on the permanent signing key. Future releases require a higher versionCode and separate owner approval. Earlier instructions below apply only where consistent with this baseline.
+
 Owner: SNSR | Project: URbill by SNSR | Repo: https://github.com/itzSNSR/URbill
 Workspace: D:\Projects\URbill | Main package: com.snsr.urbill
-Updated: 13 December 2026
+Updated: 16 December 2026
 
 ## 1. READ THIS FIRST — DO NOT START OVER
 Sections 1–7 have been implemented by Codex, DeepSeek and FreeBuff. Continue the CURRENT local source, including uncommitted changes. Do not restart from an old UI prototype, GitHub main, backup source, or a new project.

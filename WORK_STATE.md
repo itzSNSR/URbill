@@ -1,5 +1,19 @@
 # WORK_STATE
 
+## Official release · v1.5.1 (12) · 16 December 2026
+
+[GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5.1) · [Download APK](https://github.com/itzSNSR/URbill/releases/download/v1.5.1/URbill_v1.5.1.apk) · [Update manifest](https://raw.githubusercontent.com/itzSNSR/URbill/main/UPDATE_FEATURE/update.json) · [Announcements](https://raw.githubusercontent.com/itzSNSR/URbill/main/notifications/announcements.json)
+
+The owner approved the existing production-signed Build 12. GitHub marks v1.5.1 as Latest. The APK is the original tested binary. Earlier release and candidate entries below are historical.
+
+### Publication verification
+
+- The source tag `v1.5.1` resolves to `08f8ed27040245ef303cc8182536913a0e6f6e0b`. All 164 source checkpoint files match the tagged inputs after normalizing line endings.
+- Verified `com.snsr.urbill`, versionName `1.5.1`, versionCode 12, release, minSdk 26, targetSdk 35. The public download returned HTTP 200. Its SHA-256 `d25ce70338f3c315641b35e35fc5dc28b20bd698f2d634ba53a9e2d6cbc42990` and 20,510,137-byte length match GitHub and the live update feed.
+- Verified a single permanent signer with SHA-256 `5c782c4a7ab2d0fb469d14bf28113a7eb841ae908eb7f72aabe73fe74ce4b478`, APK signatures v2 and v3 and 16 KiB alignment. The original signed artifact, checkpoint, test reports and publication evidence are preserved in the local build archive.
+- Both public JSON feeds returned HTTP 200. Compared the live data to the updater in v1.5. The newer versionCode, package, signing certificate, HTTPS hosts, size and digest pass its checks. The upgrade retains Room schema 4. Build 11 → 12 was installed in place. The production 7 → 12 Android installer flow was not repeated on a device.
+- For the next release use the same signing key and a code greater than 12. The fresh scanner default is on and saved preferences remain authoritative.
+
 ## Section 9 · v1.5 (7) published as the official production release · 13 December 2026
 
 [Production APK](Builds/URbill_v1.5.apk) · [GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5) · [Migration guide](MIGRATION_v1.5.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)

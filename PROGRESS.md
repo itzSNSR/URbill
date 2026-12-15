@@ -1,5 +1,16 @@
 # URbill progress
 
+## Official release · v1.5.1 (12) · 16 December 2026
+
+[GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5.1) · [Download APK](https://github.com/itzSNSR/URbill/releases/download/v1.5.1/URbill_v1.5.1.apk) · [Update manifest](https://raw.githubusercontent.com/itzSNSR/URbill/main/UPDATE_FEATURE/update.json) · [Announcements](https://raw.githubusercontent.com/itzSNSR/URbill/main/notifications/announcements.json)
+
+The owner approved the existing production-signed Build 12. GitHub marks v1.5.1 as Latest. The APK is the original tested binary. Earlier release and candidate entries below are historical.
+
+- Published source `08f8ed2` after retaining the existing announcement commit `4ee2476`. Published the update manifest and release announcement in `c8c6217`. All previous releases and announcement entries remain available.
+- Verified the public download byte for byte. The signed APK is 20,510,137 bytes. SHA-256 `d25ce70338f3c315641b35e35fc5dc28b20bd698f2d634ba53a9e2d6cbc42990`.
+- The approved build ran 209 tests. 197 passed, 0 failed, 0 errors and 12 native PDF and sharing checks were skipped. Coverage includes the rendered crop-to-product workflow, retained form inputs, shared photos, saved scanner preferences and in-place editor updates.
+- Production v1.5 users can select Settings → Check for Update. Android requires user consent to install. The approved Build 12 already has the release versionCode. See [migration guidance](MIGRATION_v1.5.md) for older debug-signed installs.
+
 ## Section 9 · v1.5 (7) published as the official production release · 13 December 2026
 
 [Production APK](Builds/URbill_v1.5.apk) · [GitHub release](https://github.com/itzSNSR/URbill/releases/tag/v1.5) · [Migration guide](MIGRATION_v1.5.md) · [Manual checklist](DEVICE_TEST_CHECKLIST.md)
