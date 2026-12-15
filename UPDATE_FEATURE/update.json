@@ -1,14 +1,14 @@
 {
-  "versionCode": 7,
-  "versionName": "1.5",
-  "apkUrl": "https://github.com/itzSNSR/URbill/releases/download/v1.5/URbill_v1.5.apk",
-  "releaseUrl": "https://github.com/itzSNSR/URbill/releases/tag/v1.5",
-  "notes": "URbill 1.5 is the first production release. New: choose your shop currency, with every saved bill and product keeping the currency it was recorded in. Existing data upgrades automatically and backups remain compatible. All seven languages are now complete. Known issue: uploading a signature image can crash the signature sheet; add the signature from an existing image until a later update fixes it.",
+  "versionCode": 12,
+  "versionName": "1.5.1",
+  "apkUrl": "https://github.com/itzSNSR/URbill/releases/download/v1.5.1/URbill_v1.5.1.apk",
+  "releaseUrl": "https://github.com/itzSNSR/URbill/releases/tag/v1.5.1",
+  "notes": "URbill 1.5.1 brings larger square product images, easier quantity controls, interactive photo cropping and improved photo, emoji and text marks. Product details stay in place while cropping. Select multiple items to hide, unhide or delete them. New shops start with editable samples and barcode scanning enabled. This update also improves PDF viewing, sharing, templates and paper sizes, country and currency settings, startup and navigation. Share URbill with a promotional poster.",
   "mandatory": false,
-  "publishedAt": "2026-12-13",
+  "publishedAt": "2026-12-16",
   "packageName": "com.snsr.urbill",
-  "sha256": "c7b97ae7922b928b2acd2b99f5a5a061870e0bced503e689bbf83042539abb79",
-  "sizeBytes": 15971656,
+  "sha256": "d25ce70338f3c315641b35e35fc5dc28b20bd698f2d634ba53a9e2d6cbc42990",
+  "sizeBytes": 20510137,
   "certSha256": "5c782c4a7ab2d0fb469d14bf28113a7eb841ae908eb7f72aabe73fe74ce4b478",
   "minVersionCode": 0
 }

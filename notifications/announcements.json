@@ -1,5 +1,13 @@
 [
   {
+    "id": "urbill-v1-5-1-released",
+    "title": "URbill v1.5.1 is here!",
+    "body": "Enjoy improved product images, easier billing, better PDF receipts and a more polished experience. Open Settings and select Check for Update to install the latest version.",
+    "publishedAt": 1797365742000,
+    "level": "update",
+    "minVersionCode": 0
+  },
+  {
     "id": "v1-5-1-fix-on-the-way",
     "title": "A fix is on the way!",
     "body": "We're working on fixes and improvements to make your URbill experience even better. Thank you for your patience and support. Stay tuned! — Team URbill",
