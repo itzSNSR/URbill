@@ -1,5 +1,13 @@
 [
   {
+    "id": "urbill-pc-coming-soon",
+    "title": "💻 URbill PC – Coming Soon!",
+    "body": "URbill is coming to your PC! Get ready for seamless billing, Android–PC Wi-Fi/LAN synchronization, thermal printing and more. Offline. Free. Open source. No subscriptions. Stay tuned! 🚀 — Team URbill",
+    "publishedAt": 1797415740000,
+    "level": "info",
+    "minVersionCode": 0
+  },
+  {
     "id": "urbill-v1-5-1-released",
     "title": "URbill v1.5.1 is here!",
     "body": "Enjoy improved product images, easier billing, better PDF receipts and a more polished experience. Open Settings and select Check for Update to install the latest version.",
