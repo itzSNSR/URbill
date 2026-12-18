@@ -1,5 +1,13 @@
 [
   {
+    "id": "billu-ai-coming-soon",
+    "title": "Billu AI Coming Soon…",
+    "body": "Meet Billu, URbill’s upcoming assistant for stock and sales. Ask what’s running low or what to reorder, right inside URbill.",
+    "publishedAt": 1797623760000,
+    "level": "info",
+    "minVersionCode": 0
+  },
+  {
     "id": "urbill-pc-coming-soon",
     "title": "💻 URbill PC – Coming Soon!",
     "body": "URbill is coming to your PC! Get ready for seamless billing, Android–PC Wi-Fi/LAN synchronization, thermal printing and more. Offline. Free. Open source. No subscriptions. Stay tuned! 🚀 — Team URbill",
