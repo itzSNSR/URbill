@@ -6,6 +6,7 @@
 [![Website](https://img.shields.io/badge/Official-Website-2563EB)](https://urbill.ai.studio/)
 [![GitHub release](https://img.shields.io/github/v/release/itzSNSR/URbill)](https://github.com/itzSNSR/URbill/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/itzSNSR/URbill/releases/latest)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
 **URbill by SNSR** is a free, offline-first point of sale (POS), retail billing and inventory management app for Android. Create professional PDF bills and receipts, scan product barcodes, manage stock, track sales and accept payments without depending on an always-online billing server.
 
@@ -142,7 +143,23 @@ If URbill is useful to you, consider starring the repository and sharing the off
 
 ## Source code and licensing
 
-URbill is licensed under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE) for details. Third-party dependencies retain their respective licenses.
+URbill is free and open-source software licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+
+You are free to use, study, modify and redistribute URbill in accordance with the license terms.
+
+Commercial use is permitted. Distributed modified versions and qualifying modified network services must provide corresponding source code as required by the license. Third-party dependencies retain their respective licenses.
+
+- [Software License](LICENSE)
+- [Copyright Notice](COPYRIGHT.md)
+- [Trademark and Branding Policy](TRADEMARKS.md)
+- [Third-Party Notices](NOTICE.md)
+- [Contribution Guidelines](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Privacy Policy](PRIVACY.md)
+
+Copyright © 2026 Sabarinadh S R (SNSR).
+
+**Free. Open Source. No Subscriptions.**
 
 ---
 
