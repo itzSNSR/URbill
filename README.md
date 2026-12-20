@@ -142,7 +142,7 @@ If URbill is useful to you, consider starring the repository and sharing the off
 
 ## Source code and licensing
 
-The source code is publicly available in this repository. A project-level license has not yet been published; public access alone does not grant permission to redistribute or reuse the code. Third-party dependencies retain their respective licenses.
+URbill is licensed under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE) for details. Third-party dependencies retain their respective licenses.
 
 ---
 
