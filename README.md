@@ -50,6 +50,19 @@ Get the latest official release directly from GitHub.
 | Store customization | Personalize receipts with store details, optional logo and signature. |
 | Light and dark themes | Choose light, dark, AMOLED or system appearance. |
 
+## Your business, your choice — customizable features
+
+URbill is designed to adapt to each business, rather than force every business to use the same tools and workflows. Existing and upcoming non-essential features follow a user-choice-first approach.
+
+- Enable, disable or customize optional features according to your business needs, wherever supported.
+- Use only the tools you need, such as inventory tracking, barcode scanning, receipt customization, payment QR codes and additional charges.
+- Planned advanced features, including Billu AI, QR ordering, multi-store connectivity, notifications, extended printer support and regional tax modules, will remain optional and configurable where practical.
+- Choose your own compatible AI API provider, hosting and domain for planned integrations; these services may have independent costs.
+
+Core billing and essential functionality are preserved. Optional features should not be required to use URbill for everyday offline billing. Customization availability varies by feature and release; upcoming capabilities are not yet part of the current Android release.
+
+**Your Business. Your Bill. Your Data. Your Choice.**
+
 ## A billing app for different businesses
 
 URbill is designed as a flexible mobile billing solution for:
