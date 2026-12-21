@@ -63,6 +63,21 @@ Core billing and essential functionality are preserved. Optional features should
 
 **Your Business. Your Bill. Your Data. Your Choice.**
 
+## Upcoming — URbill Extended
+
+The planned Windows-first PC edition will expand URbill into an offline-first business ecosystem:
+
+- Restaurant and supermarket POS, kitchen orders and customer QR ordering.
+- Multi-store connectivity via user-owned domains, self-hosted servers, LAN and WAN.
+- Billu AI for mobile and PC, with offline-friendly assistance and optional user-owned AI APIs.
+- Smart notifications, extended printer and POS peripheral support.
+- Offline GST JSON exports and community-contributed international tax modules.
+- Experimental open-source billing hardware, subject to feasibility.
+
+These are proposed features, not current release capabilities. Non-essential features will remain optional and configurable where practical.
+
+**[Explore the full upcoming roadmap](UPcoming.md)**
+
 ## A billing app for different businesses
 
 URbill is designed as a flexible mobile billing solution for:
