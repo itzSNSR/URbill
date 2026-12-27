@@ -36,7 +36,7 @@ SHA-256 `d25ce70338f3c315641b35e35fc5dc28b20bd698f2d634ba53a9e2d6cbc42990`
 ## 1.3 — Production testing — 13 December 2026
 
 Native Android build with real local storage, portability, GitHub content and production signing.
-No physical device test was done. See `DEVICE_TEST_CHECKLIST.md` for every NOT RUN item.
+No physical device test was done for this release.
 
 ### Added
 - Versioned full backup ZIP: Room records, ledger, settings, drafts, counters, logo, signature and
