@@ -161,7 +161,7 @@ On Windows, use:
 .\gradlew.bat :app:assembleDebug
 ```
 
-Run unit tests with `./gradlew :app:testDebugUnitTest`. The debug app uses a separate package identity from the official production app. See [project development notes](AGENTS.md) and the [device test checklist](DEVICE_TEST_CHECKLIST.md).
+Run unit tests with `./gradlew :app:testDebugUnitTest`. The debug app uses a separate package identity from the official production app. Build and test commands are shown above; release-specific information is available in the release notes.
 
 ## Feedback and contributions
 
